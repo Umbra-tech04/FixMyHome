@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.core.exceptions import ValidationError
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import models
 from django.db.models import F, Q
 
@@ -178,3 +178,45 @@ class ServiceListing(models.Model):
 
     def __str__(self):
         return self.title
+
+class AppendOnlyQuerySet(models.QuerySet):
+    def update(self, **kwargs):
+        raise PermissionDenied("A törlési napló nem módosítható.")
+
+    def delete(self):
+        raise PermissionDenied("A törlési napló nem törölhető.")
+
+
+class DeletionLog(models.Model):
+    """Egy törlés nyoma. Csak új sor vehető fel; a meglévő nem módosítható és nem törölhető."""
+
+    deleted_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
+        verbose_name="törölte",
+    )
+    # Szöveges másolat: a fiók törlése után is látszik, ki törölt.
+    deleted_by_label = models.CharField("törölte (név, e-mail)", max_length=420)
+    created_at = models.DateTimeField("mikor", auto_now_add=True)
+    reason = models.TextField("indok")
+    object_type = models.CharField("típus", max_length=80)
+    object_id = models.PositiveBigIntegerField("azonosító")
+    object_repr = models.TextField("törölt tartalom")
+
+    objects = AppendOnlyQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [not_empty("reason", "listings_deletionlog_reason_not_empty", "Az indok nem lehet üres.")]
+        verbose_name = "törlési naplóbejegyzés"
+        verbose_name_plural = "törlési napló"
+
+    def __str__(self):
+        return f"{self.object_type} #{self.object_id}"
+
+    def save(self, *args, **kwargs):
+        if not self._state.adding:
+            raise PermissionDenied("A törlési napló nem módosítható.")
+        super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):
+        raise PermissionDenied("A törlési napló nem törölhető.")

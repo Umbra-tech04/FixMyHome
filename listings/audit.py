@@ -1,0 +1,89 @@
+"""Törlési napló: minden törlés ezen keresztül kerüljön a naplóba."""
+
+from datetime import datetime
+
+from django.db import router, transaction
+from django.db.models.deletion import Collector
+from django.utils.timezone import localtime
+
+from listings.models import DeletionLog
+
+OWN_DELETION = "Saját törlés"
+ADMIN_DELETION = "Törlés az admin felületen"
+LOGGED_APPS = {"accounts", "listings"}
+SECRET_FIELDS = {"password"}
+# Azok a mezők, amelyeknek a modellben nincs magyar nevük.
+FIELD_LABELS = {
+    "ad": "hirdetés", "master": "mester", "owner": "hirdető", "chosen_master": "kiválasztott mester",
+    "created_at": "létrehozva", "latitude": "szélesség", "longitude": "hosszúság",
+}
+
+
+def _display(obj, field):
+    """A mező értéke úgy, ahogy a felületen látnánk."""
+    if field.choices:
+        return getattr(obj, f"get_{field.name}_display")()
+    value = getattr(obj, field.name)
+    if value is None or value == "":
+        return "–"
+    if isinstance(value, bool):
+        return "igen" if value else "nem"
+    if isinstance(value, datetime):
+        return localtime(value).strftime("%Y.%m.%d. %H:%M")
+    return value
+
+
+def _snapshot(obj):
+    """A törölt rekord olvasható másolata (jelszó nélkül)."""
+    lines = [str(obj)]
+    for field in obj._meta.concrete_fields:
+        if not field.primary_key and field.name not in SECRET_FIELDS:
+            lines.append(f"{FIELD_LABELS.get(field.name, field.verbose_name)}: {_display(obj, field)}")
+    return "\n".join(lines)
+
+
+def record_deletion(user, obj, reason):
+    """Bejegyzés a naplóba. A törlés ELŐTT hívd (utána nincs azonosító), vele egy tranzakcióban."""
+    return DeletionLog.objects.create(
+        deleted_by=user,
+        deleted_by_label=f"{user.name} ({user.email})",
+        reason=reason,
+        object_type=str(obj._meta.verbose_name),
+        object_id=obj.pk,
+        object_repr=_snapshot(obj),
+    )
+
+
+@transaction.atomic
+def delete_with_log(user, obj, reason):
+    """Naplóz és töröl: vagy mindkettő megtörténik, vagy egyik sem."""
+    record_deletion(user, obj, reason)
+    obj.delete()
+
+
+def _with_related(objs):
+    """A törlendő rekordok és minden, ami velük együtt (kaszkádban) törlődik."""
+    collector = Collector(using=router.db_for_write(type(objs[0])))
+    collector.collect(objs)
+    found = [obj for instances in collector.data.values() for obj in instances]
+    found += [obj for queryset in collector.fast_deletes for obj in queryset]
+    # Csak a saját rekordjaink; az automatikus kapcsolótáblák nem tartalom.
+    return [o for o in found if o._meta.app_label in LOGGED_APPS and not o._meta.auto_created]
+
+
+class LoggedDeleteAdminMixin:
+    """Admin-törlés naplózással (egyesével és a „Kijelöltek törlése” művelettel is)."""
+
+    @transaction.atomic
+    def delete_model(self, request, obj):
+        for item in _with_related([obj]):
+            record_deletion(request.user, item, ADMIN_DELETION)
+        super().delete_model(request, obj)
+
+    @transaction.atomic
+    def delete_queryset(self, request, queryset):
+        objs = list(queryset)
+        if objs:
+            for item in _with_related(objs):
+                record_deletion(request.user, item, ADMIN_DELETION)
+        super().delete_queryset(request, queryset)

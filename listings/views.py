@@ -9,13 +9,13 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import MasterProfile, Role
 from accounts.permissions import role_required
-from listings import geo
+from listings import audit, geo
 from listings.forms import AdForm, ApplicationForm, LocationForm, MasterProfileForm, ServiceListingForm
-from listings.models import Ad, Application, Category, ServiceListing
+from listings.models import Ad, Application, Category, DeletionLog, ServiceListing
 
 
 def _radius(request, default):
@@ -171,7 +171,8 @@ def withdraw_application(request, pk):
     ad = get_object_or_404(Ad, pk=pk)
     if not ad.accepts_applications:
         messages.error(request, "A jelentkezés már nem vonható vissza.")
-    elif ad.applications.filter(master=request.user).delete()[0]:
+    elif application := ad.applications.filter(master=request.user).first():
+        audit.delete_with_log(request.user, application, audit.OWN_DELETION)
         messages.success(request, "Visszavontad a jelentkezésed.")
     return redirect("listings:ad_detail", pk=ad.pk)
 
@@ -333,7 +334,15 @@ def service_toggle(request, pk):
 def service_delete(request, pk):
     service = get_object_or_404(ServiceListing, pk=pk, master=request.user)
     if request.method == "POST":
-        service.delete()
+        audit.delete_with_log(request.user, service, audit.OWN_DELETION)
         messages.success(request, "A szolgáltatás törölve.")
         return redirect("listings:service_list")
     return render(request, "listings/service_confirm_delete.html", {"service": service})
+
+
+# --- Ügyfélszolgálat ----------------------------------------------------------------------------
+
+@role_required(Role.SUPPORT)
+@require_GET
+def deletion_log(request):
+    return render(request, "listings/deletion_log.html", {"entries": DeletionLog.objects.all()})

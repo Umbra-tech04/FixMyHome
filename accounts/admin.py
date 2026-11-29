@@ -3,13 +3,14 @@ from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
 from accounts.forms import AdminEmailAuthenticationForm
 from accounts.models import MasterProfile, User, mark_email_verified
+from listings.audit import LoggedDeleteAdminMixin
 
 # The /admin/ login refuses unverified accounts too (staff accounts are verified by default).
 admin.site.login_form = AdminEmailAuthenticationForm
 
 
 @admin.register(User)
-class UserAdmin(DjangoUserAdmin):
+class UserAdmin(LoggedDeleteAdminMixin, DjangoUserAdmin):
     ordering = ("email",)
     list_display = ("email", "name", "role", "email_verified", "is_staff")
     list_filter = ("role", "email_verified", "is_staff", "is_active")
@@ -32,6 +33,6 @@ class UserAdmin(DjangoUserAdmin):
 
 
 @admin.register(MasterProfile)
-class MasterProfileAdmin(admin.ModelAdmin):
+class MasterProfileAdmin(LoggedDeleteAdminMixin, admin.ModelAdmin):
     list_display = ("user", "profession", "service_area")
     search_fields = ("user__email", "user__name")

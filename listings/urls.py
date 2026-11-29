@@ -19,6 +19,7 @@ urlpatterns = [
     path("mester/profil/", views.master_profile, name="master_profile"),
     path("mester/hirdetesek/", views.master_ads, name="master_ads"),
     path("munkaim/", views.my_jobs, name="my_jobs"),
+    path("torlesi-naplo/", views.deletion_log, name="deletion_log"),
     path("szolgaltatasaim/", views.service_list, name="service_list"),
     path("szolgaltatasaim/uj/", views.service_form, name="service_create"),
     path("szolgaltatasaim/<int:pk>/szerkesztes/", views.service_form, name="service_edit"),
