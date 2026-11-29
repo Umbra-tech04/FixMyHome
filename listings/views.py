@@ -7,6 +7,7 @@ from django.db import IntegrityError, transaction
 from django.db.models import Count
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
@@ -119,9 +120,13 @@ def _render_ad_detail(request, ad, application_form=None, status=200):
         )
     elif user.role == Role.MASTER:
         profile = MasterProfile.objects.filter(user=user).first()
-        coords = profile and geo.master_coords(profile)
-        if coords and None not in (ad.latitude, ad.longitude):
-            context["distance"] = geo.distance_km(*coords, ad.latitude, ad.longitude)
+        if profile and None not in (ad.latitude, ad.longitude):
+            distance = geo.distance_to_places(ad.latitude, ad.longitude, _master_places(profile), ad.category)
+            coords = geo.master_coords(profile)
+            if distance is None and coords:  # nem a mester kategóriája: a profil helyétől
+                distance = geo.distance_km(*coords, ad.latitude, ad.longitude)
+            if distance is not None:
+                context["distance"] = distance
         context.update(
             my_application=ad.applications.filter(master=user).first(),
             application_form=application_form or ApplicationForm(),
@@ -173,28 +178,23 @@ def withdraw_application(request, pk):
 
 # --- Felhasználó: hely és közeli mesterek ------------------------------------------------------
 
+
+
 def _nearby_masters_page(request, location_form=None, status=200):
     location = _session_location(request)
     radius = _radius(request, 10)
     category = request.GET.get("kat") or None
     masters = suggestion = None
     if location:
-        masters = geo.nearby_masters(location["lat"], location["lng"], radius)
-        if category:
-            masters = [p for p in masters if p.profession.name == category]
-        # A kártyára: a mester legrégebbi aktív szolgáltatása (ár + rövid leírás), ha van.
-        services = {}
-        for service in ServiceListing.objects.filter(master_id__in=[p.user_id for p in masters], is_active=True).order_by("created_at"):
-            services.setdefault(service.master_id, service)
-        for profile in masters:
-            profile.service = services.get(profile.user_id)
+        masters = geo.nearby_masters(location["lat"], location["lng"], radius, category)
         if not masters:
-            suggestion = geo.suggest_radius(location["lat"], location["lng"], radius)
+            suggestion = geo.suggest_radius(location["lat"], location["lng"], radius, category)
     form = location_form or LocationForm(initial={"location_text": (location or {}).get("text", "")})
     return render(request, "listings/nearby_masters.html", {
         "location": location, "radius": radius, "radius_choices": (5, 10, 20),
         "masters": masters, "suggestion": suggestion, "location_form": form, "cities": geo.CITIES,
         "categories": Category.objects.all(), "category": category,
+        "selected_category": Category.objects.filter(name=category).first(),
     }, status=status)
 
 
@@ -230,16 +230,21 @@ def api_masters(request):
     if not (-90 <= lat <= 90 and -180 <= lng <= 180):
         return JsonResponse({"error": "A koordináták a megengedett tartományon kívül esnek."}, status=400)
     radius = _radius(request, 10)
-    masters = geo.nearby_masters(lat, lng, radius)
-    if request.GET.get("kat"):
-        masters = [p for p in masters if p.profession.name == request.GET["kat"]]
+    category = request.GET.get("kat") or None
+    masters = geo.nearby_masters(lat, lng, radius, category)
+    selected = Category.objects.filter(name=category).first()
     return JsonResponse({
         "radius_km": radius,
         "masters": [{
-            "id": p.user_id, "name": p.user.name, "profession": p.profession.name, "city": p.service_area,
+            "id": p.user_id, "name": p.user.name, "profession": p.profession.name, "city": p.area,
             "distance_km": round(p.distance, 1), "lat": p.latitude, "lng": p.longitude,
+            "request_url": f"{reverse('listings:ad_create')}?kat={selected.pk if selected else p.profession_id}",
+            "services": [{
+                "title": s.title, "category": s.category.name, "area": s.service_area,
+                "price": s.get_price_category_display(),
+            } for s in p.services],
         } for p in masters],
-        "suggest_radius": None if masters else geo.suggest_radius(lat, lng, radius),
+        "suggest_radius": None if masters else geo.suggest_radius(lat, lng, radius, category),
     })
 
 
@@ -256,16 +261,23 @@ def master_profile(request):
     return render(request, "listings/master_profile.html", {"form": form, "cities": geo.CITIES})
 
 
+def _master_places(profile):
+    """A bejelentkezett mester helyszínei (lásd geo.master_places)."""
+    return geo.master_places(profile, geo.active_services([profile.user_id]).get(profile.user_id, []))
+
+
 @role_required(Role.MASTER)
 def master_ads(request):
     profile = MasterProfile.objects.filter(user=request.user).select_related("profession").first()
     radius = _radius(request, 20)
     ads = None
-    coords = profile and geo.master_coords(profile)
-    if coords:
-        ads = geo.nearby_open_ads(*coords, radius, profile.profession)
+    places = _master_places(profile) if profile else []
+    if places:
+        ads = geo.nearby_open_ads(places, radius)
+    # A fejlécbe: "Szakma (terület)", ismétlés nélkül.
+    trades = list(dict.fromkeys(f"{category} ({area})" for category, _, area in places))
     return render(request, "listings/master_ads.html", {
-        "profile": profile, "ads": ads, "radius": radius, "radius_choices": (10, 20, 50),
+        "profile": profile, "trades": trades, "ads": ads, "radius": radius, "radius_choices": (10, 20, 50),
         "applied_ids": set(Application.objects.filter(master=request.user).values_list("ad_id", flat=True)),
     })
 
