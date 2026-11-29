@@ -255,3 +255,71 @@ class SerbianCityNameTests(SimpleTestCase):
         self.assertEqual(city_coords("Novi Kneževac"), CITIES["Törökkanizsa"])
         self.assertEqual(city_coords("Szabadka és környéke"), CITIES["Szabadka"])  # nem az "Ada"
         self.assertEqual(city_coords("Ujvidek"), CITIES["Újvidék"])
+
+
+class ServiceSearchTests(TestCase):
+    """A közzétett szolgáltatások a keresésben; a szüneteltetett és a törölt nem."""
+
+    def setUp(self):
+        self.master = make_master("bela@example.com", profession="Villanyszerelő", city="Szabadka")
+        self.customer = make_user("anna@example.com")
+
+    def make_service(self, title, category="Festő", city="Újvidék"):
+        return ServiceListing.objects.create(
+            master=self.master, title=title, description="Leírás.", category=Category.objects.get(name=category),
+            service_area=city, price_category=ServiceListing.PriceCategory.LOW,
+        )
+
+    def search(self, city, category=None):
+        lat, lng = CITIES[city]
+        params = {"lat": lat, "lng": lng, "r": 5}
+        if category:
+            params["kat"] = category
+        self.client.force_login(self.customer)
+        return self.client.get(reverse("listings:api_masters"), params).json()["masters"]
+
+    def titles(self, city, category=None):
+        return [service["title"] for master in self.search(city, category) for service in master["services"]]
+
+    def test_all_active_services_appear_and_paused_or_deleted_disappear(self):
+        first = self.make_service("Első")
+        second = self.make_service("Második")
+        self.assertEqual(self.titles("Újvidék", "Festő"), ["Első", "Második"])
+        first.is_active = False
+        first.save()
+        self.assertEqual(self.titles("Újvidék", "Festő"), ["Második"])
+        second.delete()
+        self.assertEqual(self.search("Újvidék", "Festő"), [])
+
+    def test_list_page_shows_service_and_requests_selected_category(self):
+        self.make_service("Szobafestés", city="Szabadka")
+        painter = Category.objects.get(name="Festő")
+        self.client.force_login(self.customer)
+        session = self.client.session
+        lat, lng = CITIES["Szabadka"]
+        session["location"] = {"lat": lat, "lng": lng, "text": "Szabadka"}
+        session.save()
+        response = self.client.get(reverse("listings:nearby_masters"), {"kat": "Festő"})
+        self.assertContains(response, "Szobafestés")
+        self.assertContains(response, f'{reverse("listings:ad_create")}?kat={painter.pk}"')
+        master = self.search("Szabadka", "Festő")[0]
+        self.assertEqual(master["request_url"], f'{reverse("listings:ad_create")}?kat={painter.pk}')
+
+    def test_each_category_counts_from_its_own_area(self):
+        self.make_service("Szobafestés")
+        self.assertEqual(len(self.search("Újvidék", "Festő")), 1)
+        self.assertEqual(self.search("Szabadka", "Festő"), [])
+        self.assertEqual(len(self.search("Szabadka", "Villanyszerelő")), 1)
+        self.assertEqual(self.search("Újvidék", "Villanyszerelő"), [])
+
+    def test_master_sees_ads_of_active_service_category_near_its_area(self):
+        service = self.make_service("Szobafestés")
+        near = make_ad(self.customer, "Festő", "Újvidék")
+        make_ad(self.customer, "Festő", "Szabadka")
+        make_ad(self.customer, "Villanyszerelő", "Újvidék")
+        self.client.force_login(self.master)
+        url = reverse("listings:master_ads")
+        self.assertEqual(list(self.client.get(url).context["ads"]), [near])
+        service.is_active = False
+        service.save()
+        self.assertEqual(list(self.client.get(url).context["ads"]), [])

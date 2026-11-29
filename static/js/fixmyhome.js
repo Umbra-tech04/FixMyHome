@@ -77,13 +77,18 @@
     });
   }
 
-  function masterCard(m) {
+   function masterCard(m) {
+    const services = m.services.map(s =>
+      `<p><strong>${esc(s.title)}</strong> · ${esc(s.category)} · ${esc(s.area)} · <span class="price">${esc(s.price)}</span></p>`).join('');
     return `<div class="card">
-      <div class="card-head"><span class="avatar" aria-hidden="true">${esc(initials(m.name))}</span>
-        <div style="flex:1"><h3>${esc(m.name)}</h3>
-          <div class="row" style="gap:8px"><span class="chip chip-trade">${esc(m.profession)}</span><span class="pill-distance">${PIN}${fmtKm(m.distance_km)}</span></div></div>
+      <div class="card-top">
+        <div><h3>${esc(m.name)}</h3><span class="chip chip-trade">${esc(m.profession)}</span></div>
+        <span class="pill-distance">${Number(m.distance_km).toFixed(1).replace('.', ',')}<small>km</small></span>
       </div>
-      <div class="card-meta"><span>${PIN}${esc(m.city)}</span><span class="rating-none">Még nincs értékelés</span></div>
+      ${services}
+      <div class="card-facts"><span>${PIN}${esc(m.city)}</span></div>
+      <p class="rating-none">Még nincs értékelés</p>
+      <div class="card-actions"><a class="btn btn-secondary btn-sm" href="${esc(m.request_url)}">Ajánlatot kérek</a></div>
     </div>`;
   }
 

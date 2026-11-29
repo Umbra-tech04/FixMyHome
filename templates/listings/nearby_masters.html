@@ -53,16 +53,21 @@
                     <div><h3>{{ profile.user.name }}</h3><span class="trade-label">{{ profile.profession }}</span></div>
                     <span class="pill-distance">{{ profile.distance|floatformat:1 }}<small>km</small></span>
                   </div>
-                  <p class="card-desc">{% if profile.service %}{{ profile.service.description }}{% else %}{{ profile.profession }} – munkák {{ profile.service_area }} környékén.{% endif %}</p>
+                                    {% for service in profile.services %}
+                    <p><strong>{{ service.title }}</strong> · {{ service.category }} · {{ service.service_area }} · <span class="price">{{ service.get_price_category_display }}</span></p>
+                    <p class="card-desc">{{ service.description }}</p>
+                  {% empty %}
+                    <p class="card-desc">{{ profile.profession }} – munkák {{ profile.area }} környékén.</p>
+                  {% endfor %}
                   <div class="card-facts">
-                    <span>{% icon "pin" %} {{ profile.service_area }}</span>
-                    <span class="price">{% if profile.service %}{{ profile.service.get_price_category_display }}{% else %}Ár megegyezés szerint{% endif %}</span>
+                    <span>{% icon "pin" %} {{ profile.area }}</span>
+                                        {% if not profile.services %}<span class="price">Ár megegyezés szerint</span>{% endif %}
                     {% if profile.is_available %}<span class="avail">Most elérhető</span>{% else %}<span class="avail avail-off">Most nem elérhető</span>{% endif %}
                   </div>
                   <p class="rating-none">Még nincs értékelés</p>
                 </div>
               </div>
-              <div class="card-actions"><a class="btn btn-secondary btn-sm" href="{% url 'listings:ad_create' %}?kat={{ profile.profession_id }}">Ajánlatot kérek</a></div>
+              <div class="card-actions"><a class="btn btn-secondary btn-sm" href="{% url 'listings:ad_create' %}?kat={% if selected_category %}{{ selected_category.pk }}{% else %}{{ profile.profession_id }}{% endif %}">Ajánlatot kérek</a></div>
             </li>
           {% endfor %}
         </ul>

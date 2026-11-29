@@ -3,7 +3,7 @@ import unicodedata
 from math import asin, ceil, cos, radians, sin, sqrt
 
 from accounts.models import MasterProfile
-from listings.models import Ad
+from listings.models import Ad, ServiceListing
 
 # Vajdasági települések: ha a böngésző nem ad koordinátát, ebből számolunk.
 CITIES = {
@@ -83,37 +83,81 @@ def distance_km(lat1, lng1, lat2, lng2):
     return 2 * EARTH_RADIUS_KM * asin(sqrt(a))
 
 
-def _within(objects, lat, lng, radius_km):
+def master_places(profile, services):
+    """A mester helyszínei: (kategória, koordináta, terület). A fő szakma a profil helyén, a szolgáltatás a saját területén."""
+    home = master_coords(profile)
+    places = [(profile.profession, home, profile.service_area)]
+    for service in services:
+        # Ismeretlen településnél a profil helye számít, hogy a szolgáltatás ne tűnjön el.
+        places.append((service.category, city_coords(service.service_area) or home, service.service_area))
+    return [place for place in places if place[1]]
+
+
+def active_services(user_ids):
+    """Mesterenként az aktív szolgáltatások, a legrégebbi elöl."""
+    services = {}
+    queryset = ServiceListing.objects.filter(master_id__in=user_ids, is_active=True)
+    for service in queryset.select_related("category").order_by("created_at"):
+        services.setdefault(service.master_id, []).append(service)
+    return services
+
+
+def distance_to_places(lat, lng, places, category):
+    """A mester adott kategóriájú helyszínei közül a legközelebbinek a távolsága (vagy None)."""
+    return min(
+        (distance_km(lat, lng, *coords) for cat, coords, _ in places if cat == category),
+        default=None,
+    )
+
+
+def _within(objects, radius_km):
+    return sorted(
+        (obj for obj in objects if radius_km is None or obj.distance <= radius_km),
+        key=lambda obj: obj.distance,
+    )
+
+
+def nearby_masters(lat, lng, radius_km=None, category=None):
+    """Az elérhető mesterek a körzeten belül, a legközelebbi elöl.
+
+    Minden profilon: `.distance` (km), `.area` és `.latitude`/`.longitude` (a legközelebbi helyszín,
+    csak memóriában), `.services` (az aktív szolgáltatások). `category` a kategória neve.
+    """
     # TODO(shortcut): a távolságot Pythonban számoljuk minden sorra, ez pár száz rekordig jó; ha több ezer lesz, kell egy bounding-box szűrés a lekérdezésben (vagy PostGIS).
-    result = []
-    for obj in objects:
-        obj.distance = distance_km(lat, lng, obj.latitude, obj.longitude)
-        if radius_km is None or obj.distance <= radius_km:
-            result.append(obj)
-    return sorted(result, key=lambda obj: obj.distance)
-
-
-def nearby_masters(lat, lng, radius_km=None):
-    """Az elérhető mesterek profiljai a körzeten belül, a legközelebbi elöl (`.distance` km-ben)."""
+    profiles = list(
+        MasterProfile.objects.filter(is_available=True, user__is_active=True).select_related("user", "profession")
+    )
+    services = active_services([p.user_id for p in profiles])
     located = []
-    for profile in MasterProfile.objects.filter(is_available=True, user__is_active=True).select_related("user", "profession"):
-        coords = master_coords(profile)
-        if coords:
-            profile.latitude, profile.longitude = coords  # csak a memóriában, a térképnek
-            located.append(profile)
-    return _within(located, lat, lng, radius_km)
+    for profile in profiles:
+        profile.services = services.get(profile.user_id, [])
+        places = [
+            place for place in master_places(profile, profile.services)
+            if category is None or place[0].name == category
+        ]
+        if not places:
+            continue
+        _, coords, profile.area = min(places, key=lambda place: distance_km(lat, lng, *place[1]))
+        profile.distance = distance_km(lat, lng, *coords)
+        profile.latitude, profile.longitude = coords
+        located.append(profile)
+    return _within(located, radius_km)
 
 
-def nearby_open_ads(lat, lng, radius_km, category):
-    ads = Ad.objects.filter(
-        status=Ad.Status.OPEN, category=category, latitude__isnull=False, longitude__isnull=False,
-    ).select_related("category")
-    return _within(ads, lat, lng, radius_km)
+def nearby_open_ads(places, radius_km):
+    """A mester kategóriáiba tartozó nyitott hirdetések; a távolság a kategória helyszínétől számít."""
+    ads = list(Ad.objects.filter(
+        status=Ad.Status.OPEN, category__in={category for category, _, _ in places},
+        latitude__isnull=False, longitude__isnull=False,
+    ).select_related("category"))
+    for ad in ads:
+        ad.distance = distance_to_places(ad.latitude, ad.longitude, places, ad.category)
+    return _within(ads, radius_km)
 
 
-def suggest_radius(lat, lng, radius_km):
+def suggest_radius(lat, lng, radius_km, category=None):
     """Üres találatnál: a legkisebb körzetlépcső, amelyben már van elérhető mester (vagy None)."""
-    masters = nearby_masters(lat, lng)
+    masters = nearby_masters(lat, lng, category=category)
     if not masters:
         return None
     nearest = masters[0].distance

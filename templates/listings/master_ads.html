@@ -5,7 +5,7 @@
   <div class="page-head">
     <div>
       <h1 class="page-title">Hirdetések a környéken</h1>
-      <p class="page-lead">{% if profile %}{{ profile.profession }} · {{ profile.service_area }} · {{ radius|floatformat:"0" }} km-en belül, a legközelebbi elöl.{% else %}Add meg a szakmádat és a településedet, és megmutatjuk a neked szóló munkákat.{% endif %}</p>
+            <p class="page-lead">{% if profile %}{{ trades|join:", " }} · {{ radius|floatformat:"0" }} km-en belül, a legközelebbi elöl.{% else %}Add meg a szakmádat és a településedet, és megmutatjuk a neked szóló munkákat.{% endif %}</p>
     </div>
     <a class="btn btn-ghost" href="{% url 'listings:master_profile' %}">Szakma módosítása</a>
   </div>
@@ -47,7 +47,7 @@
       <div class="empty-state">
         {% icon "inbox" %}
         <h3>Nincs nyitott hirdetés a környéken</h3>
-        <p>{{ radius|floatformat:"0" }} km-en belül most senki nem keres a szakmádban.</p>
+        <p>{{ radius|floatformat:"0" }} km-en belül most senki nem keres a szakmáidban.</p>
         {% if radius < 50 %}<a class="btn btn-secondary" href="?r=50">Keresés 50 km-en belül</a>{% endif %}
       </div>
     {% endif %}
