@@ -21,6 +21,7 @@ urlpatterns = [
     path("mester/hirdetesek/", views.master_ads, name="master_ads"),
     path("munkaim/", views.my_jobs, name="my_jobs"),
     path("torlesi-naplo/", views.deletion_log, name="deletion_log"),
+    path("jelentesek/", views.report_list, name="report_list"),
     path("szolgaltatasaim/", views.service_list, name="service_list"),
     path("szolgaltatasaim/uj/", views.service_form, name="service_create"),
     path("szolgaltatasaim/<int:pk>/szerkesztes/", views.service_form, name="service_edit"),

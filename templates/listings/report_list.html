@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load fmh %}
+{% block title %}Jelentések{% endblock %}
+{% block content %}
+  <div class="page-head"><div><h1 class="page-title">Jelentések</h1><p class="page-lead">A felhasználók által jelentett hirdetések és képek, a legfrissebb elöl.</p></div></div>
+  {% if reports %}
+    <ul class="card-list one-col">
+      {% for report in reports %}
+        <li class="card">
+          <div class="card-top">
+            <div>
+              <h3><a href="{% url 'listings:ad_detail' report.ad.pk %}">{{ report.ad.title }}</a></h3>
+              <span class="trade-label">{% if report.image %}Jelentett kép{% else %}Jelentett hirdetés{% endif %}</span>
+            </div>
+          </div>
+          {% if report.image %}
+            <p><img src="{{ report.image.image.url }}" alt="A jelentett kép" style="max-width: 200px; border-radius: 8px;"></p>
+          {% endif %}
+          <p><strong>Ok:</strong> {{ report.get_reason_display }}</p>
+          <div class="card-facts">
+            <span>{% icon "user" %} {{ report.reporter.name }} ({{ report.reporter.email }})</span>
+            <span>{% icon "clock" %} {{ report.created_at|date:"Y.m.d. H:i" }}</span>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty-state">
+      {% icon "inbox" %}
+      <h3>Nincs jelentés</h3>
+      <p>Amint valaki jelent egy hirdetést vagy képet, itt jelenik meg.</p>
+    </div>
+  {% endif %}
+{% endblock %}
