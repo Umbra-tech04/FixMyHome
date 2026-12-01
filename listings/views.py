@@ -379,3 +379,10 @@ def service_delete(request, pk):
 @require_GET
 def deletion_log(request):
     return render(request, "listings/deletion_log.html", {"entries": DeletionLog.objects.all()})
+
+
+@role_required(Role.SUPPORT)
+@require_GET
+def report_list(request):
+    reports = Report.objects.select_related("reporter", "ad", "image")
+    return render(request, "listings/report_list.html", {"reports": reports})
