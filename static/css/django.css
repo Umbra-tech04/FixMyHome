@@ -11,3 +11,14 @@
     linear-gradient(90deg, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1px);
   background-size: 32px 32px;
 }
+
+/* Jelentés: gomb a hirdetés alatt és a képek sarkában (ad_detail) */
+.gallery-item { position: relative; margin: 0; }
+.gallery-item > a:first-child { display: block; height: 100%; }
+.report-image { position: absolute; right: 6px; bottom: 6px; padding: 3px 8px; font-size: .72rem; font-weight: 700; text-decoration: none; background: var(--surface); color: var(--ink); border: 1px solid var(--ink); }
+.report-image:hover, .report-image:focus-visible { background: var(--ink); color: var(--accent); }
+.report { margin-top: 16px; }
+.report > summary { list-style: none; width: fit-content; }
+.report > summary::-webkit-details-marker { display: none; }
+.report[open] > form { margin-top: 12px; padding: 16px; border: 1px solid var(--ink); background: var(--surface); max-width: none; }
+.report [type="radio"] { accent-color: var(--ink); }

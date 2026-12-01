@@ -14,8 +14,8 @@ from django.views.decorators.http import require_GET, require_POST
 from accounts.models import MasterProfile, Role
 from accounts.permissions import role_required
 from listings import audit, geo
-from listings.forms import AdForm, ApplicationForm, LocationForm, MasterProfileForm, ServiceListingForm
-from listings.models import Ad, Application, Category, DeletionLog, ServiceListing
+from listings.forms import AdForm, ApplicationForm, LocationForm, MasterProfileForm, ReportForm, ServiceListingForm
+from listings.models import Ad, Application, Category, DeletionLog, Report, ServiceListing
 
 
 def _radius(request, default):
@@ -109,9 +109,22 @@ def choose_master(request, pk, application_pk):
 
 # --- Hirdetés részlete és jelentkezés ------------------------------------------------------------
 
-def _render_ad_detail(request, ad, application_form=None, status=200):
+def _can_view_ad(user, ad):
+    return user == ad.owner or user.role in (Role.MASTER, Role.SUPPORT)
+
+
+def _can_report(user, ad):
+    """Aki látja a hirdetést, jelentheti – kivéve a saját hirdetőjét és az ügyfélszolgálatot."""
+    return _can_view_ad(user, ad) and user != ad.owner and user.role != Role.SUPPORT
+
+
+def _render_ad_detail(request, ad, application_form=None, report_form=None, status=200):
     user = request.user
     context = {"ad": ad, "images": ad.images.all()}
+    if _can_report(user, ad):
+        # ?jelentes=<kép azonosító> a kép sarkában lévő gombból: azt a képet választja ki, és kinyitja az űrlapot.
+        context["report_open"] = report_form is not None or "jelentes" in request.GET
+        context["report_form"] = report_form or ReportForm(ad=ad, initial={"target": request.GET.get("jelentes", "ad")})
     if user == ad.owner:
         context.update(
             applications=ad.applications.select_related("master__master_profile__profession"),
@@ -137,9 +150,29 @@ def _render_ad_detail(request, ad, application_form=None, status=200):
 @login_required
 def ad_detail(request, pk):
     ad = get_object_or_404(Ad.objects.select_related("owner", "category", "chosen_master"), pk=pk)
-    if request.user != ad.owner and request.user.role not in (Role.MASTER, Role.SUPPORT):
+    if not _can_view_ad(request.user, ad):
         raise PermissionDenied
     return _render_ad_detail(request, ad)
+
+
+@login_required
+@require_POST
+def report_ad(request, pk):
+    ad = get_object_or_404(Ad, pk=pk)
+    if not _can_report(request.user, ad):
+        raise PermissionDenied
+    form = ReportForm(request.POST, ad=ad)
+    if not form.is_valid():
+        return _render_ad_detail(request, ad, report_form=form, status=400)
+    try:
+        with transaction.atomic():
+            Report.objects.create(reporter=request.user, ad=ad, image=form.cleaned_data["target"],
+                                  reason=form.cleaned_data["reason"])
+    except IntegrityError:  # ugyanazt már jelentette (adatbázis-szabály)
+        messages.error(request, "Ezt már jelentetted, az ügyfélszolgálat hamarosan megnézi.")
+    else:
+        messages.success(request, "Köszönjük! A jelentést továbbítottuk az ügyfélszolgálatnak.")
+    return redirect("listings:ad_detail", pk=ad.pk)
 
 
 @role_required(Role.MASTER)
