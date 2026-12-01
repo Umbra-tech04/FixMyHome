@@ -11,6 +11,7 @@ urlpatterns = [
     path("hirdetes/<int:pk>/szerkesztes/", views.ad_edit, name="ad_edit"),
     path("hirdetes/<int:pk>/allapot/", views.ad_set_status, name="ad_set_status"),
     path("hirdetes/<int:pk>/jelentkezes/", views.apply, name="apply"),
+    path("hirdetes/<int:pk>/jelentes/", views.report_ad, name="report_ad"),
     path("hirdetes/<int:pk>/jelentkezes/visszavonas/", views.withdraw_application, name="withdraw_application"),
     path("hirdetes/<int:pk>/kivalasztas/<int:application_pk>/", views.choose_master, name="choose_master"),
     path("helyem/", views.save_location, name="save_location"),

@@ -107,9 +107,23 @@
     <div class="card-top">{% include "listings/_ad_badge.html" %}{% if distance is not None %}<span class="pill-distance">{{ distance|floatformat:1 }}<small>km</small></span>{% endif %}</div>
     <p class="card-sub">{% icon "user" %}{{ ad.owner.name }} · {% icon "pin" %}{{ ad.location_text }} · feladva {{ ad.created_at|timesince }} ezelőtt</p>
     <p>{{ ad.description|linebreaksbr }}</p>
-    {% if images %}<div class="gallery">{% for image in images %}<a href="{{ image.image.url }}"><img src="{{ image.image.url }}" alt="Kép a hirdetéshez: {{ ad.title }}"></a>{% endfor %}</div>
+    {% if images %}<div class="gallery">{% for image in images %}<figure class="gallery-item"><a href="{{ image.image.url }}"><img src="{{ image.image.url }}" alt="{{ forloop.counter }}. kép a hirdetéshez: {{ ad.title }}"></a>{% if report_form %}<a class="report-image" href="?jelentes={{ image.pk }}#jelentes">Jelentés<span class="sr-only">: {{ forloop.counter }}. kép</span></a>{% endif %}</figure>{% endfor %}</div>
     {% else %}<p class="muted small">Nincs csatolt kép.</p>{% endif %}
   </div>
+
+  {% if report_form %}
+    <details class="report" id="jelentes"{% if report_open %} open{% endif %}>
+      <summary class="btn btn-ghost btn-sm">{% icon "flag" %}Jelentés</summary>
+      <form method="post" action="{% url 'listings:report_ad' ad.pk %}" class="form" novalidate>
+        {% csrf_token %}
+        <p class="muted small">Sértő vagy oda nem illő tartalmat látsz? Jelezd, és az ügyfélszolgálat megnézi.</p>
+        {% include "listings/_hidden_errors.html" with form=report_form %}
+        {% if images %}{% include "listings/_field.html" with field=report_form.target %}{% else %}<input type="hidden" name="target" value="ad">{% endif %}
+        {% include "listings/_field.html" with field=report_form.reason %}
+        <div class="form-actions"><button type="submit" class="btn btn-secondary">Jelentés küldése</button></div>
+      </form>
+    </details>
+  {% endif %}
 
   {% if user.role == "master" %}
     {% if my_application %}

@@ -1,7 +1,7 @@
 from django.contrib import admin
 
 from listings.audit import LoggedDeleteAdminMixin
-from listings.models import Ad, AdImage, Application, Category, ServiceListing
+from listings.models import Ad, AdImage, Application, Category, Report, ServiceListing
 
 
 @admin.register(Category)
@@ -30,3 +30,10 @@ class ApplicationAdmin(LoggedDeleteAdminMixin, admin.ModelAdmin):
 class ServiceListingAdmin(LoggedDeleteAdminMixin, admin.ModelAdmin):
     list_display = ("title", "master", "category", "price_category", "is_active")
     list_filter = ("is_active", "category", "price_category")
+
+
+@admin.register(Report)
+class ReportAdmin(LoggedDeleteAdminMixin, admin.ModelAdmin):
+    list_display = ("created_at", "ad", "image", "reason", "reporter")
+    list_filter = ("reason",)
+    search_fields = ("ad__title", "reporter__email")

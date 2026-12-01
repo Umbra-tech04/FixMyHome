@@ -3,7 +3,7 @@ from django.db import transaction
 
 from accounts.models import MasterProfile
 from listings.geo import city_coords
-from listings.models import Ad, AdImage, Application, ServiceListing
+from listings.models import Ad, AdImage, Application, ReportReason, ServiceListing
 
 CITY_INPUT = forms.TextInput(attrs={"list": "cities", "autocomplete": "off"})
 MAX_IMAGES = 10
@@ -119,6 +119,23 @@ class ApplicationForm(forms.ModelForm):
         if len(message) > 500:
             raise forms.ValidationError("Legfeljebb 500 karakter lehet.")
         return message
+
+
+class ReportForm(forms.Form):
+    target = forms.ChoiceField(label="Mit jelentesz?")
+    reason = forms.ChoiceField(label="Mi a gond vele?", choices=ReportReason.choices, widget=forms.RadioSelect)
+
+    def __init__(self, *args, ad, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.images = list(ad.images.all())
+        self.fields["target"].choices = [("ad", "A hirdetést")] + [
+            (str(image.pk), f"A(z) {number}. képet") for number, image in enumerate(self.images, 1)
+        ]
+
+    def clean_target(self):
+        """None = maga a hirdetés, különben a hirdetés egyik képe (más hirdetés képe a választékban sincs)."""
+        target = self.cleaned_data["target"]
+        return None if target == "ad" else next(image for image in self.images if str(image.pk) == target)
 
 
 class ServiceListingForm(forms.ModelForm):

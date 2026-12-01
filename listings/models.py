@@ -220,3 +220,41 @@ class DeletionLog(models.Model):
 
     def delete(self, *args, **kwargs):
         raise PermissionDenied("A törlési napló nem törölhető.")
+
+
+class ReportReason(models.TextChoices):
+    OFFENSIVE = "offensive", "Sértő vagy durva tartalom"
+    INAPPROPRIATE = "inappropriate", "Oda nem illő kép vagy szöveg"
+    SCAM = "scam", "Csalás, átverés"
+    SPAM = "spam", "Reklám, kéretlen tartalom"
+    OTHER = "other", "Egyéb"
+
+
+class Report(models.Model):
+    """Egy hirdetés (image üres) vagy egy hirdetéskép jelentése; az ügyfélszolgálat listájába kerül."""
+
+    Reason = ReportReason
+
+    reporter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reports",
+                                 verbose_name="jelentette")
+    ad = models.ForeignKey(Ad, on_delete=models.CASCADE, related_name="reports", verbose_name="hirdetés")
+    image = models.ForeignKey(AdImage, null=True, blank=True, on_delete=models.CASCADE, related_name="reports",
+                              verbose_name="kép")
+    reason = models.CharField("ok", max_length=20, choices=Reason.choices)
+    created_at = models.DateTimeField("mikor", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            one_of("reason", ReportReason, "listings_report_reason_valid", "Válassz egy okot a listából."),
+            # Ugyanazt csak egyszer: a hirdetést (kép nélkül) és minden képet külön.
+            models.UniqueConstraint(fields=["reporter", "ad"], condition=Q(image__isnull=True),
+                                    name="listings_report_once_per_ad", violation_error_message="Ezt már jelentetted."),
+            models.UniqueConstraint(fields=["reporter", "image"], condition=Q(image__isnull=False),
+                                    name="listings_report_once_per_image", violation_error_message="Ezt már jelentetted."),
+        ]
+        verbose_name = "jelentés"
+        verbose_name_plural = "jelentések"
+
+    def __str__(self):
+        return f"{self.ad} – {'kép' if self.image_id else 'hirdetés'}: {self.get_reason_display()}"
