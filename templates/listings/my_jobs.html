@@ -24,7 +24,7 @@
                 <span>{% icon "pin" %} {{ ad.location_text }}</span>
                 {% if job.scheduled_at %}<span>{% icon "calendar" %} {{ job.scheduled_at|job_time }}</span>{% else %}<span class="muted">{% icon "calendar" %} Még nincs időpont</span>{% endif %}
               </div>
-              {% if job.status == "assigned" or job.can_schedule %}
+              {% if job.can_schedule %}
                 <div class="card-actions">
                   {% if job.status == "assigned" %}
                     <form method="post" action="{% url 'listings:job_start' job.pk %}">

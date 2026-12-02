@@ -88,6 +88,17 @@ class JobScheduleFormTests(TestCase):
         late = NOW.replace(minute=5) + timedelta(seconds=1)
         self.assertFalse(self.form("2026-12-07", "10", now=late).is_valid())
 
+    def test_a_day_the_calendar_cannot_show_is_refused(self):
+        # The calendar accepts days up to schedule.MAX_DAY, so the form must not accept a later one.
+        self.assertTrue(self.form("2100-12-31", "19").is_valid())
+        form = self.form("2101-01-01", "10")
+        self.assertFalse(form.is_valid())
+        self.assertEqual(form.errors["date"], ["Ennél későbbi napot nem adhatsz meg."])
+        self.assertFalse(self.form("9999-12-31", "19").is_valid())
+
+    def test_the_day_field_has_the_latest_day_as_its_max(self):
+        self.assertEqual(JobScheduleForm().fields["date"].widget.attrs["max"], "2100-12-31")
+
     def test_a_later_hour_today_is_fine(self):
         self.assertTrue(self.form("2026-12-07", "11").is_valid())
 
@@ -155,6 +166,7 @@ class JobScheduleViewTests(JobTestCase):
         for data in ({"date": "2026-12-08", "hour": "22"}, {"date": "", "hour": "10"}, {}):
             response = self.client.post(self.url, data)
             self.assertEqual(response.status_code, 400, data)
+            self.assertContains(response, 'class="field-error"', status_code=400)  # an empty POST shows errors too
         self.job.refresh_from_db()
         self.assertIsNone(self.job.scheduled_at)
 
@@ -176,6 +188,13 @@ class JobScheduleViewTests(JobTestCase):
 
     def test_the_ad_owner_is_not_a_master_and_gets_403(self):
         self.client.force_login(self.owner)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.assertEqual(self.post().status_code, 403)
+        self.job.refresh_from_db()
+        self.assertIsNone(self.job.scheduled_at)
+
+    def test_support_gets_403(self):
+        self.client.force_login(make_user("ugyfelszolgalat@example.com", Role.SUPPORT))
         self.assertEqual(self.client.get(self.url).status_code, 403)
         self.assertEqual(self.post().status_code, 403)
         self.job.refresh_from_db()
@@ -236,6 +255,13 @@ class ScheduledTimeShownTests(JobTestCase):
         self.assertEqual(response.status_code, 200)
         self.assertNotContains(response, self.TEXT)
         self.assertIsNone(response.context["job"])
+
+    def test_support_does_not_see_the_time_on_the_ad(self):
+        support = make_user("ugyfelszolgalat@example.com", Role.SUPPORT)
+        response = self.get(support, reverse("listings:ad_detail", args=[self.ad.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, self.TEXT)
+        self.assertNotIn("job", response.context)
 
     def test_no_time_set_shows_nothing_extra_on_the_ad(self):
         Job.objects.filter(pk=self.job.pk).update(scheduled_at=None)

@@ -91,7 +91,22 @@ class WeekViewTests(CalendarViewTestCase):
 
     def test_the_time_is_shown_in_belgrade_time(self):
         self.schedule_job(datetime(2026, 12, 8, 9, 0, tzinfo=dt_timezone.utc), title="Reggeli")
-        self.assertContains(self.get(), "10:00")
+        self.assertContains(self.get(), '<time datetime="2026-12-08T10:00:00+01:00">10:00</time>', html=True)
+
+    def test_the_week_of_the_clock_change_puts_jobs_on_the_right_days(self):
+        # Summer time starts on Sunday 2027-03-28 at 02:00 (that week is an hour shorter).
+        self.schedule_job(local(2027, 3, 28, 10), title="Vasárnapi")
+        self.schedule_job(local(2027, 3, 29, 8), title="Hétfői")
+        week = self.get(datum="2027-03-24").context["days"]
+        self.assertEqual([item.date for item in week][0], date(2027, 3, 22))
+        self.assertEqual([[e.title for e in item.events] for item in week], [[], [], [], [], [], [], ["Vasárnapi"]])
+        next_week = self.get(datum="2027-03-29").context["days"]
+        self.assertEqual([e.title for e in next_week[0].events], ["Hétfői"])
+
+    def test_a_week_across_new_year_shows_the_year_at_both_ends(self):
+        response = self.get(datum="2026-12-30")
+        self.assertContains(response, "2026. december 28. – 2027. január 3.")
+        self.assertContains(self.get(), "2026. december 7. – december 13.")
 
     def test_an_event_links_to_its_ad_and_shows_its_status(self):
         job = self.schedule_job(local(2026, 12, 8, 10), title="Reggeli")

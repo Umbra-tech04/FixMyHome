@@ -373,7 +373,8 @@ def job_schedule(request, pk):
     with transaction.atomic():
         jobs = Job.objects.select_related("ad")
         if request.method == "POST":
-            # Locked: the owner closing the ad at the same moment cannot be overwritten by this save.
+            # Locked, so the can_schedule check below sees the job as the owner's concurrent close left it.
+            # Only the job row ("self"): ad.close() locks the ad first, so locking the ad here could deadlock.
             jobs = jobs.select_for_update(of=("self",))
         job = get_object_or_404(jobs, pk=pk, master=request.user)
         if not job.can_schedule:
@@ -383,7 +384,7 @@ def job_schedule(request, pk):
         if job.scheduled_at:
             local = timezone.localtime(job.scheduled_at)
             initial = {"date": local.date(), "hour": local.hour}
-        form = JobScheduleForm(request.POST or None, initial=initial)
+        form = JobScheduleForm(request.POST if request.method == "POST" else None, initial=initial)
         if request.method == "POST" and form.is_valid():
             job.scheduled_at = form.cleaned_data["scheduled_at"]
             job.save(update_fields=["scheduled_at"])

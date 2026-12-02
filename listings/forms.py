@@ -149,14 +149,19 @@ class JobScheduleForm(forms.Form):
     # A master who opens the form at 10:03 can still pick 10:00 today.
     GRACE = timedelta(minutes=5)
 
-    date = forms.DateField(label="Nap", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    date = forms.DateField(label="Nap", widget=forms.DateInput(
+        attrs={"type": "date", "max": schedule.MAX_DAY.isoformat()}, format="%Y-%m-%d",
+    ))
     hour = forms.TypedChoiceField(
         label="Óra", coerce=int, choices=[(hour, f"{hour:02d}:00") for hour in schedule.HOURS],
     )
 
     def clean(self):
         cleaned = super().clean()
-        if "date" in cleaned and "hour" in cleaned:
+        if cleaned.get("date") and cleaned["date"] > schedule.MAX_DAY:
+            # The calendar shows no later day, so a job there would be set but never seen.
+            self.add_error("date", "Ennél későbbi napot nem adhatsz meg.")
+        elif "date" in cleaned and "hour" in cleaned:
             local = datetime.combine(cleaned["date"], time(cleaned["hour"]))
             # 07:00-19:59 never meets a daylight-saving switch (they happen at 02:00-03:00), so it is unambiguous.
             scheduled_at = timezone.make_aware(local)

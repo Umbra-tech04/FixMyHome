@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% load fmh %}
 {% block title %}Naptár{% endblock %}
 {% block content %}
   <div class="page-head"><div>
@@ -13,7 +12,7 @@
 
   <nav class="cal-nav" aria-label="Léptetés">
     {% if prev_url %}<a class="btn btn-secondary btn-sm" href="{{ prev_url }}" rel="prev">← Előző</a>{% else %}<span class="btn btn-secondary btn-sm is-disabled" aria-disabled="true">← Előző</span>{% endif %}
-    <h2 class="cal-title">{% if view == "het" %}{{ first_day|date:"Y. F j." }} – {{ last_day|date:"F j." }}{% else %}{{ day|date:"Y. F j., l" }}{% endif %}</h2>
+    <h2 class="cal-title">{% if view == "het" %}{{ first_day|date:"Y. F j." }} – {% if first_day.year == last_day.year %}{{ last_day|date:"F j." }}{% else %}{{ last_day|date:"Y. F j." }}{% endif %}{% else %}{{ day|date:"Y. F j., l" }}{% endif %}</h2>
     <a class="btn btn-ghost btn-sm" href="{{ today_url }}">Ma</a>
     {% if next_url %}<a class="btn btn-secondary btn-sm" href="{{ next_url }}" rel="next">Következő →</a>{% else %}<span class="btn btn-secondary btn-sm is-disabled" aria-disabled="true">Következő →</span>{% endif %}
   </nav>
