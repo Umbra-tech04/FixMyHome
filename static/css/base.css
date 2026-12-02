@@ -85,10 +85,10 @@ img { max-width: 100%; display: block; }
 .sb-profile .avatar { width: 42px; height: 42px; background: var(--lime); color: var(--ink); border-color: var(--lime); font: 800 .95rem var(--mono); }
 .sb-profile b { display: block; font-weight: 600; }
 .sb-profile small { font: 500 .68rem var(--mono); letter-spacing: .14em; color: var(--lime); text-transform: uppercase; }
-.sb-links { display: grid; border: 1px solid var(--ink-line-2); }
+.sb-links { display: grid; border: 1px solid var(--grey); }
 .sb-links form { margin: 0; }
-.sb-links a, .sb-links button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; background: none; border: 0; color: var(--line); font: 600 .72rem var(--mono); letter-spacing: .12em; text-transform: uppercase; text-decoration: none; cursor: pointer; text-align: left; }
-.sb-links > * + * { border-top: 1px solid var(--ink-line-2); }
+.sb-links a, .sb-links button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; background: none; border: 0; color: var(--bg); font: 600 .76rem var(--mono); letter-spacing: .12em; text-transform: uppercase; text-decoration: none; cursor: pointer; text-align: left; }
+.sb-links > * + * { border-top: 1px solid var(--grey); }
 .sb-links a:hover, .sb-links button:hover, .sb-links a[aria-current="page"] { background: var(--white); color: var(--ink); }
 
 /* ---------- Tartalom ---------- */
@@ -418,7 +418,8 @@ dialog.modal::backdrop { background: var(--backdrop); animation: fade .3s both; 
 @keyframes slide-in { from { opacity: 0; transform: translateX(40px); } }
 @keyframes slide-out { to { opacity: 0; transform: translateX(40px); } }
 @keyframes shake { 25% { transform: translateX(-4px); } 50% { transform: translateX(4px); } }
-@keyframes title-up { from { opacity: 0; transform: translateY(.35em); clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 0 0); } }
+/* a negatív inset hagy helyet az ékezeteknek (É, Ő), mert a line-height .9 kisebb a betűknél */
+@keyframes title-up { from { opacity: 0; transform: translateY(.35em); clip-path: inset(-.4em -.1em 100% -.1em); } to { clip-path: inset(-.4em -.1em -.2em -.1em); } }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
