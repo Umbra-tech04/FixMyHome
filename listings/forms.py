@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, time, timedelta
 
 from django import forms
@@ -9,6 +10,7 @@ from listings.geo import GeocodingError, resolve_coords
 from listings import schedule
 from listings.geo import city_coords
 from listings.models import Ad, AdImage, Application, ReportReason, ServiceListing
+from listings.pricing import MAX_PRICE, PriceUnit
 
 CITY_INPUT = forms.TextInput(attrs={"list": "cities", "autocomplete": "off"})
 MAX_IMAGES = 10
@@ -213,15 +215,37 @@ class JobScheduleForm(forms.Form):
 
 
 class ServiceListingForm(forms.ModelForm):
+    # Text, not IntegerField: "3 000" (with a space, a no-break space or a thin space) has to be accepted too.
+    price_amount = forms.CharField(
+        label="Ár (din)", max_length=20, error_messages={"required": "Add meg az árat."},
+        widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "off", "placeholder": "Pl. 3 000"}),
+    )
+    price_unit = forms.ChoiceField(
+        label="Egység", choices=[("", "Válassz…"), *PriceUnit.choices],
+        error_messages={"required": "Válaszd ki az egységet."},
+    )
+    price_from = forms.BooleanField(label="Kiinduló ár („-tól”)", required=False)
+
     class Meta:
         model = ServiceListing
-        fields = ["title", "category", "description", "service_area", "price_category"]
+        fields = ["title", "category", "description", "service_area", "price_amount", "price_unit", "price_from"]
         labels = {
             "title": "Megnevezés", "category": "Kategória", "description": "Leírás",
-            "service_area": "Működési terület", "price_category": "Árkategória",
+            "service_area": "Működési terület",
         }
         widgets = {
             "title": forms.TextInput(attrs={"placeholder": "Pl. Háztartási villanyszerelés"}),
             "description": forms.Textarea(attrs={"placeholder": "Mit vállalsz pontosan?"}),
             "service_area": forms.TextInput(attrs={"list": "cities", "autocomplete": "off", "placeholder": "Pl. Szabadka és 10 km"}),
         }
+
+    def clean_price_amount(self):
+        # \s covers the space, the no-break space (U+00A0) and the thin no-break space (U+202F). Digits are
+        # 0-9 only: no sign, no decimals, no other scripts' digits (int() would accept those).
+        text = re.sub(r"\s+", "", self.cleaned_data["price_amount"])
+        if not re.fullmatch(r"[0-9]+", text):
+            raise forms.ValidationError("Az árat egész számban add meg, pl. 3000 vagy 3 000.")
+        amount = int(text)
+        if not 1 <= amount <= MAX_PRICE:
+            raise forms.ValidationError(f"Az árnak 1 és {MAX_PRICE:,} din között kell lennie.".replace(",", " "))
+        return amount

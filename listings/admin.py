@@ -29,8 +29,8 @@ class ApplicationAdmin(LoggedDeleteAdminMixin, admin.ModelAdmin):
 
 @admin.register(ServiceListing)
 class ServiceListingAdmin(LoggedDeleteAdminMixin, admin.ModelAdmin):
-    list_display = ("title", "master", "category", "price_category", "is_active")
-    list_filter = ("is_active", "category", "price_category")
+    list_display = ("title", "master", "category", "price_amount", "price_unit", "price_from", "is_active")
+    list_filter = ("is_active", "category", "price_unit")
 
 
 @admin.register(Report)

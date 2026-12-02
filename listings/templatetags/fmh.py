@@ -5,6 +5,8 @@ from django.utils.formats import date_format
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
+from listings.pricing import format_price
+
 register = template.Library()
 
 # A design/app.js ICONS táblájának másolata (ha a design változik, innen is frissíteni kell).
@@ -41,6 +43,14 @@ AV_COLORS = ["#1F6F5C", "#D9622B", "#1F2A44", "#7B3FA0", "#C62828", "#1565C0", "
 def job_time(value):
     """An aware datetime as wall-clock time in the current time zone (Europe/Belgrade): 2026. december 8. 10:00."""
     return date_format(timezone.localtime(value), "Y. F j. H:i")
+
+
+@register.filter
+def service_price(service):
+    """The price text of anything with price_amount, price_unit and price_from (a service, later a profile card):
+    "3 000 din/óra", "3 000 din/óra-tól" or "Ár egyeztetés alapján"."""
+    return format_price(getattr(service, "price_amount", None), getattr(service, "price_unit", None),
+                        getattr(service, "price_from", False))
 
 
 @register.simple_tag

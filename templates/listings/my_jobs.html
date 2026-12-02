@@ -31,7 +31,7 @@
                       {% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">Munka megkezdése</button>
                     </form>
                   {% endif %}
-                  {% if job.can_schedule %}<a class="btn btn-secondary btn-sm" href="{% url 'listings:job_schedule' job.pk %}">{% if job.scheduled_at %}Időpont módosítása{% else %}Időpont megadása{% endif %}</a>{% endif %}
+                  <a class="btn btn-secondary btn-sm" href="{% url 'listings:job_schedule' job.pk %}">{% if job.scheduled_at %}Áthelyezés{% else %}Időpont megadása{% endif %}</a>
                 </div>
               {% endif %}
             </div>

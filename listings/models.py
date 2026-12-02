@@ -5,6 +5,7 @@ from django.db.models import F, Q
 from django.utils import timezone
 
 from config.db_constraints import coordinate_constraints, not_empty, one_of
+from listings.pricing import MAX_PRICE, PriceUnit, format_price
 
 
 class Category(models.Model):
@@ -206,10 +207,13 @@ class Job(models.Model):
         self.closed_at = self.customer_confirmed_at = timezone.now()
         self.save(update_fields=["status", "closed_at", "customer_confirmed_at"])
 
+    # The jobs that are still to be done: the master can (re)schedule them, and they book their hour.
+    ACTIVE_STATUSES = (Status.ASSIGNED, Status.IN_PROGRESS)
+
     @property
     def can_schedule(self):
         """The master can set or change the time until the work is done."""
-        return self.status in (self.Status.ASSIGNED, self.Status.IN_PROGRESS)
+        return self.status in self.ACTIVE_STATUSES
 
     @property
     def badge_class(self):
@@ -261,6 +265,7 @@ class Application(models.Model):
         return self.STATUS_BADGES[self.status]
 
 
+# The old coarse price, kept only so that existing rows survive (see ServiceListing.price_category).
 # Module level for the same reason as AdStatus; use it as ServiceListing.PriceCategory.
 class PriceCategory(models.TextChoices):
     LOW = "low", "Olcsó"
@@ -270,21 +275,43 @@ class PriceCategory(models.TextChoices):
 
 class ServiceListing(models.Model):
     PriceCategory = PriceCategory
+    PriceUnit = PriceUnit
 
     master = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="services")
     title = models.CharField("megnevezés", max_length=150)
     description = models.TextField("leírás")
     category = models.ForeignKey(Category, on_delete=models.PROTECT, verbose_name="kategória")
     service_area = models.CharField("működési terület", max_length=200)
-    price_category = models.CharField("árkategória", max_length=10, choices=PriceCategory.choices)
+    # LEGACY: the price category the services had before the exact price. Not shown and not editable any more;
+    # new rows leave it empty. The column stays so no existing service is lost; dropping it is a later team decision.
+    price_category = models.CharField("árkategória (régi)", max_length=10, choices=PriceCategory.choices,
+                                      null=True, blank=True)
+    # The exact price. Empty only on the old rows (the form asks for all of it): they show "Ár egyeztetés alapján".
+    price_amount = models.PositiveIntegerField("ár (din)", null=True, blank=True)
+    price_unit = models.CharField("egység", max_length=10, choices=PriceUnit.choices, null=True, blank=True)
+    price_from = models.BooleanField("kiinduló ár („-tól”)", default=False)
     is_active = models.BooleanField("aktív", default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-created_at"]
         constraints = [
+            # Every rule on the price columns lets NULL through (the old rows have no price).
             one_of("price_category", PriceCategory, "listings_servicelisting_price_category_valid",
-                   "Érvénytelen árkategória."),
+                   "Érvénytelen árkategória.", nullable=True),
+            one_of("price_unit", PriceUnit, "listings_servicelisting_price_unit_valid", "Érvénytelen egység.",
+                   nullable=True),
+            models.CheckConstraint(
+                condition=Q(price_amount__isnull=True) | Q(price_amount__gte=1, price_amount__lte=MAX_PRICE),
+                name="listings_servicelisting_price_amount_range",
+                violation_error_message=f"Az árnak 1 és {MAX_PRICE:,} din között kell lennie.".replace(",", " "),
+            ),
+            models.CheckConstraint(
+                condition=Q(price_amount__isnull=True, price_unit__isnull=True)
+                | Q(price_amount__isnull=False, price_unit__isnull=False),
+                name="listings_servicelisting_price_amount_with_unit",
+                violation_error_message="Az összeget és az egységet együtt kell megadni (vagy egyiket sem).",
+            ),
             not_empty("title", "listings_servicelisting_title_not_empty", "A megnevezés nem lehet üres."),
         ]
         verbose_name = "szolgáltatás-hirdetés"
@@ -292,6 +319,11 @@ class ServiceListing(models.Model):
 
     def __str__(self):
         return self.title
+
+    @property
+    def price_text(self):
+        return format_price(self.price_amount, self.price_unit, self.price_from)
+
 
 class AppendOnlyQuerySet(models.QuerySet):
     def update(self, **kwargs):

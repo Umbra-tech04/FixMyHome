@@ -16,7 +16,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import MasterProfile, Role
 from accounts.permissions import role_required
-from listings import audit, geo, schedule
+from listings import audit, emails, geo, schedule
 from listings.forms import (
     AdForm, AdImagesForm, ApplicationForm, JobScheduleForm, LocationForm, MasterProfileForm, ReportForm,
     ServiceListingForm,
@@ -324,7 +324,7 @@ def api_masters(request):
             "request_url": f"{reverse('listings:ad_create')}?kat={selected.pk if selected else p.profession_id}",
             "services": [{
                 "title": s.title, "category": s.category.name, "area": s.service_area,
-                "price": s.get_price_category_display(),
+                "price": s.price_text,
             } for s in p.services],
         } for p in masters],
         "suggest_radius": None if masters else geo.suggest_radius(lat, lng, radius, category),
@@ -418,13 +418,27 @@ def job_schedule(request, pk):
             local = timezone.localtime(job.scheduled_at)
             initial = {"date": local.date(), "hour": local.hour}
         form = JobScheduleForm(request.POST if request.method == "POST" else None, initial=initial)
+        conflicts, confirm_value = [], ""
         if request.method == "POST" and form.is_valid():
-            job.scheduled_at = form.cleaned_data["scheduled_at"]
-            job.save(update_fields=["scheduled_at"])
-            messages.success(request, "Az időpont elmentve.")
-            return redirect("listings:my_jobs")
-    return render(request, "listings/job_schedule.html", {"job": job, "form": form},
-                  status=400 if request.method == "POST" else 200)
+            new_time = form.cleaned_data["scheduled_at"]
+            # Saving the time it already has changes nothing, so there is nothing to warn about (two jobs may
+            # already share the hour from an earlier, confirmed move).
+            conflicts = [] if new_time == job.scheduled_at else schedule.conflicting_jobs(job, new_time)
+            # A conflict is only a warning: the second button ("Mentés mégis") sends the exact time it warned about
+            # in confirm_conflict, and that saves. A master who changes the time after the warning is warned again.
+            confirm_value = new_time.isoformat()
+            if not conflicts or request.POST.get("confirm_conflict") == confirm_value:
+                old_time = job.scheduled_at
+                if old_time != new_time:
+                    job.scheduled_at = new_time
+                    job.save(update_fields=["scheduled_at"])
+                    if old_time is not None:  # the first time is not a move: nobody is told
+                        emails.send_job_rescheduled_email(request, job, old_time)
+                messages.success(request, "Az időpont elmentve.")
+                return redirect("listings:my_jobs")
+    status = 400 if request.method == "POST" and not conflicts else 200
+    context = {"job": job, "form": form, "conflicts": conflicts, "confirm_value": confirm_value}
+    return render(request, "listings/job_schedule.html", context, status=status)
 
 
 def _calendar_url(view, day):

@@ -19,7 +19,7 @@
               </div>
               <p class="card-desc">{{ service.description }}</p>
               <div class="card-facts">
-                <span class="price">{{ service.get_price_category_display }}</span>
+                <span class="price">{{ service|service_price }}</span>
                 <span>{% icon "pin" %} {{ service.service_area }}</span>
               </div>
             </div>

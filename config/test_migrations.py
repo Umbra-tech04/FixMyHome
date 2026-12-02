@@ -1,4 +1,5 @@
-"""The database-rule migrations (accounts 0006, listings 0004) and the Job backfill (listings 0008) on existing data.
+"""The database-rule migrations (accounts 0006, listings 0004), the Job backfill (listings 0008) and the exact service
+price (listings 0010) on existing data.
 
 Each test steps the schema back to the state before them, writes rows with the historical models (no save()
 normalisation, no validation, as old data or a raw import would be), then migrates forward.
@@ -7,7 +8,7 @@ normalisation, no validation, as old data or a raw import would be), then migrat
 from importlib import import_module
 
 from django.core.management import call_command
-from django.db import connection
+from django.db import IntegrityError, connection, transaction
 from django.db.migrations.executor import MigrationExecutor
 from django.test import TransactionTestCase
 
@@ -18,6 +19,8 @@ BEFORE = [("accounts", "0005_user_email_verified"), ("listings", "0003_applicati
 # match the real table. Stopping at listings 0006 (not 0004) keeps the rollback to the Job table alone: the
 # deletion log and the reports of 0005 and 0006 stay.
 BEFORE_JOBS = [("accounts", "0006_db_constraints"), ("listings", "0006_report")]
+# Just before the exact service price (listings 0010): every service has a price_category and nothing else.
+BEFORE_PRICES = [("accounts", "0006_db_constraints"), ("listings", "0009_application_wants_more_images")]
 
 
 def migrate(targets):
@@ -214,3 +217,83 @@ class JobBackfillTests(ConstraintMigrationTestCase):
         after_schema = migrate([("listings", "0007_job")])
 
         self.assertEqual(after_schema.get_model("listings", "Job").objects.count(), 2)
+
+
+class ServiceExactPriceTests(ConstraintMigrationTestCase):
+    """listings 0010: the exact price columns; the old price_category stays (and may be NULL), no service is lost."""
+
+    before = BEFORE_PRICES
+
+    def setUp(self):
+        super().setUp()
+        self.master = self.make_user("mester@example.com", role="master")
+        self.category = self.old.get_model("listings", "Category").objects.get(name="Vízszerelő")
+        self.Service = self.old.get_model("listings", "ServiceListing")
+
+    def make_old_service(self, title, price_category):
+        return self.Service.objects.create(
+            master=self.master, title=title, description="-", category=self.category, service_area="Szabadka",
+            price_category=price_category,
+        )
+
+    def test_old_services_survive_with_their_category_and_no_exact_price(self):
+        cheap, dear = self.make_old_service("Olcsó", "low"), self.make_old_service("Drága", "high")
+
+        new = self.migrate_forward()
+
+        rows = {row.pk: row for row in new.get_model("listings", "ServiceListing").objects.all()}
+        self.assertEqual(set(rows), {cheap.pk, dear.pk})
+        self.assertEqual((rows[cheap.pk].price_category, rows[dear.pk].price_category), ("low", "high"))
+        for row in rows.values():
+            self.assertEqual((row.price_amount, row.price_unit, row.price_from), (None, None, False))
+
+    def test_an_old_service_shows_price_by_agreement_and_asks_for_the_price_when_edited(self):
+        old = self.make_old_service("Régi csapcsere", "medium")
+        self.migrate_forward()
+
+        from accounts.models import User  # the real model: the schema is the latest again
+        self.client.force_login(User.objects.get(email="mester@example.com"))
+        page = self.client.get("/szolgaltatasaim/")
+        self.assertContains(page, "Régi csapcsere")
+        self.assertContains(page, "Ár egyeztetés alapján")
+        self.assertNotContains(page, "Közepes")
+        edit = self.client.get(f"/szolgaltatasaim/{old.pk}/szerkesztes/")
+        self.assertContains(edit, "még nincs pontos ár")
+        refused = self.client.post(f"/szolgaltatasaim/{old.pk}/szerkesztes/", {
+            "title": "Régi csapcsere", "category": self.category.pk, "description": "-", "service_area": "Szabadka",
+        })
+        self.assertContains(refused, "Add meg az árat.")
+
+    def test_the_new_rules_are_in_the_database_and_let_old_rows_through(self):
+        self.make_old_service("Régi", "low")
+        new = self.migrate_forward()
+        Service = new.get_model("listings", "ServiceListing")
+        old_row = Service.objects.get()
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Service.objects.filter(pk=old_row.pk).update(price_amount=0, price_unit="hour")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Service.objects.filter(pk=old_row.pk).update(price_amount=500)  # no unit
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            Service.objects.filter(pk=old_row.pk).update(price_amount=500, price_unit="furlong")
+        Service.objects.filter(pk=old_row.pk).update(price_amount=500, price_unit="hour", price_category=None)
+
+    def test_back_fills_the_missing_category_and_forward_again_keeps_the_rows(self):
+        old = self.make_old_service("Régi", "high")
+        new = self.migrate_forward()
+        Service = new.get_model("listings", "ServiceListing")
+        fresh = Service.objects.create(
+            master_id=self.master.pk, title="Új", description="-", category_id=self.category.pk,
+            service_area="Szabadka", price_amount=3000, price_unit="hour", price_from=True,
+        )  # a service made after the migration: no price_category at all
+
+        back = migrate(BEFORE_PRICES)
+        Service = back.get_model("listings", "ServiceListing")
+        categories = dict(Service.objects.values_list("pk", "price_category"))
+        # The old row keeps its category; the new one gets "medium" only so the old schema is valid again.
+        self.assertEqual(categories, {old.pk: "high", fresh.pk: "medium"})
+        self.assertFalse(hasattr(Service.objects.first(), "price_amount"))  # the exact prices are gone
+
+        Service = self.migrate_forward().get_model("listings", "ServiceListing")
+        self.assertEqual(Service.objects.count(), 2)
+        self.assertEqual(set(Service.objects.values_list("price_amount", flat=True)), {None})
+        self.assertEqual(Service.objects.get(pk=old.pk).price_category, "high")
