@@ -35,7 +35,7 @@ def to_one(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('accounts', '0010_master_profile_company'),
+        ('accounts', '0011_company_user_location'),
         ('listings', '0006_report'),
     ]
 

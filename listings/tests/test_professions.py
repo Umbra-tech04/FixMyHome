@@ -75,10 +75,8 @@ class MultipleProfessionTests(TestCase):
         self.assertEqual(set(profile.professions.all()), set(trades))
 
 
-# Before 0011, together with Sasa's parallel branch (0007_user_latitude…): going back to 0010 alone would keep that
-# branch applied while the historical User lacks its NOT NULL location_text.
-BEFORE = [("accounts", "0010_master_profile_company"),
-          ("accounts", "0007_user_latitude_user_location_text_user_longitude_and_more")]
+# Just before 0012_master_professions: the merge of Sasa's location branch and Filip's company branch.
+BEFORE = [("accounts", "0011_company_user_location")]
 
 
 def migrate(*targets):
@@ -101,7 +99,7 @@ class ProfessionMigrationTests(TransactionTestCase):
             user=user, profession=painter, service_area="Szabadka", contact="-",
         )
 
-        new = migrate(("accounts", "0011_master_professions"))
+        new = migrate(("accounts", "0012_master_professions"))
         moved = new.get_model("accounts", "MasterProfile").objects.get(pk=profile.pk)
         self.assertEqual([c.name for c in moved.professions.all()], ["Festő"])
         moved.professions.add(new.get_model("listings", "Category").objects.get(name="Asztalos"))
