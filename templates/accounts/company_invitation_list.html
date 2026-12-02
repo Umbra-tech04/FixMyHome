@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Mestermeghívók{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <h1 class="page-title">Mestermeghívók</h1>
+  </div>
+  <section class="card" aria-labelledby="invitation-form-heading">
+    <h2 id="invitation-form-heading">Új meghívó</h2>
+    <p>A meghívó linkje 7 napig érvényes.</p>
+    <form method="post">
+      {% csrf_token %}
+      {% include "listings/_form_fields.html" %}
+      <button type="submit" class="btn btn-primary">Meghívó küldése</button>
+    </form>
+  </section>
+  <section aria-labelledby="invitation-history-heading">
+    <div class="page-head">
+      <h2 id="invitation-history-heading">Meghívási előzmények</h2>
+    </div>
+    {% if invitations %}
+      <ul class="card-list one-col">
+        {% for invitation in invitations %}
+          {% with status=invitation.status %}
+            <li class="card">
+              <div class="card-top"><h3>{{ invitation.email }}</h3></div>
+              <div class="card-facts">
+                <span><strong>Küldés ideje</strong> <time datetime="{{ invitation.created_at|date:'c' }}">{{ invitation.created_at|date:"Y. m. d. H:i" }}</time></span>
+                <span><strong>Állapot</strong> {{ status.label }}</span>
+              </div>
+              {% if status == "active" %}
+                <div class="card-actions">
+                  <form method="post" action="{% url 'company_invitation_revoke' invitation.pk %}" data-confirm="Visszavonod ezt a meghívót?">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-danger" aria-label="{{ invitation.email }} meghívójának visszavonása">Visszavonás</button>
+                  </form>
+                </div>
+              {% endif %}
+            </li>
+          {% endwith %}
+        {% endfor %}
+      </ul>
+    {% else %}
+      <p class="empty-state">Még nem küldtél meghívót.</p>
+    {% endif %}
+  </section>
+{% endblock %}

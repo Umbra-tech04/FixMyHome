@@ -2,6 +2,7 @@ from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.db.models.functions import Lower
+from django.utils import timezone
 
 from accounts.validators import (
     normalize_name, normalize_phone, validate_email_address, validate_name, validate_phone, validate_serbian_pib,
@@ -115,6 +116,55 @@ class Company(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class CompanyInvitationStatus(models.TextChoices):
+    ACTIVE = "active", "Aktív"
+    EXPIRED = "expired", "Lejárt"
+    REVOKED = "revoked", "Visszavont"
+    ACCEPTED = "accepted", "Elfogadott"
+
+
+class CompanyInvitationQuerySet(models.QuerySet):
+    def pending(self):
+        return self.filter(revoked_at__isnull=True, accepted_at__isnull=True, expired_at__isnull=True)
+
+    def active(self, *, at=None):
+        return self.pending().filter(expires_at__gt=at if at is not None else timezone.now())
+
+
+class CompanyInvitation(models.Model):
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="invitations")
+    email = models.EmailField("e-mail", validators=[validate_email_address])
+    token_digest = models.CharField(max_length=64, unique=True, editable=False)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+    expires_at = models.DateTimeField()
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    # Record expiry when another invitation needs the unique slot for this address.
+    expired_at = models.DateTimeField(null=True, blank=True, editable=False)
+
+    objects = CompanyInvitationQuerySet.as_manager()
+
+    class Meta:
+        ordering = ("-created_at", "-pk")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("company", "email"),
+                condition=models.Q(revoked_at__isnull=True, accepted_at__isnull=True, expired_at__isnull=True),
+                name="accounts_company_invitation_pending_unique",
+            ),
+        ]
+
+    @property
+    def status(self):
+        if self.accepted_at is not None:
+            return CompanyInvitationStatus.ACCEPTED
+        if self.revoked_at is not None:
+            return CompanyInvitationStatus.REVOKED
+        if self.expired_at is not None or self.expires_at <= timezone.now():
+            return CompanyInvitationStatus.EXPIRED
+        return CompanyInvitationStatus.ACTIVE
 
 
 class MasterProfile(models.Model):

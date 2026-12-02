@@ -194,7 +194,7 @@ def ensure_email_verified(user: User) -> None:
 
 
 class EmailAddressForm(forms.Form):
-    """One e-mail field: the verification resend and the password reset request pages."""
+    """One e-mail field with the account address normalization rule."""
 
     email = forms.EmailField(label="E-mail", max_length=254)
 
@@ -204,6 +204,12 @@ class EmailAddressForm(forms.Form):
 
     def clean_email(self):
         return self.cleaned_data["email"].strip().lower()
+
+
+class CompanyInvitationForm(EmailAddressForm):
+    email = forms.EmailField(
+        label="A mester e-mail-címe", max_length=254, validators=[validate_email_address],
+    )
 
 
 class EmailAuthenticationForm(AuthenticationForm):

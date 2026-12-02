@@ -2,18 +2,25 @@ from axes.utils import reset as reset_axes_attempts
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.views import PasswordResetConfirmView
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
-from django.views.decorators.http import require_POST, require_safe
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods, require_POST, require_safe
 
 from accounts.emails import (
     send_company_decision_email, send_existing_account_notice, send_password_reset_email, send_verification_email,
 )
-from accounts.forms import CompanyRegistrationForm, CompanyRejectionForm, EmailAddressForm, NewPasswordForm, RegistrationForm
+from accounts.forms import (
+    CompanyInvitationForm, CompanyRegistrationForm, CompanyRejectionForm, EmailAddressForm, NewPasswordForm,
+    RegistrationForm,
+)
+from accounts.invitations import ActiveInvitationExists, InvitationDeliveryFailed, issue_company_invitation
 from accounts.models import Company, CompanyStatus, Role, User, mark_email_verified
 from accounts.permissions import role_required
-from accounts.tokens import user_from_verification_token
+from accounts.tokens import company_invitation_from_token, user_from_verification_token
 
 VERIFIED_MESSAGE = "Az e-mail-címedet megerősítettük, most már beléphetsz."
 PASSWORD_CHANGED_MESSAGE = "Jelszavad megváltozott, most már beléphetsz az új jelszóval."
@@ -104,6 +111,61 @@ def review_company(request, company_id, decision):
     if not updated:
         return _company_already_reviewed(request, company_id)
     return redirect("company_review_list")
+
+
+def _approved_active_company(user):
+    company = Company.objects.filter(user=user, status=CompanyStatus.APPROVED, user__is_active=True).first()
+    if company is None:
+        raise PermissionDenied
+    return company
+
+
+@role_required(Role.COMPANY)
+@never_cache
+@require_http_methods(["GET", "HEAD", "POST"])
+def company_invitation_list(request):
+    company = _approved_active_company(request.user)
+    form = CompanyInvitationForm(request.POST if request.method == "POST" else None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            issue_company_invitation(request, company, form.cleaned_data["email"])
+        except ActiveInvitationExists:
+            form.add_error("email", "Erre az e-mail-címre már van aktív meghívód.")
+        except InvitationDeliveryFailed:
+            form.add_error(None, "A meghívó küldése nem sikerült. Próbáld újra később.")
+        else:
+            messages.success(request, "A meghívót elküldtük.")
+            return redirect("company_invitation_list")
+
+    return render(
+        request, "accounts/company_invitation_list.html",
+        {"form": form, "invitations": company.invitations.all()},
+    )
+
+
+@role_required(Role.COMPANY)
+@require_POST
+def company_invitation_revoke(request, invitation_id):
+    company = _approved_active_company(request.user)
+    invitation = get_object_or_404(company.invitations, pk=invitation_id)
+    now = timezone.now()
+    if company.invitations.active(at=now).filter(pk=invitation.pk).update(revoked_at=now):
+        messages.success(request, "A meghívót visszavontuk.")
+    else:
+        messages.warning(request, "Csak aktív meghívót lehet visszavonni.")
+    return redirect("company_invitation_list")
+
+
+@never_cache
+@require_safe
+def company_invitation_detail(request, token):
+    invitation = company_invitation_from_token(token)
+    response = render(
+        request, "accounts/company_invitation_detail.html", {"invitation": invitation},
+        status=200 if invitation else 404,
+    )
+    response["Referrer-Policy"] = "no-referrer"
+    return response
 
 
 def resend_verification(request):

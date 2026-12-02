@@ -10,6 +10,12 @@ urlpatterns = [
     path("regisztracio/elkuldve/", views.verification_sent, name="verification_sent"),
     path("regisztracio/ceg/", views.register, {"company": True}, name="register_company"),
     path("regisztracio/ceg/elkuldve/", views.verification_sent, {"company": True}, name="company_verification_sent"),
+    path("ceg/mestermeghivok/", views.company_invitation_list, name="company_invitation_list"),
+    path(
+        "ceg/mestermeghivok/<int:invitation_id>/visszavonas/",
+        views.company_invitation_revoke, name="company_invitation_revoke",
+    ),
+    path("mestermeghivo/<str:token>/", views.company_invitation_detail, name="company_invitation_detail"),
     path("ugyfelszolgalat/cegregisztraciok/", views.company_review_list, name="company_review_list"),
     path(
         "ugyfelszolgalat/cegregisztraciok/<int:company_id>/jovahagyas/",

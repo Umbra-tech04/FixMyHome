@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Mestermeghívó{% endblock %}
+{% block main_class %} auth{% endblock %}
+{% block content %}
+  <div class="card">
+    <div class="page-head"><h1 class="page-title">Mestermeghívó</h1></div>
+    {% if invitation %}
+      <p>A(z) <strong>{{ invitation.company.name }}</strong> meghívott a FixMyHome-on.</p>
+      <p><strong>Címzett</strong> {{ invitation.email }}</p>
+      <p><strong>Érvényes eddig</strong> <time datetime="{{ invitation.expires_at|date:'c' }}">{{ invitation.expires_at|date:"Y. m. d. H:i" }}</time></p>
+    {% else %}
+      <p class="form-alert" role="alert">Ez a meghívó már nem érhető el. Kérj új meghívót a cégtől.</p>
+    {% endif %}
+  </div>
+{% endblock %}
