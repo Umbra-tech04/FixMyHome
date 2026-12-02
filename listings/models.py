@@ -1,7 +1,8 @@
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.db.models import F, Q
+from django.utils import timezone
 
 from config.db_constraints import coordinate_constraints, not_empty, one_of
 
@@ -91,9 +92,22 @@ class Ad(models.Model):
         self.status = status
 
     def choose(self, master):
-        self.transition_to(self.Status.IN_PROGRESS)
-        self.chosen_master = master
-        self.save(update_fields=["status", "chosen_master"])
+        # One transaction: an ad "in progress" always has its Job (a second Job for the ad is refused by the
+        # OneToOneField, and then the status change is rolled back too).
+        with transaction.atomic():
+            self.transition_to(self.Status.IN_PROGRESS)
+            self.chosen_master = master
+            self.save(update_fields=["status", "chosen_master"])
+            Job.objects.create(ad=self, master=master)
+
+    def close(self):
+        """The owner closes the ad; its Job (if it has one) is closed in the same transaction."""
+        with transaction.atomic():
+            self.transition_to(self.Status.DONE)
+            self.save(update_fields=["status"])
+            job = Job.objects.filter(ad=self).first()
+            if job:
+                job.close()
 
     @property
     def accepts_applications(self):
@@ -169,6 +183,19 @@ class Job(models.Model):
             target = dict(self.Status.choices).get(status, status)
             raise ValidationError(f"Ez az állapotváltás nem lehetséges: {self.get_status_display()} → {target}.")
         self.status = status
+
+    def start(self):
+        self.transition_to(self.Status.IN_PROGRESS)
+        self.save(update_fields=["status"])
+
+    def close(self):
+        """The owner confirms the work: closed now, and a job the master has not started yet walks through
+        both steps (so the order is kept), saved once."""
+        if self.status == self.Status.ASSIGNED:
+            self.transition_to(self.Status.IN_PROGRESS)
+        self.transition_to(self.Status.DONE)
+        self.closed_at = self.customer_confirmed_at = timezone.now()
+        self.save(update_fields=["status", "closed_at", "customer_confirmed_at"])
 
     @property
     def badge_class(self):
