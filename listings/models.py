@@ -108,6 +108,73 @@ class Ad(models.Model):
         return self.BADGE_CLASSES[self.status]
 
 
+# Module level for the same reason as AdStatus; use it as Job.Status.
+class JobStatus(models.TextChoices):
+    ASSIGNED = "assigned", "Elvállalva"
+    IN_PROGRESS = "in_progress", "Folyamatban"
+    DONE = "done", "Lezárva"
+
+
+class Job(models.Model):
+    """The work for an ad, created when the owner chooses a master. Its own table, because the schedule and the
+    two-sided confirmation (sprint 3) hang on it."""
+
+    Status = JobStatus
+
+    # Only forward, one step at a time; done is final.
+    TRANSITIONS = {
+        Status.ASSIGNED: {Status.IN_PROGRESS},
+        Status.IN_PROGRESS: {Status.DONE},
+    }
+    BADGE_CLASSES = {
+        Status.ASSIGNED: "badge-accepted",
+        Status.IN_PROGRESS: "badge-progress",
+        Status.DONE: "badge-closed",
+    }
+
+    # CASCADE for both is provisional: deletion rules are an open team decision (see the README).
+    ad = models.OneToOneField(Ad, on_delete=models.CASCADE, related_name="job", verbose_name="hirdetés")
+    master = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="jobs",
+                               verbose_name="mester")
+    status = models.CharField("állapot", max_length=20, choices=Status.choices, default=Status.ASSIGNED)
+    scheduled_at = models.DateTimeField("időpont", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    closed_at = models.DateTimeField("lezárva", null=True, blank=True)
+    # Who has already confirmed that the work is done (the two-sided confirmation builds on these).
+    customer_confirmed_at = models.DateTimeField(null=True, blank=True)
+    master_confirmed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            one_of("status", JobStatus, "listings_job_status_valid", "Érvénytelen állapot."),
+            # Deliberately one-way: a done job may have no closed_at (jobs migrated from old ads have none).
+            models.CheckConstraint(
+                condition=Q(closed_at__isnull=True) | Q(status=JobStatus.DONE),
+                name="listings_job_closed_at_only_when_done",
+                violation_error_message="Csak lezárt munkának lehet lezárási ideje.",
+            ),
+        ]
+        verbose_name = "munka"
+        verbose_name_plural = "munkák"
+
+    def __str__(self):
+        return f"{self.master} → {self.ad}"
+
+    def can_transition_to(self, status):
+        return status in self.TRANSITIONS.get(self.status, ())
+
+    def transition_to(self, status):
+        if not self.can_transition_to(status):
+            target = dict(self.Status.choices).get(status, status)
+            raise ValidationError(f"Ez az állapotváltás nem lehetséges: {self.get_status_display()} → {target}.")
+        self.status = status
+
+    @property
+    def badge_class(self):
+        return self.BADGE_CLASSES[self.status]
+
+
 class AdImage(models.Model):
     ad = models.ForeignKey(Ad, on_delete=models.CASCADE, related_name="images")
     image = models.ImageField(upload_to="ads/")
