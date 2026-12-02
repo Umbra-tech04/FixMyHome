@@ -52,11 +52,7 @@ def company_invitation_token_digest(token: str) -> str:
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
 
-def company_invitation_from_token(token: str) -> CompanyInvitation | None:
-    """Return the active invitation for the bearer token, or None."""
-    return (
-        CompanyInvitation.objects.active()
-        .select_related("company")
-        .filter(token_digest=company_invitation_token_digest(token))
-        .first()
-    )
+def company_invitation_from_token(token: str, *, include_inactive=False) -> CompanyInvitation | None:
+    """Resolve a bearer token, optionally including invitations with a terminal status."""
+    invitations = CompanyInvitation.objects.all() if include_inactive else CompanyInvitation.objects.active()
+    return invitations.select_related("company__user").filter(token_digest=company_invitation_token_digest(token)).first()

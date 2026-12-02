@@ -53,6 +53,7 @@
                     <div><h3>{{ profile.user.name }}</h3><span class="trade-label">{{ profile.profession }}</span></div>
                     <span class="pill-distance">{{ profile.distance|floatformat:1 }}<small>km</small></span>
                   </div>
+                  {% if profile.company %}<p><strong>Cég</strong> {{ profile.company.name }}</p>{% endif %}
                                     {% for service in profile.services %}
                     <p><strong>{{ service.title }}</strong> · {{ service.category }} · {{ service.service_area }} · <span class="price">{{ service.get_price_category_display }}</span></p>
                     <p class="card-desc">{{ service.description }}</p>

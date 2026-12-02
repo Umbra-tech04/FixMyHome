@@ -1,11 +1,13 @@
+from urllib.parse import urlsplit
+
 from axes.utils import reset as reset_axes_attempts
 from django.contrib import messages
 from django.contrib.auth import logout
-from django.contrib.auth.views import PasswordResetConfirmView
+from django.contrib.auth.views import LoginView, PasswordResetConfirmView
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
-from django.urls import reverse_lazy
+from django.urls import Resolver404, resolve, reverse, reverse_lazy
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
@@ -16,6 +18,10 @@ from accounts.emails import (
 from accounts.forms import (
     CompanyInvitationForm, CompanyRegistrationForm, CompanyRejectionForm, EmailAddressForm, NewPasswordForm,
     RegistrationForm,
+)
+from accounts.invitation_acceptance import (
+    PROFILE_REQUIRED, InvitationAcceptanceError, accept_company_invitation, invitation_error,
+    invitation_flow_url, invitation_login_url, recipient_error, recipient_matches,
 )
 from accounts.invitations import ActiveInvitationExists, InvitationDeliveryFailed, issue_company_invitation
 from accounts.models import Company, CompanyStatus, Role, User, mark_email_verified
@@ -28,25 +34,79 @@ COMPANY_APPROVAL_MESSAGE = "A belépéshez a cég jóváhagyása is szükséges.
 
 
 def register(request, company=False):
+    token, invitation = (None, None) if company else _request_invitation(request)
+    if not company and "invitation" in request.GET:
+        if error := invitation_error(invitation):
+            return _render_invitation(request, token, invitation, error, status=404)
     if request.user.is_authenticated:
+        if token:
+            return _invitation_response(redirect("company_invitation_detail", token=token), token)
         return redirect("home")
     form_class = CompanyRegistrationForm if company else RegistrationForm
-    form = form_class(request.POST or None)
+    options = {"invited_email": invitation.email.strip().lower()} if invitation else {}
+    form = form_class(request.POST or None, **options)
     if request.method == "POST" and form.is_valid():
         user, created = form.save()
         # K3: both branches end in the same redirect, with no message or cookie, so the response does not
         # reveal whether the address already had an account. No login: the e-mailed link comes first.
         if created:
-            send_verification_email(request, user)
+            send_verification_email(request, user, invitation_token=token)
         else:
-            send_existing_account_notice(request, user)
-        return redirect("company_verification_sent" if company else "verification_sent")
+            send_existing_account_notice(request, user, invitation_token=token)
+        return _invitation_response(redirect(invitation_flow_url(
+            "company_verification_sent" if company else "verification_sent", token,
+        )), token)
     template = "accounts/register_company.html" if company else "accounts/register.html"
-    return render(request, template, {"form": form})
+    return _invitation_response(render(request, template, {
+        "form": form, "invitation": invitation, "login_url": invitation_login_url(token) if token else None,
+    }), token)
 
 
 def verification_sent(request, company=False):
-    return render(request, "accounts/verification_sent.html", {"company_registration": company})
+    token = _request_invitation(request)[0] if not company else None
+    return _render_verification_step(request, "accounts/verification_sent.html", token, company_registration=company)
+
+
+def _request_invitation(request):
+    token = request.GET.get("invitation")
+    invitation = company_invitation_from_token(token, include_inactive=True) if token else None
+    return (token, invitation) if invitation is not None else (None, None)
+
+
+def _invitation_response(response, token):
+    if token:
+        response["Referrer-Policy"] = "no-referrer"
+        response["Cache-Control"] = "private, no-store"
+    return response
+
+
+def _render_verification_step(request, template, token, *, status=200, **context):
+    return _invitation_response(render(request, template, {
+        **context,
+        "login_url": invitation_login_url(token) if token else reverse("login"),
+        "resend_url": invitation_flow_url("resend_verification", token),
+    }, status=status), token)
+
+
+class AccountLoginView(LoginView):
+    def invitation_token(self):
+        try:
+            match = resolve(urlsplit(self.get_redirect_url()).path)
+        except (Resolver404, ValueError):
+            return None
+        if match.url_name == "company_invitation_detail":
+            return match.kwargs["token"]
+        return None
+
+    def get_form_kwargs(self):
+        token = self.invitation_token()
+        return {**super().get_form_kwargs(), "resend_url": invitation_flow_url("resend_verification", token)}
+
+    def get_context_data(self, **kwargs):
+        return {**super().get_context_data(**kwargs), "register_url": invitation_flow_url("register", self.invitation_token())}
+
+    def dispatch(self, request, *args, **kwargs):
+        return _invitation_response(super().dispatch(request, *args, **kwargs), self.invitation_token())
 
 
 def _render_company_reviews(request, invalid_company_id=None, invalid_form=None):
@@ -139,7 +199,10 @@ def company_invitation_list(request):
 
     return render(
         request, "accounts/company_invitation_list.html",
-        {"form": form, "invitations": company.invitations.all()},
+        {
+            "form": form, "invitations": company.invitations.all(),
+            "masters": company.masters.select_related("user", "profession").order_by("user__name", "pk"),
+        },
     )
 
 
@@ -159,44 +222,73 @@ def company_invitation_revoke(request, invitation_id):
 @never_cache
 @require_safe
 def company_invitation_detail(request, token):
-    invitation = company_invitation_from_token(token)
-    response = render(
-        request, "accounts/company_invitation_detail.html", {"invitation": invitation},
-        status=200 if invitation else 404,
-    )
-    response["Referrer-Policy"] = "no-referrer"
-    return response
+    invitation = company_invitation_from_token(token, include_inactive=True)
+    if error := invitation_error(invitation):
+        return _render_invitation(request, token, invitation, error, status=404)
+    error = recipient_error(invitation, request.user) if request.user.is_authenticated else None
+    return _render_invitation(request, token, invitation, error)
+
+
+def _render_invitation(request, token, invitation, error, *, status=200):
+    context = {"invitation": invitation, "error": error}
+    if error == PROFILE_REQUIRED:
+        context["profile_url"] = reverse("listings:master_profile")
+    if not error:
+        context.update(
+            accept_url=reverse("company_invitation_accept", args=[token]),
+            login_url=invitation_login_url(token),
+            register_url=invitation_flow_url("register", token),
+        )
+    return _invitation_response(render(request, "accounts/company_invitation_detail.html", context, status=status), token)
+
+
+@require_POST
+def company_invitation_accept(request, token):
+    if not request.user.is_authenticated:
+        return _invitation_response(redirect(invitation_login_url(token)), token)
+    try:
+        company = accept_company_invitation(token, request.user.pk)
+    except InvitationAcceptanceError as error:
+        invitation = company_invitation_from_token(token, include_inactive=True)
+        return _render_invitation(request, token, invitation, str(error), status=404 if invitation_error(invitation) else 403)
+    messages.success(request, f"Elfogadtad a meghívót. Mostantól a(z) {company.name} mesterei közé tartozol.")
+    return _invitation_response(redirect("listings:master_profile"), token)
 
 
 def resend_verification(request):
     """Ask for a new verification e-mail. The answer never tells whether such an account exists."""
-    form = EmailAddressForm(request.POST or None)
+    token, invitation = _request_invitation(request)
+    form = EmailAddressForm(request.POST or None, initial={"email": invitation.email} if invitation else None)
     if request.method == "POST" and form.is_valid():
         user = User.objects.filter(
             email__iexact=form.cleaned_data["email"], is_active=True, email_verified=False,
         ).first()
         if user is not None:
-            send_verification_email(request, user)  # rate limited per address
-        return redirect("resend_verification_sent")
-    return render(request, "accounts/verification_resend.html", {"form": form})
+            continuation = token if invitation and recipient_matches(invitation, user.email) else None
+            send_verification_email(request, user, invitation_token=continuation)  # rate limited per address
+        return _invitation_response(redirect(invitation_flow_url("resend_verification_sent", token)), token)
+    return _render_verification_step(request, "accounts/verification_resend.html", token, form=form)
 
 
 def resend_verification_sent(request):
-    return render(request, "accounts/verification_resend_sent.html")
+    token, _ = _request_invitation(request)
+    return _render_verification_step(request, "accounts/verification_resend_sent.html", token)
 
 
 def verify_email(request, token):
     """Confirm the address from the e-mailed link. It never logs in, so the link is not a login key."""
+    invitation_token, invitation = _request_invitation(request)
     user = user_from_verification_token(token)
     if user is None or not user.is_active:
-        return render(request, "accounts/verification_invalid.html", status=400)
+        return _render_verification_step(request, "accounts/verification_invalid.html", invitation_token, status=400)
     mark_email_verified([user.pk])  # a reused link changes nothing
     if user.role == Role.COMPANY:
         messages.success(request, f"Az e-mail-címedet megerősítettük. {COMPANY_APPROVAL_MESSAGE}")
     else:
         messages.success(request, VERIFIED_MESSAGE)
     # The redirect also drops the token from the address bar.
-    return redirect("login")
+    login_url = invitation_login_url(invitation_token) if invitation and recipient_matches(invitation, user.email) else reverse("login")
+    return _invitation_response(redirect(login_url), invitation_token)
 
 
 def password_reset(request):

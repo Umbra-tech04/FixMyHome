@@ -13,6 +13,16 @@
       <button type="submit" class="btn btn-primary">Meghívó küldése</button>
     </form>
   </section>
+  <section aria-labelledby="company-masters-heading">
+    <div class="page-head"><h2 id="company-masters-heading">A cég mesterei</h2></div>
+    <ul class="card-list one-col">
+      {% for master in masters %}
+        <li class="card"><h3>{{ master.user.name }}</h3><p>{{ master.profession }}</p></li>
+      {% empty %}
+        <li class="empty-state">Még nincs mester a céghez rendelve.</li>
+      {% endfor %}
+    </ul>
+  </section>
   <section aria-labelledby="invitation-history-heading">
     <div class="page-head">
       <h2 id="invitation-history-heading">Meghívási előzmények</h2>

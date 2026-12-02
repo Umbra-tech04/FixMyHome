@@ -9,7 +9,7 @@
     {% else %}
       <p>A levélben lévő linkkel erősítsd meg az e-mail-címedet; utána be tudsz lépni. A link 24 óráig érvényes.</p>
     {% endif %}
-    <p class="muted small">Ha néhány percen belül sem érkezik meg, nézd meg a levélszemét mappát is, vagy <a href="{% url 'resend_verification' %}">kérj új levelet</a>.</p>
-    <a class="btn btn-primary btn-block" href="{% url 'login' %}">Tovább a belépéshez</a>
+    <p class="muted small">Ha néhány percen belül sem érkezik meg, nézd meg a levélszemét mappát is, vagy <a href="{{ resend_url }}">kérj új levelet</a>.</p>
+    <a class="btn btn-primary btn-block" href="{{ login_url }}">Tovább a belépéshez</a>
   </div>
 {% endblock %}

@@ -20,7 +20,8 @@ logger = logging.getLogger(__name__)
 
 def _render(request, template: str, **context) -> tuple[str, str]:
     """The (subject, body) of one e-mail."""
-    context.update(login_url=request.build_absolute_uri(reverse("login")), site_name=settings.SITE_NAME)
+    context.setdefault("login_url", request.build_absolute_uri(reverse("login")))
+    context["site_name"] = settings.SITE_NAME
     subject = " ".join(render_to_string(f"accounts/email/{template}_subject.txt", context).split())
     body = render_to_string(f"accounts/email/{template}_body.txt", context)
     return subject, body
@@ -56,16 +57,17 @@ def send_company_invitation_email(request, invitation: CompanyInvitation, token:
     return _deliver(template, invitation.email, subject, body)
 
 
-def send_verification_email(request, user: User) -> None:
+def send_verification_email(request, user: User, *, invitation_token=None) -> None:
     """Send a fresh verification link, unless this address hit the resend limit (accounts.ratelimit)."""
     if not allow_verification_email(user.email):
         return
     # build_absolute_uri uses the Host header, which ALLOWED_HOSTS has already checked.
-    verify_url = request.build_absolute_uri(reverse("verify_email", args=[make_verification_token(user)]))
+    query = {"invitation": invitation_token} if invitation_token else None
+    verify_url = request.build_absolute_uri(reverse("verify_email", args=[make_verification_token(user)], query=query))
     _send(request, "verification", user, verify_url=verify_url)
 
 
-def send_existing_account_notice(request, user: User) -> None:
+def send_existing_account_notice(request, user: User, *, invitation_token=None) -> None:
     """Someone registered with an address that already has an account (K3): tell the owner, nobody else.
 
     A still unverified owner gets a new verification e-mail instead, since "log in" would not work for them.
@@ -73,10 +75,12 @@ def send_existing_account_notice(request, user: User) -> None:
     if not user.is_active:
         return
     if not user.email_verified:
-        send_verification_email(request, user)
+        send_verification_email(request, user, invitation_token=invitation_token)
     elif allow_already_registered_email(user.email):
         password_reset_url = request.build_absolute_uri(reverse("password_reset"))
-        _send(request, "already_registered", user, password_reset_url=password_reset_url)
+        next_path = reverse("company_invitation_detail", args=[invitation_token]) if invitation_token else None
+        login_url = request.build_absolute_uri(reverse("login", query={"next": next_path} if next_path else None))
+        _send(request, "already_registered", user, password_reset_url=password_reset_url, login_url=login_url)
 
 
 def password_reset_recipient(email: str) -> User | None:

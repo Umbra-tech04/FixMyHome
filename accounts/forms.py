@@ -100,8 +100,12 @@ class RegistrationForm(AccountRegistrationForm):
         validators=[validate_no_angle_brackets],
     )
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, invited_email=None, **kwargs):
         super().__init__(*args, **kwargs)
+        if invited_email is not None:
+            self.initial.update(email=invited_email, role=Role.MASTER)
+            self.fields["email"].disabled = True
+            self.fields["role"].disabled = True
         for name in MASTER_ONLY_FIELDS:
             self.fields[name].widget.attrs["data-master-only"] = "1"
         self.fields["phone"].widget.attrs.update({"inputmode": "tel", "autocomplete": "tel"})
@@ -183,13 +187,12 @@ UNVERIFIED_LOGIN_MESSAGE = (
 )
 
 
-def ensure_email_verified(user: User) -> None:
+def ensure_email_verified(user: User, resend_url=None) -> None:
     # Runs only after authenticate() accepted the password, so axes does not count it as a failed attempt,
     # and only someone who knows the password learns that the account exists.
     if not user.email_verified:
         # format_html gives a safe string, so the login templates ({{ error }}) show a real link.
-        # It contains no user input; the URL is fixed (no "next" parameter, so no open redirect).
-        message = format_html(UNVERIFIED_LOGIN_MESSAGE, url=reverse("resend_verification"))
+        message = format_html(UNVERIFIED_LOGIN_MESSAGE, url=resend_url or reverse("resend_verification"))
         raise ValidationError(message, code="email_unverified")
 
 
@@ -215,9 +218,13 @@ class CompanyInvitationForm(EmailAddressForm):
 class EmailAuthenticationForm(AuthenticationForm):
     """Site login: an unverified account cannot log in, even with the right password."""
 
+    def __init__(self, *args, resend_url=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.resend_url = resend_url
+
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
-        ensure_email_verified(user)
+        ensure_email_verified(user, self.resend_url)
 
 
 class AdminEmailAuthenticationForm(AdminAuthenticationForm):
