@@ -72,11 +72,29 @@ Ha már fut egy PostgreSQL, elég a `DATABASE_URL`-t beállítani. A tesztekhez 
 
 ## Bemutató adatok
 
-`python manage.py seed_demo` (többször is futtatható). Minden fiók jelszava: `test1234`, ezért **éles vagy alagutas környezetben tilos futtatni**.
+`python manage.py seed_demo` (többször is futtatható, nem duplikál). Minden fiók jelszava: `test1234`, ezért **éles vagy alagutas környezetben tilos futtatni**: csak helyi gépen, a saját adatbázisodon.
 
-- `felhasznalo@fixmyhome.test`: felhasználó (Szabadka), 8 hirdetéssel (nyitott, folyamatban, lezárt; a „Csöpög a konyhai csap” hirdetésre függő jelentkezés vár)
-- `villanyszerelo@` (Szabadka; 1 elvállalt (Elvállalva) és 1 lezárt munka a Munkáim oldalon, 1 szolgáltatás pontos árral: 3 000 din/óra), `vizszerelo@` (Palics), `festo@` (Topolya), `asztalos@` (Zenta, nem elérhető): mesterek, mind `@fixmyhome.test`
-- `ugyfelszolgalat@fixmyhome.test`: ügyfélszolgálat
+**Fiókok**
+
+| Fiók | Szerep | Mit tartalmaz |
+|---|---|---|
+| `felhasznalo@fixmyhome.test` | felhasználó (Szabadka) | 8 hirdetés (nyitott, folyamatban, lezárt); a „Csöpög a konyhai csap” hirdetésre függő jelentkezés vár; két hirdetésen kép |
+| `felhasznalo2@fixmyhome.test` | felhasználó (Szabadka) | 2 folyamatban lévő hirdetés (a „Lámpák cseréje az irodában” és a „Kábelezés a garázsban”), így a munkák két hirdetőhöz tartoznak |
+| `villanyszerelo@fixmyhome.test` | mester (Szabadka) | 4 munka a Munkáim oldalon és a naptárban, 2 szolgáltatás pontos árral |
+| `vizszerelo@fixmyhome.test` | mester (Palics) | 1 szolgáltatás kiinduló („-tól”) árral |
+| `festo@fixmyhome.test` | mester (Topolya) | 1 szolgáltatás m²-árral, 1 régi típusú szolgáltatás ár nélkül |
+| `asztalos@fixmyhome.test` | mester (Zenta, nem elérhető) | 1 szolgáltatás darabárral (a közeli mesterek között nem jelenik meg) |
+| `ugyfelszolgalat@fixmyhome.test` | ügyfélszolgálat | törlési napló, jelentések |
+
+**Mit hol látni** (a `villanyszerelo@` mesterrel belépve, ha nincs másképp megadva)
+
+- **Munkák három állapotban** (Munkáim): *Elvállalva* a „Kiégett a konyhai biztosíték” és a „Kábelezés a garázsban”, *Folyamatban* a „Lámpák cseréje az irodában”, *Lezárva* a „Villanyóra-szekrény cseréje”.
+- **Időpontok:** mind a futtatás napjához képest számolódik, ezért a Naptár az aktuális héten **mindig** mutat munkát: a „Lámpák…” ma 09:00-kor, a „Villanyóra…” a hét hétfőjén 08:00-kor, a „Kiégett…” holnap 10:00-kor, a „Kábelezés…” holnap 14:00-kor van (vasárnap a két holnapi munka már a következő hétre esik, a másik kettő még az aktuális hétre). **Újrafuttatáskor a bemutató-munkák időpontja újra a futtatás napjához igazodik, azaz átíródik** (akkor is, ha kézzel áthelyezted őket); az állapotukat a futtatás nem bántja.
+- **Áthelyezési figyelmeztetés:** Munkáim → a „Kábelezés a garázsban” → Áthelyezés → válaszd a holnapi napot és a 10:00-t → a „Kiégett a konyhai biztosíték” ütközésére figyelmeztet, a „Mentés mégis” gombbal menthető. A hirdető (`felhasznalo2@`) ilyenkor e-mailt kap az új időpontról (fejlesztői környezetben a konzolon).
+- **Szolgáltatások pontos árral** (Szolgáltatásaim a mesterekkel; a közeli mesterek kártyáján és a térkép felugró ablakán a felhasználóval, Szabadka körül, 50 km-en belül): `3 000 din/óra`, `2 500 din/alkalom` (villanyszerelő), `4 500 din/alkalom-tól` (vízszerelő, ez a „-tól” ár), `450 din/m²` (festő), `1 500 din/darab` (asztalos). A festő „Homlokzatfestés” szolgáltatása régi típusú sor (csak árkategóriával): „Ár egyeztetés alapján” feliratot kap, és szerkesztéskor kötelezően kéri a pontos árat. Ennek az árát a futtatás nem írja vissza, ha egyszer megadtad.
+- **Képek:** két hirdetésen („Csöpög a konyhai csap”, „Szobafestés, 2 szoba”) egy-egy apró, kóddal (Pillow) generált kép van; a `media/` mappába kerülnek (ezt a git nem követi), a repóban nincs bináris kép. Egy hirdetéshez csak akkor készül kép, ha még nincs.
+
+**Ami kimaradt** (a mainben még nincs hozzá modell, ezért nincs mit feltölteni): cég és a cég mesterei, mester profilkép és referenciakép, helyszíni megtekintés. Ha ezek bekerülnek, a `seed_demo` bővítendő.
 
 ## Alagút és éles futtatás
 
