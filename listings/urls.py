@@ -10,6 +10,7 @@ urlpatterns = [
     path("hirdetes/<int:pk>/", views.ad_detail, name="ad_detail"),
     path("hirdetes/<int:pk>/szerkesztes/", views.ad_edit, name="ad_edit"),
     path("hirdetes/<int:pk>/allapot/", views.ad_set_status, name="ad_set_status"),
+    path("hirdetes/<int:pk>/kepek/", views.ad_add_images, name="ad_add_images"),
     path("hirdetes/<int:pk>/jelentkezes/", views.apply, name="apply"),
     path("hirdetes/<int:pk>/jelentes/", views.report_ad, name="report_ad"),
     path("hirdetes/<int:pk>/torles/", views.moderate, name="moderate"),

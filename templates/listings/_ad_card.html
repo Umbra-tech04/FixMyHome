@@ -23,7 +23,7 @@ látszik, ha a nézet annotálta őket. A cím és a leírás sorszáma korláto
     {% if applied %}<span class="badge badge-pending">{% translate "Jelentkeztél" %}</span>{% endif %}
     {% if job %}
       {% if job.status == "assigned" %}<form method="post" action="{% url 'listings:job_start' job.pk %}">{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">{% translate "Munka megkezdése" %}</button></form>{% endif %}
-      {% if job.can_schedule %}<a class="btn btn-secondary btn-sm" href="{% url 'listings:job_schedule' job.pk %}">{% if job.scheduled_at %}{% translate "Időpont módosítása" %}{% else %}{% translate "Időpont megadása" %}{% endif %}</a>{% endif %}
+      {% if job.can_schedule %}<a class="btn btn-secondary btn-sm" href="{% url 'listings:job_schedule' job.pk %}">{% if job.scheduled_at %}{% translate "Áthelyezés" %}{% else %}{% translate "Időpont megadása" %}{% endif %}</a>{% endif %}
     {% endif %}
     <a class="btn btn-secondary btn-sm" href="{% url 'listings:ad_detail' ad.pk %}">{{ action_label|default:_("Megnézem") }}<span class="sr-only">: {{ ad.title }}</span></a>
   </div>

@@ -238,7 +238,7 @@ class ScheduledTimeShownTests(JobTestCase):
         url = reverse("listings:job_schedule", args=[self.job.pk])
         response = self.get(self.master, reverse("listings:my_jobs"))
         self.assertContains(response, url)
-        self.assertContains(response, "Időpont módosítása")
+        self.assertContains(response, "Áthelyezés")
         Job.objects.filter(pk=self.job.pk).update(scheduled_at=None)
         self.assertContains(self.get(self.master, reverse("listings:my_jobs")), "Időpont megadása")
         Job.objects.filter(pk=self.job.pk).update(status=Job.Status.DONE)

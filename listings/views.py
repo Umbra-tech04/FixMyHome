@@ -17,9 +17,10 @@ from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import MasterProfile, Role
 from accounts.permissions import role_required
-from listings import audit, geo, schedule
+from listings import audit, emails, geo, schedule
 from listings.forms import (
-    AdForm, ApplicationForm, JobScheduleForm, LocationForm, MasterProfileForm, ModerationForm, ReportForm,
+    AdForm, AdImagesForm, ApplicationForm, JobScheduleForm, LocationForm, MasterProfileForm, ModerationForm,
+    ReportForm,
     ServiceListingForm,
 )
 from listings.models import Ad, Application, Category, DeletionLog, Job, Report, ServiceListing
@@ -34,8 +35,16 @@ def _radius(request, default):
 
 
 def _session_location(request):
-    """A felhasználó helye a sessionben: {"lat", "lng", "text"} vagy None."""
-    return request.session.get("location")
+    """A felhasználó helye: {"lat", "lng", "text"} vagy None.
+
+    Előbb a session (ez a legfrissebb), ha ott nincs (pl. kilépés után), akkor a fiókban mentett hely.
+    """
+    if location := request.session.get("location"):
+        return location
+    user = request.user
+    if user.is_authenticated and user.latitude is not None and user.longitude is not None:
+        return {"lat": user.latitude, "lng": user.longitude, "text": user.location_text}
+    return None
 
 
 def home(request):
@@ -135,7 +144,8 @@ def _can_report(user, ad):
     return _can_view_ad(user, ad) and user != ad.owner and user.role != Role.SUPPORT
 
 
-def _render_ad_detail(request, ad, application_form=None, report_form=None, moderation_form=None, status=200):
+def _render_ad_detail(request, ad, application_form=None, report_form=None, moderation_form=None, image_form=None,
+                      status=200):
     user = request.user
     context = {"ad": ad, "images": ad.images.all()}
     if user.role == Role.SUPPORT:
@@ -154,6 +164,10 @@ def _render_ad_detail(request, ad, application_form=None, report_form=None, mode
             can_withdraw=ad.can_transition_to(Ad.Status.WITHDRAWN),
             can_close=ad.can_transition_to(Ad.Status.DONE),
         )
+        if ad.is_editable:
+            # Képek utólagos feltöltése a hirdetés oldaláról (pl. ha egy mester több képet kért).
+            context["image_form"] = image_form or AdImagesForm(ad=ad)
+            context["remaining_images"] = context["image_form"].fields["images"].max_count
     elif user.role == Role.MASTER:
         profile = MasterProfile.objects.filter(user=user).first()
         if profile and None not in (ad.latitude, ad.longitude):
@@ -178,6 +192,21 @@ def ad_detail(request, pk):
     if not _can_view_ad(request.user, ad):
         raise PermissionDenied
     return _render_ad_detail(request, ad)
+
+
+@role_required(Role.USER)
+@require_POST
+def ad_add_images(request, pk):
+    ad = get_object_or_404(Ad, pk=pk, owner=request.user)
+    if not ad.is_editable:
+        messages.error(request, "Lezárt vagy visszavont hirdetéshez nem tölthetsz fel képet.")
+        return redirect("listings:ad_detail", pk=ad.pk)
+    form = AdImagesForm(request.POST, request.FILES, ad=ad)
+    if not form.is_valid():
+        return _render_ad_detail(request, ad, image_form=form, status=400)
+    count = len(form.save())
+    messages.success(request, f"{count} kép feltöltve." if count > 1 else "A kép feltöltve.")
+    return redirect(reverse("listings:ad_detail", args=[ad.pk]) + "#kepek")
 
 
 @login_required
@@ -232,7 +261,8 @@ def apply(request, pk):
         return _render_ad_detail(request, ad, application_form=form, status=400)
     try:
         with transaction.atomic():
-            Application.objects.create(ad=ad, master=request.user, message=form.cleaned_data["message"])
+            Application.objects.create(ad=ad, master=request.user, message=form.cleaned_data["message"],
+                                       wants_more_images=form.cleaned_data["wants_more_images"])
     except IntegrityError:  # párhuzamos dupla kattintás
         messages.error(request, _("Erre a hirdetésre már jelentkeztél."))
     else:
@@ -289,6 +319,10 @@ def save_location(request):
     request.session["location"] = {
         "lat": data["latitude"], "lng": data["longitude"], "text": data["location_text"].strip(),
     }
+        # A fiókba is mentjük, hogy kilépés és újabb belépés után is meglegyen.
+    user = request.user
+    user.latitude, user.longitude, user.location_text = data["latitude"], data["longitude"], data["location_text"].strip()
+    user.save(update_fields=["latitude", "longitude", "location_text"])
     next_url = request.POST.get("next")
     if next_url and url_has_allowed_host_and_scheme(next_url, {request.get_host()}, request.is_secure()):
         return redirect(next_url)
@@ -320,7 +354,7 @@ def api_masters(request):
             if request.user.role == Role.USER else None,
             "services": [{
                 "title": s.title, "category": str(s.category), "area": s.service_area,
-                "price": s.get_price_category_display(),
+                "price": s.price_text,
             } for s in p.services],
         } for p in masters],
         "suggest_radius": None if masters else geo.suggest_radius(lat, lng, radius, category),
@@ -453,13 +487,27 @@ def job_schedule(request, pk):
             local = timezone.localtime(job.scheduled_at)
             initial = {"date": local.date(), "hour": local.hour}
         form = JobScheduleForm(request.POST if request.method == "POST" else None, initial=initial)
+        conflicts, confirm_value = [], ""
         if request.method == "POST" and form.is_valid():
-            job.scheduled_at = form.cleaned_data["scheduled_at"]
-            job.save(update_fields=["scheduled_at"])
-            messages.success(request, _("Az időpont elmentve."))
-            return redirect("listings:my_jobs")
-    return render(request, "listings/job_schedule.html", {"job": job, "form": form},
-                  status=400 if request.method == "POST" else 200)
+            new_time = form.cleaned_data["scheduled_at"]
+            # Saving the time it already has changes nothing, so there is nothing to warn about (two jobs may
+            # already share the hour from an earlier, confirmed move).
+            conflicts = [] if new_time == job.scheduled_at else schedule.conflicting_jobs(job, new_time)
+            # A conflict is only a warning: the second button ("Mentés mégis") sends the exact time it warned about
+            # in confirm_conflict, and that saves. A master who changes the time after the warning is warned again.
+            confirm_value = new_time.isoformat()
+            if not conflicts or request.POST.get("confirm_conflict") == confirm_value:
+                old_time = job.scheduled_at
+                if old_time != new_time:
+                    job.scheduled_at = new_time
+                    job.save(update_fields=["scheduled_at"])
+                    if old_time is not None:  # the first time is not a move: nobody is told
+                        emails.send_job_rescheduled_email(request, job, old_time)
+                messages.success(request, _("Az időpont elmentve."))
+                return redirect("listings:my_jobs")
+    status = 400 if request.method == "POST" and not conflicts else 200
+    context = {"job": job, "form": form, "conflicts": conflicts, "confirm_value": confirm_value}
+    return render(request, "listings/job_schedule.html", context, status=status)
 
 
 def _calendar_url(view, day):

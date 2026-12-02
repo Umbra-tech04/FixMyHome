@@ -1,5 +1,8 @@
+import json
 import re
 import unicodedata
+import urllib.parse
+import urllib.request
 from math import asin, ceil, cos, radians, sin, sqrt
 
 from accounts.models import MasterProfile
@@ -68,6 +71,68 @@ def city_coords(text):
             return CITIES[name]
     return None
 
+    
+
+# --- Tetszőleges cím → koordináta (OpenStreetMap Nominatim) ---------------------------------
+NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
+NOMINATIM_TIMEOUT = 5  # másodperc; ennyit vár a válaszra, utána GeocodingError
+# A Nominatim használati szabálya: azonosítható User-Agent kell, és legfeljebb ~1 kérés/másodperc.
+NOMINATIM_USER_AGENT = "FixMyHome-diakprojekt/1.0"
+
+
+class GeocodingError(Exception):
+    """A címkereső nem érhető el (nincs net, időtúllépés, hibás válasz)."""
+
+
+def _fetch_nominatim(query):
+    """Egy kérés a Nominatimnak; a találatok listáját adja. Hálózati hibánál GeocodingError."""
+    params = urllib.parse.urlencode(
+        {"q": query, "format": "jsonv2", "limit": 1, "countrycodes": "rs", "accept-language": "hu"},
+    )
+    request = urllib.request.Request(f"{NOMINATIM_URL}?{params}", headers={"User-Agent": NOMINATIM_USER_AGENT})
+    try:
+        with urllib.request.urlopen(request, timeout=NOMINATIM_TIMEOUT) as response:
+            return json.load(response)
+    except (OSError, ValueError) as exc:  # URLError, időtúllépés és hibás JSON is ide tartozik
+        raise GeocodingError(str(exc)) from exc
+
+
+def geocode_address(text):
+    """A beírt cím (utca, házszám, település) koordinátája, vagy None, ha a cím nem található."""
+    text = (text or "").strip()
+    if not text:
+        return None
+    results = _fetch_nominatim(text)
+    if not results:
+        return None
+    try:
+        return float(results[0]["lat"]), float(results[0]["lon"])
+    except (KeyError, IndexError, TypeError, ValueError) as exc:
+        raise GeocodingError("Hibás válasz a címkeresőtől.") from exc
+
+
+def _looks_like_address(text):
+    """Házszámot vagy vesszőt tartalmaz (pl. "Korzó 5, Szabadka"); a sima irányítószám nem cím."""
+    text = (text or "").strip()
+    return "," in text or (any(c.isdigit() for c in text) and not text.isdigit())
+
+
+def resolve_coords(text):
+    """Bármilyen helyből koordináta: település/irányítószám a helyi táblából, pontos cím a Nominatimmal.
+
+    Ha a címkereső nem érhető el, de a szövegben ismert település van, a település közepét adja vissza.
+    None: a hely nem található. GeocodingError: nem érhető el a keresés, és a helyi tábla sem tud segíteni.
+    """
+    local = city_coords(text)
+    if local and not _looks_like_address(text):
+        return local
+    try:
+        found = geocode_address(text)
+    except GeocodingError:
+        if local:
+            return local
+        raise
+    return found or local
 
 def master_coords(profile):
     """A mester mentett koordinátája; ha nincs (pl. regisztráció után), a működési területből."""

@@ -13,7 +13,7 @@
           <div>
             <span class="row-trade">{{ service.category }}</span>
             <h3>{{ service.title }}</h3>
-            <p class="svc-meta"><b>{{ service.get_price_category_display }}</b> · {{ service.service_area }}</p>
+            <p class="svc-meta"><b>{{ service|service_price }}</b> · {{ service.service_area }}</p>
             <p class="card-desc">{{ service.description }}</p>
           </div>
           <div class="svc-side">

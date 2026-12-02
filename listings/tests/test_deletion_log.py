@@ -26,7 +26,21 @@ class OwnDeletionTests(TestCase):
         self.client.post(url)
         entry = DeletionLog.objects.get()
         self.assertEqual((entry.deleted_by, entry.reason), (self.master, "Saját törlés"))
-        self.assertIn("árkategória: Olcsó", entry.object_repr)
+        self.assertIn("árkategória (régi): Olcsó", entry.object_repr)
+        self.assertIn("ár (din): –", entry.object_repr)
+        self.assertNotIn("None", entry.object_repr)  # the empty exact price and unit are dashes, not "None"
+
+    def test_deleting_a_service_with_an_exact_price_logs_the_price(self):
+        service = ServiceListing.objects.create(
+            master=self.master, title="Csapcsere", description="Gyorsan.", category=Category.objects.get(name="Vízszerelő"),
+            service_area="Szabadka", price_amount=3000, price_unit="hour", price_from=True,
+        )
+        self.client.post(reverse("listings:service_delete", args=[service.pk]))
+        text = DeletionLog.objects.get().object_repr
+        self.assertIn("ár (din): 3000", text)
+        self.assertIn("egység: óra", text)
+        self.assertIn("kiinduló ár („-tól”): igen", text)
+        self.assertIn("árkategória (régi): –", text)
 
     def test_withdrawing_an_application_is_logged_once(self):
         Application.objects.create(ad=self.ad, master=self.master, message="Holnap ráérek.")

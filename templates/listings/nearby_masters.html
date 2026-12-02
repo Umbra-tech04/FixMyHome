@@ -53,10 +53,10 @@
                   <span class="meta">{{ profile.professions.all|join:" · " }} · {{ profile.area }} · {% if profile.is_available %}{% translate "Most elérhető" %}{% else %}{% translate "Most nem elérhető" %}{% endif %}</span>
                   {% if profile.company %}<p class="svc"><b>{% translate "Cég" %}:</b> {{ profile.company.name }}</p>{% endif %}
                   {% for service in profile.services %}
-                    <p class="svc"><b>{{ service.title }}</b> · {{ service.category }} · {{ service.service_area }} · {{ service.get_price_category_display }}</p>
+                    <p class="svc"><b>{{ service.title }}</b> · {{ service.category }} · {{ service.service_area }} · {{ service|service_price }}</p>
                     {% if service.description %}<p class="svc svc-desc">{{ service.description }}</p>{% endif %}
                   {% empty %}
-                    <p class="svc">{% translate "Ár megegyezés szerint · Még nincs értékelés" %}</p>
+                    <p class="svc">{{ None|service_price }} · {% translate "Még nincs értékelés" %}</p>
                   {% endfor %}
                   {% if user.role == "user" %}<a class="btn btn-ghost btn-sm" href="{% url 'listings:ad_create' %}?kat={% if selected_category %}{{ selected_category.pk }}{% else %}{{ profile.trade.pk }}{% endif %}">{% translate "Ajánlatot kérek" %}</a>{% endif %}
                 </div>

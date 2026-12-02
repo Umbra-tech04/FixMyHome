@@ -1,9 +1,11 @@
+from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.core.exceptions import ValidationError
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from accounts.models import MasterProfile, Role
+from listings import geo
 from listings.geo import CITIES, distance_km, nearby_masters
 from listings.models import Ad, Application, Category, ServiceListing
 
@@ -149,7 +151,8 @@ class FormAndRoleTests(TestCase):
     def test_ad_create_uses_city_coordinates_and_shows_field_errors(self):
         self.client.force_login(make_user("anna@example.com"))
         url = reverse("listings:ad_create")
-        response = self.client.post(url, {"title": "", "description": "x", "location_text": "Atlantisz"})
+        with patch.object(geo, "_fetch_nominatim", return_value=[]):  # a teszt nem hívhat valódi hálózatot
+            response = self.client.post(url, {"title": "", "description": "x", "location_text": "Atlantisz"})
         self.assertContains(response, 'has-error')
         self.assertContains(response, 'class="field-error"')
         self.assertContains(response, "Ismeretlen település")

@@ -1,0 +1,14 @@
+{% load fmh %}{% autoescape off %}Szia, {{ user.name }}!
+
+{{ master_name }} áthelyezte a(z) „{{ ad.title }}” munkád időpontját.
+
+Régi időpont: {{ old_time|job_time }}
+Új időpont: {{ new_time|job_time }}
+
+A hirdetésed: {{ ad_url }}
+
+Ha az új időpont nem felel meg, egyeztess a mesterrel.
+
+Üdvözlettel:
+{{ site_name }}
+{% endautoescape %}

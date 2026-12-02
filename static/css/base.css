@@ -369,13 +369,6 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .gallery > :first-child { grid-row: span 2; }
 .gallery > * { background: var(--soft); } /* betöltés közben szürke, nem fekete; a fekete csak a 2 px-es rés */
 .gallery img { width: 100%; height: 100%; object-fit: cover; }
-/* Nagyítás (fixmyhome.js: initLightbox) */
-dialog.lightbox { width: min(1000px, 100% - 32px); }
-.lightbox figure { margin: 0; background: var(--soft); }
-.lightbox img { width: 100%; max-height: calc(100vh - 200px); object-fit: contain; }
-.lightbox figcaption { padding: 12px 20px; border-top: var(--b) solid var(--ink); background: var(--white); font: 700 .85rem var(--mono); }
-.lb-close { position: absolute; top: 0; right: 0; z-index: 1; min-height: 44px; padding: 0 16px; border: 0; background: var(--ink); color: var(--lime); font: 700 .78rem var(--mono); letter-spacing: .14em; text-transform: uppercase; cursor: pointer; }
-.lb-close:hover { background: var(--lime); color: var(--ink); }
 .ad-desc { font-size: 1.35rem; line-height: 1.45; letter-spacing: -.01em; margin: 28px 0 18px; max-width: 46ch; }
 .ad-meta { display: flex; flex-wrap: wrap; border-top: var(--b) solid var(--ink); margin: 0; }
 .ad-meta > div { padding: 14px 22px 0 0; margin-right: 22px; }

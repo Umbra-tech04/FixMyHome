@@ -7,7 +7,7 @@
      #map[data-api][data-lat][data-lng][data-radius]  Leaflet-térkép a /api/ JSON-ból
      select, input[list]                saját V2 lenyíló (combobox + listbox); a natív mező marad, az küldi az értéket
      input[type=file][data-preview]     nagy, lapozható képelőnézet (a .preview a mező után jön létre); a label.dropzone-ra húzható
-     .gallery a > img                   nagyítás <dialog>-ban, lapozással
+     [data-gallery] a[data-gallery-item]  képnézegető: nagyítás, lapozás nyilakkal, billentyűvel és húzással
      form[data-confirm="Kérdés?"]       megerősítő modal; opcionális: data-confirm-body, data-confirm-ok
      .messages li                       Django messages → toast (li class = message.tags)
      .card-list > *                     lépcsőzetes megjelenés */
@@ -301,30 +301,58 @@
     });
   }
 
-  // A hirdetés galériája: a képre kattintva <dialog>-ban nagyít (Esc zár, ←/→ lapoz, bezáráskor a fókusz visszatér).
-  // JS nélkül a link magát a képet nyitja meg.
-  function initLightbox() {
-    $$('.gallery').forEach(g => {
-      const links = $$('a > img', g).map(img => img.parentElement);
-      if (!links.length) return;
+  // A hirdetés galériája (_gallery.html): <dialog>-ban nagyít; Esc zár, ←/→ és húzás lapoz.
+  function initGallery() {
+    $$('[data-gallery]').forEach(gallery => {
+      const links = $$('a[data-gallery-item]', gallery);
+      if (!links.length || !window.HTMLDialogElement) return; // JS/dialog nélkül a link a teljes képet nyitja meg
+      const many = links.length > 1;
       const d = document.createElement('dialog');
-      d.className = 'modal lightbox';
-      d.setAttribute('aria-label', gettext('Kép nagyítva'));
-      const nav = links.length > 1 ? `<div class="modal-actions"><button type="button" class="btn btn-secondary" data-step="-1">← ${esc(gettext('Előző'))}</button><button type="button" class="btn btn-primary" data-step="1">${esc(gettext('Következő'))}</button></div>` : '';
-      d.innerHTML = `<button type="button" class="lb-close" data-close>${esc(gettext('Bezárás'))} ×</button><figure><img alt=""><figcaption></figcaption></figure>${nav}`;
+      d.className = 'lightbox';
+      d.setAttribute('aria-label', gettext('Képnézegető'));
+      d.innerHTML = `<figure class="lightbox-figure"><img alt=""><figcaption class="lightbox-count" aria-live="polite"></figcaption></figure>
+        <button type="button" class="lightbox-btn lightbox-close" aria-label="${esc(gettext('Bezárás'))}">✕</button>
+        ${many ? `<button type="button" class="lightbox-btn lightbox-prev" aria-label="${esc(gettext('Előző kép'))}">‹</button>
+        <button type="button" class="lightbox-btn lightbox-next" aria-label="${esc(gettext('Következő kép'))}">›</button>` : ''}`;
       document.body.append(d);
-      const img = $('img', d), cap = $('figcaption', d);
-      let i = 0, opener = null;
-      const show = () => { const src = $('img', links[i]); img.src = links[i].href; img.alt = src.alt; cap.textContent = `${i + 1} / ${links.length}`; };
-      const step = n => { i = (i + n + links.length) % links.length; show(); };
-      links.forEach((a, j) => a.addEventListener('click', e => { e.preventDefault(); opener = a; i = j; show(); d.showModal(); }));
-      d.addEventListener('click', e => {
-        if (e.target === d || e.target.closest('[data-close]')) d.close();
-        const s = e.target.closest('[data-step]');
-        if (s) step(+s.dataset.step);
+      const img = $('img', d), count = $('.lightbox-count', d);
+      let current = 0;
+      const show = n => {
+        current = (n + links.length) % links.length; // körbe lapoz: az utolsó után az első jön
+        img.src = links[current].href;
+        img.alt = $('img', links[current])?.alt || '';
+        count.textContent = `${current + 1} / ${links.length}`;
+        // a szomszédos képek előre betöltődnek, így lapozáskor nem kell várni
+        [current - 1, current + 1].forEach(i => { new Image().src = links[(i + links.length) % links.length].href; });
+      };
+      const step = delta => { if (many) show(current + delta); };
+
+      links.forEach((a, i) => a.addEventListener('click', e => {
+        if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // új lapon megnyitás maradjon
+        e.preventDefault();
+        show(i);
+        d.showModal();
+      }));
+      $('.lightbox-close', d).addEventListener('click', () => d.close());
+      $('.lightbox-prev', d)?.addEventListener('click', () => step(-1));
+      $('.lightbox-next', d)?.addEventListener('click', () => step(1));
+      d.addEventListener('click', e => { if (e.target === d || e.target.classList.contains('lightbox-figure')) d.close(); });
+      d.addEventListener('keydown', e => { // az Escape-et a <dialog> magától kezeli
+        if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
       });
-      d.addEventListener('keydown', e => { if (links.length > 1 && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) step(e.key === 'ArrowLeft' ? -1 : 1); });
-      d.addEventListener('close', () => opener?.focus());
+
+      // Húzás (telefonon ujjal, gépen egérrel): balra a következő, jobbra az előző kép.
+      let startX = null, startY = null;
+      img.addEventListener('pointerdown', e => { if (e.isPrimary) { startX = e.clientX; startY = e.clientY; } });
+      img.addEventListener('pointerup', e => {
+        if (startX === null) return;
+        const dx = e.clientX - startX, dy = e.clientY - startY;
+        startX = null;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
+      });
+      img.addEventListener('pointercancel', () => { startX = null; });
+      img.addEventListener('dragstart', e => e.preventDefault()); // egérrel húzva ne a képet fogja meg a böngésző
     });
   }
 
@@ -355,7 +383,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     // initCombos az initGeolocate után: az még az input[list=cities]-t keresi, amit a combobox átalakít.
-    initMenu(); initMessages(); initGeolocate(); initCombos(); initMap(); initPreview(); initLightbox(); initConfirm(); stagger();
+    initMenu(); initMessages(); initGeolocate(); initCombos(); initMap(); initPreview(); initGallery(); initConfirm(); stagger();
   });
   window.FixMyHome = { toast, modal };
 })();
