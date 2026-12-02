@@ -92,6 +92,17 @@ def neighbours(view, day):
     return (before if before >= MIN_DAY else None, after if after <= MAX_DAY else None)
 
 
+def conflicting_jobs(job, start):
+    """The master's other jobs that are still to be done and whose time falls in the same hour as `start` (any
+    minute of that wall-clock hour). Only a warning for the schedule form: two jobs in one hour can be saved."""
+    hour_start = timezone.localtime(start).replace(minute=0, second=0, microsecond=0)
+    return list(
+        Job.objects.filter(master_id=job.master_id, status__in=Job.ACTIVE_STATUSES,
+                           scheduled_at__gte=hour_start, scheduled_at__lt=hour_start + timedelta(hours=1))
+        .exclude(pk=job.pk).select_related("ad").order_by("scheduled_at", "pk")
+    )
+
+
 def job_events(user, start, end):
     jobs = (Job.objects.filter(master=user, scheduled_at__gte=start, scheduled_at__lt=end)
             .select_related("ad__category"))

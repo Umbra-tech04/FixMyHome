@@ -206,10 +206,13 @@ class Job(models.Model):
         self.closed_at = self.customer_confirmed_at = timezone.now()
         self.save(update_fields=["status", "closed_at", "customer_confirmed_at"])
 
+    # The jobs that are still to be done: the master can (re)schedule them, and they book their hour.
+    ACTIVE_STATUSES = (Status.ASSIGNED, Status.IN_PROGRESS)
+
     @property
     def can_schedule(self):
         """The master can set or change the time until the work is done."""
-        return self.status in (self.Status.ASSIGNED, self.Status.IN_PROGRESS)
+        return self.status in self.ACTIVE_STATUSES
 
     @property
     def badge_class(self):
