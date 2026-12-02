@@ -5,10 +5,11 @@ from unittest import mock
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
+from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import Role, User
-from listings.models import Ad, Category, Job
+from listings.models import Ad, Application, Category, Job
 
 PASSWORD = "Jelszo-12345"
 
@@ -207,3 +208,201 @@ class AdCloseTests(JobTestCase):
             ad.close()
         job.refresh_from_db()
         self.assertEqual(job.status, Job.Status.ASSIGNED)
+
+
+class OwnerViewTests(JobTestCase):
+    def test_choosing_a_master_in_the_view_creates_the_job(self):
+        ad = make_ad(self.owner, title="Új hirdetés")
+        application = Application.objects.create(ad=ad, master=self.master)
+        self.client.force_login(self.owner)
+        self.client.post(reverse("listings:choose_master", args=[ad.pk, application.pk]))
+        self.assertEqual(Job.objects.get(ad=ad).status, Job.Status.ASSIGNED)
+
+    def test_a_job_that_already_exists_gives_a_message_not_a_server_error(self):
+        # A parallel double click: the ad was open when this request read it, but the Job exists by now.
+        ad = make_ad(self.owner, title="Új hirdetés")
+        application = Application.objects.create(ad=ad, master=self.master)
+        Job.objects.create(ad=ad, master=self.master)
+        self.client.force_login(self.owner)
+        response = self.client.post(reverse("listings:choose_master", args=[ad.pk, application.pk]), follow=True)
+        self.assertEqual(response.status_code, 200)
+        ad.refresh_from_db()
+        self.assertEqual(ad.status, Ad.Status.OPEN)
+        self.assertContains(response, "már van munka")
+
+    def test_owner_closing_the_ad_closes_the_job_even_if_the_master_never_started(self):
+        job = self.make_job()
+        self.client.force_login(self.owner)
+        self.client.post(reverse("listings:ad_set_status", args=[self.ad.pk]), {"status": "done"})
+        job.refresh_from_db()
+        self.ad.refresh_from_db()
+        self.assertEqual(self.ad.status, Ad.Status.DONE)
+        self.assertEqual(job.status, Job.Status.DONE)
+        self.assertIsNotNone(job.closed_at)
+        self.assertIsNotNone(job.customer_confirmed_at)
+
+    def test_owner_closing_a_started_job(self):
+        job = self.make_job(status=Job.Status.IN_PROGRESS)
+        self.client.force_login(self.owner)
+        self.client.post(reverse("listings:ad_set_status", args=[self.ad.pk]), {"status": "done"})
+        job.refresh_from_db()
+        self.assertEqual(job.status, Job.Status.DONE)
+
+    def test_withdrawing_does_not_touch_jobs(self):
+        ad = make_ad(self.owner, title="Nyitott")
+        self.client.force_login(self.owner)
+        self.client.post(reverse("listings:ad_set_status", args=[ad.pk]), {"status": "withdrawn"})
+        self.assertFalse(Job.objects.filter(ad=ad).exists())
+
+
+class JobStartViewTests(JobTestCase):
+    def url(self, job):
+        return reverse("listings:job_start", args=[job.pk])
+
+    def test_master_starts_their_own_job(self):
+        job = self.make_job()
+        self.client.force_login(self.master)
+        response = self.client.post(self.url(job))
+        self.assertRedirects(response, reverse("listings:my_jobs"))
+        job.refresh_from_db()
+        self.assertEqual(job.status, Job.Status.IN_PROGRESS)
+
+    def test_another_masters_job_is_a_404_and_stays_unchanged(self):
+        job = self.make_job()
+        self.client.force_login(make_user("masik@example.com", Role.MASTER))
+        self.assertEqual(self.client.post(self.url(job)).status_code, 404)
+        job.refresh_from_db()
+        self.assertEqual(job.status, Job.Status.ASSIGNED)
+
+    def test_non_masters_cannot_start_a_job(self):
+        job = self.make_job()
+        for user in (self.owner, make_user("tamogatas@example.com", Role.SUPPORT)):
+            self.client.force_login(user)
+            self.assertEqual(self.client.post(self.url(job)).status_code, 403, user.role)
+        job.refresh_from_db()
+        self.assertEqual(job.status, Job.Status.ASSIGNED)
+
+    def test_anonymous_is_sent_to_login_and_nothing_changes(self):
+        job = self.make_job()
+        response = self.client.post(self.url(job))
+        self.assertEqual(response.status_code, 302)
+        self.assertTrue(response["Location"].startswith("/belepes/"), response["Location"])
+        job.refresh_from_db()
+        self.assertEqual(job.status, Job.Status.ASSIGNED)
+
+    def test_get_does_not_start_it(self):
+        job = self.make_job()
+        self.client.force_login(self.master)
+        self.assertEqual(self.client.get(self.url(job)).status_code, 405)
+        job.refresh_from_db()
+        self.assertEqual(job.status, Job.Status.ASSIGNED)
+
+    def test_a_started_or_closed_job_cannot_be_started_again(self):
+        self.client.force_login(self.master)
+        for status in (Job.Status.IN_PROGRESS, Job.Status.DONE):
+            job = self.make_job(status=status)
+            response = self.client.post(self.url(job), follow=True)
+            self.assertContains(response, "Ez az állapotváltás nem lehetséges")
+            job.refresh_from_db()
+            self.assertEqual(job.status, status)
+            job.delete()
+
+
+class MyJobsViewTests(JobTestCase):
+    def setUp(self):
+        super().setUp()
+        self.assigned = self.make_job()
+        self.started = Job.objects.create(
+            ad=make_ad(self.owner, Ad.Status.IN_PROGRESS, title="Folyamatban lévő", chosen_master=self.master),
+            master=self.master, status=Job.Status.IN_PROGRESS,
+        )
+        self.done = Job.objects.create(
+            ad=make_ad(self.owner, Ad.Status.DONE, title="Lezárt munka", chosen_master=self.master),
+            master=self.master, status=Job.Status.DONE,
+        )
+        other = make_user("masik@example.com", Role.MASTER)
+        Job.objects.create(ad=make_ad(self.owner, Ad.Status.IN_PROGRESS, title="Más munkája", chosen_master=other),
+                           master=other)
+        self.client.force_login(self.master)
+
+    def titles(self, **params):
+        response = self.client.get(reverse("listings:my_jobs"), params)
+        self.assertEqual(response.status_code, 200)
+        return {job.ad.title for job in response.context["jobs"]}
+
+    def test_default_tab_is_all_of_my_jobs_and_never_another_masters(self):
+        self.assertEqual(self.titles(), {"Csöpög a csap", "Folyamatban lévő", "Lezárt munka"})
+
+    def test_tabs_filter_by_the_job_status(self):
+        self.assertEqual(self.titles(allapot="assigned"), {"Csöpög a csap"})
+        self.assertEqual(self.titles(allapot="in_progress"), {"Folyamatban lévő"})
+        self.assertEqual(self.titles(allapot="closed"), {"Lezárt munka"})
+        self.assertEqual(len(self.titles(allapot="all")), 3)
+
+    def test_unknown_tab_falls_back_to_all(self):
+        self.assertEqual(len(self.titles(allapot="bármi")), 3)
+
+    def test_tab_bar_has_the_four_tabs_with_all_selected_by_default(self):
+        response = self.client.get(reverse("listings:my_jobs"))
+        self.assertEqual([label for _, label in response.context["filters"]],
+                         ["Elvállalva", "Folyamatban", "Lezárva", "Mind"])
+        self.assertEqual(response.context["selected"], "all")
+
+    def test_card_shows_the_job_status_and_the_start_button_only_for_assigned_jobs(self):
+        response = self.client.get(reverse("listings:my_jobs"))
+        self.assertContains(response, 'class="badge badge-accepted">Elvállalva<')
+        self.assertContains(response, 'class="badge badge-progress">Folyamatban<')
+        self.assertContains(response, 'class="badge badge-closed">Lezárva<')
+        self.assertContains(response, "Még nincs időpont")
+        self.assertContains(response, reverse("listings:job_start", args=[self.assigned.pk]))
+        self.assertNotContains(response, reverse("listings:job_start", args=[self.started.pk]))
+        self.assertNotContains(response, reverse("listings:job_start", args=[self.done.pk]))
+        self.assertContains(response, "Munka megkezdése", count=1)
+
+    def test_an_ad_without_a_job_is_not_listed(self):
+        # chosen_master alone no longer makes a job: the page reads the Job table.
+        Job.objects.filter(pk=self.assigned.pk).delete()
+        self.assertNotIn("Csöpög a csap", self.titles())
+
+    def test_users_and_anonymous_cannot_open_it(self):
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get(reverse("listings:my_jobs")).status_code, 403)
+        self.client.logout()
+        self.assertEqual(self.client.get(reverse("listings:my_jobs")).status_code, 302)
+
+
+class AdCloseWithDoneJobTests(JobTestCase):
+    def test_a_job_that_is_already_done_does_not_block_closing_the_ad(self):
+        # Possible after an admin edit: the ad is still in progress, its job is already done.
+        job = self.make_job()
+        job.close()
+        closed_at = job.closed_at
+        self.ad.close()
+        self.ad.refresh_from_db()
+        job.refresh_from_db()
+        self.assertEqual(self.ad.status, Ad.Status.DONE)
+        self.assertEqual(job.closed_at, closed_at)
+
+
+class JobAdminTests(JobTestCase):
+    def setUp(self):
+        super().setUp()
+        self.client.force_login(User.objects.create_superuser(email="admin@example.com", password=PASSWORD, name="Admin"))
+
+    def test_changelist_lists_ad_master_and_status(self):
+        self.make_job()
+        response = self.client.get(reverse("admin:listings_job_changelist"))
+        self.assertContains(response, "Csöpög a csap")
+        self.assertContains(response, "mester@example.com")
+        self.assertContains(response, "Elvállalva")
+
+    def test_admin_shows_the_message_for_a_closing_time_on_an_open_job(self):
+        job = self.make_job()
+        response = self.client.post(reverse("admin:listings_job_change", args=[job.pk]), {
+            "ad": self.ad.pk, "master": self.master.pk, "status": Job.Status.IN_PROGRESS,
+            "closed_at_0": "2026-12-01", "closed_at_1": "10:00:00",
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Csak lezárt munkának lehet lezárási ideje.")
+        job.refresh_from_db()
+        self.assertEqual((job.status, job.closed_at), (Job.Status.ASSIGNED, None))

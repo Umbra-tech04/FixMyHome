@@ -105,8 +105,9 @@ class Ad(models.Model):
         with transaction.atomic():
             self.transition_to(self.Status.DONE)
             self.save(update_fields=["status"])
-            job = Job.objects.filter(ad=self).first()
-            if job:
+            # Locked, so a master starting the job at the same moment waits for this and then sees it done.
+            job = Job.objects.select_for_update().filter(ad=self).first()
+            if job and job.status != Job.Status.DONE:
                 job.close()
 
     @property
