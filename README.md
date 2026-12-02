@@ -92,13 +92,15 @@ Ha már fut egy PostgreSQL, elég a `DATABASE_URL`-t beállítani. A tesztekhez 
 
 | Fiók | Szerep | Mit tartalmaz |
 |---|---|---|
-| `felhasznalo@fixmyhome.test` | felhasználó (Szabadka) | 8 hirdetés (nyitott, folyamatban, lezárt); a „Csöpög a konyhai csap” hirdetésre függő jelentkezés vár; két hirdetésen kép |
+| `felhasznalo@fixmyhome.test` | felhasználó (mentett helye: Szabadka) | 9 hirdetés minden állapotban (nyitott, folyamatban, lezárt, visszavont), fényképekkel; a „Csöpög a konyhai csap” hirdetésre függő jelentkezés vár, a „Fürdőszoba csempézése” jelentkezője több képet kér |
 | `felhasznalo2@fixmyhome.test` | felhasználó (Szabadka) | 2 folyamatban lévő hirdetés (a „Lámpák cseréje az irodában” és a „Kábelezés a garázsban”), így a munkák két hirdetőhöz tartoznak |
 | `villanyszerelo@fixmyhome.test` | mester (Szabadka) | 4 munka a Munkáim oldalon és a naptárban, 2 szolgáltatás pontos árral |
-| `vizszerelo@fixmyhome.test` | mester (Palics) | 1 szolgáltatás kiinduló („-tól”) árral |
-| `festo@fixmyhome.test` | mester (Topolya) | 1 szolgáltatás m²-árral, 1 régi típusú szolgáltatás ár nélkül |
-| `asztalos@fixmyhome.test` | mester (Zenta, nem elérhető) | 1 szolgáltatás darabárral (a közeli mesterek között nem jelenik meg) |
-| `ugyfelszolgalat@fixmyhome.test` | ügyfélszolgálat | törlési napló, jelentések |
+| `vizszerelo@fixmyhome.test` | mester (Palics; vízszerelő és burkoló) | 1 szolgáltatás kiinduló („-tól”) árral |
+| `festo@fixmyhome.test` | mester (Topolya), a `ceg@` cég mestere | 1 szolgáltatás m²-árral, 1 régi típusú szolgáltatás ár nélkül |
+| `asztalos@fixmyhome.test` | mester (Zenta, nem elérhető; asztalos és lakatos) | 1 szolgáltatás darabárral (a közeli mesterek között nem jelenik meg) |
+| `ceg@fixmyhome.test` | cég (Bácskai Felújító Kft., jóváhagyva) | 1 mester (`festo@`), 1 függő meghívó (`meghivott.mester@example.com`) |
+| `ceg2@fixmyhome.test` | cég (Tisza Szerviz Kft., jóváhagyásra vár) | nem tud belépni; az ügyfélszolgálat Cégregisztrációk listájában vár |
+| `ugyfelszolgalat@fixmyhome.test` | ügyfélszolgálat | 2 jelentés (egy hirdetés és egy kép), 1 bejegyzés a törlési naplóban, a függő cég |
 
 **Mit hol látni** (a `villanyszerelo@` mesterrel belépve, ha nincs másképp megadva)
 
@@ -106,9 +108,10 @@ Ha már fut egy PostgreSQL, elég a `DATABASE_URL`-t beállítani. A tesztekhez 
 - **Időpontok:** mind a futtatás napjához képest számolódik, ezért a Naptár az aktuális héten **mindig** mutat munkát: a „Lámpák…” ma 09:00-kor, a „Villanyóra…” a hét hétfőjén 08:00-kor, a „Kiégett…” holnap 10:00-kor, a „Kábelezés…” holnap 14:00-kor van (vasárnap a két holnapi munka már a következő hétre esik, a másik kettő még az aktuális hétre). **Újrafuttatáskor a bemutató-munkák időpontja újra a futtatás napjához igazodik, azaz átíródik** (akkor is, ha kézzel áthelyezted őket); az állapotukat a futtatás nem bántja.
 - **Áthelyezési figyelmeztetés:** Munkáim → a „Kábelezés a garázsban” → Áthelyezés → válaszd a holnapi napot és a 10:00-t → a „Kiégett a konyhai biztosíték” ütközésére figyelmeztet, a „Mentés mégis” gombbal menthető. A hirdető (`felhasznalo2@`) ilyenkor e-mailt kap az új időpontról (fejlesztői környezetben a konzolon).
 - **Szolgáltatások pontos árral** (Szolgáltatásaim a mesterekkel; a közeli mesterek kártyáján és a térkép felugró ablakán a felhasználóval, Szabadka körül, 50 km-en belül): `3 000 din/óra`, `2 500 din/alkalom` (villanyszerelő), `4 500 din/alkalom-tól` (vízszerelő, ez a „-tól” ár), `450 din/m²` (festő), `1 500 din/darab` (asztalos). A festő „Homlokzatfestés” szolgáltatása régi típusú sor (csak árkategóriával): „Ár egyeztetés alapján” feliratot kap, és szerkesztéskor kötelezően kéri a pontos árat. Ennek az árát a futtatás nem írja vissza, ha egyszer megadtad.
-- **Képek:** két hirdetésen („Csöpög a konyhai csap”, „Szobafestés, 2 szoba”) egy-egy apró, kóddal (Pillow) generált kép van; a `media/` mappába kerülnek (ezt a git nem követi), a repóban nincs bináris kép. Egy hirdetéshez csak akkor készül kép, ha még nincs.
+- **Képek:** a hirdetések fényképei a `listings/demo_images/` mappából jönnek (szabad licencű Wikimedia Commons-képek, a szerzők és a licencek: `KREDITEK.md`); a parancs a `media/` mappába másolja őket (ezt a git nem követi), a feltöltéssel azonos kicsinyítéssel. Három hirdetésen két kép van (lapozható galéria). Egy hirdetéshez csak akkor kerül kép, ha még nincs.
+- **Moderálás** (`ugyfelszolgalat@`): a Jelentések listán a „Zárcsere a bejárati ajtón” hirdetés és a „Szobafestés, 2 szoba” 2. képe; a Törlési naplóban egy reklámhirdetés, amelyet a parancs első futtatáskor naplózva töröl (a napló csak bővíthető, ezért ez csak egyszer történik meg).
 
-**Ami kimaradt** (a mainben még nincs hozzá modell, ezért nincs mit feltölteni): cég és a cég mesterei, mester profilkép és referenciakép, helyszíni megtekintés. Ha ezek bekerülnek, a `seed_demo` bővítendő.
+**Ami kimaradt** (a mainben még nincs hozzá modell, ezért nincs mit feltölteni): mester profilkép és referenciakép, helyszíni megtekintés. Ha ezek bekerülnek, a `seed_demo` bővítendő.
 
 ## Alagút és éles futtatás
 
@@ -167,7 +170,7 @@ Regisztráció után **nincs automatikus belépés**: a felhasználó az „Elk�
 - **Fejlesztésben** (`EMAIL_BACKEND=console`, ez az alapérték) a levél nem megy ki, hanem a `runserver` terminálja írja ki; a linket onnan lehet kimásolni. **Élesben** `EMAIL_BACKEND=smtp` kell az SMTP-beállításokkal (lásd `.env.example`); a jelszó (`EMAIL_HOST_PASSWORD`) csak a `.env`-be kerülhet. A console backend élesben a szerver naplójába írná a megerősítő linkeket.
   - Windows: ha a kimenet nem UTF-8 (pl. átirányítod fájlba, vagy IDE-ből futtatod), az ékezetes levelet a terminál nem tudja kiírni; ilyenkor a levél elmarad, és a naplóban `UnicodeEncodeError` jelenik meg. Megoldás: `set PYTHONUTF8=1` (PowerShell: `$env:PYTHONUTF8=1`) a `runserver` előtt.
   - A teszteket (`python manage.py test`) viszont **`PYTHONUTF8` nélkül** futtasd: a `config/tests.py` beállítás-tesztjei tiszta környezetű gyerekfolyamatot indítanak, amely a rendszer kódolásával (cp1252) ír, a `PYTHONUTF8=1`-es szülő pedig UTF-8-ként olvasná, ezért `UnicodeDecodeError`-ral elbuknak.
-- A levelek szövege: `templates/accounts/email/` (sima szöveg, magyarul). Az oldal nevét (tárgy, aláírás) a `SITE_NAME` beállítás adja (alapból `FixMyHome`, a `.env`-ben felülírható). A feladó a `DEFAULT_FROM_EMAIL`, alapból `<SITE_NAME> <noreply@localhost>` (pl. `FixMyHome <noreply@localhost>`); élesben a `.env`-ben a valódi címre kell állítani.
+- A levelek szövege: `templates/accounts/email/` és `templates/listings/email/` (sima szöveg, fordítható), **a címzett nyelvén**. A `User.language` mező tárolja, milyen nyelven használta utoljára az oldalt: regisztrációkor az akkori nyelv kerül bele, utána az `accounts.middleware.remember_language` minden bejelentkezett kérésnél frissíti, ha más (nyelvváltás a HU / SR gombbal, belépés más nyelvű böngészőből). A más által indított levelek ezen a nyelven mennek ki: az áthelyezett munkáról a hirdetőnek, a cég jóváhagyásáról/elutasításáról a cégnek, a mestermeghívó a meghívott mesternek (ha még nincs fiókja, a meghívó cég nyelvén). A megerősítő, a jelszó-visszaállító és a „már van fiókod” levelet a címzett maga indítja, ezért ezek az aktuális oldal nyelvén mennek. Az oldal nevét (tárgy, aláírás) a `SITE_NAME` beállítás adja (alapból `FixMyHome`, a `.env`-ben felülírható). A feladó a `DEFAULT_FROM_EMAIL`, alapból `<SITE_NAME> <noreply@localhost>` (pl. `FixMyHome <noreply@localhost>`); élesben a `.env`-ben a valódi címre kell állítani.
 - **Meglévő fiókok:** az `email_verified` mező alapértéke `True`, ezért a régi fiókok, a `seed_demo`, a `createsuperuser` és az adminban létrehozott fiókok megerősítettek. Csak a regisztrációs űrlap ad `False`-t.
 - **Mesterek:** a regisztrált mester profilja `is_available=False`-szal jön létre, így nem látszik a keresésben (`listings/geo.py`), amíg meg nem erősíti a címét; a megerősítés `True`-ra állítja.
 - **Admin:** a felhasználók listájában szűrhető az „e-mail megerősítve” mező, és a „Kijelöltek e-mail-címének megerősítése” művelettel kézzel is megerősíthető (ez a mester profilját is láthatóvá teszi). A szerkesztőoldalon a pipa átállítása ezt **nem** teszi; ott a profil „most elérhető” mezőjét külön kell állítani.
@@ -232,7 +235,7 @@ A belépés oldalon (és a tiltás oldalán) az „Elfelejtetted a jelszavad?”
 A mester pontos árat ad meg dinárban egy szolgáltatásnál (Szolgáltatásaim → Új szolgáltatás / Szerkesztés): összeg, egység (óra, alkalom, m², darab), és a „Kiinduló ár” jelölő („-tól”). Minden ármező kötelező, szerkesztéskor is.
 
 - **Összeg:** egész szám, legalább 1 és legfeljebb 10 000 000 din (`listings.pricing.MAX_PRICE`: az elgépelt nullák ellen). Ezres tagolással is beírható (`3000`, `3 000`, nem törhető szóközzel is); tizedes, előjel, betű és más írásrendszer számjegyei nem fogadhatók el.
-- **Megjelenítés:** „3 000 din/óra”, kiinduló ár esetén „3 000 din/óra-tól”, ár nélküli (régi) sornál „Ár egyeztetés alapján”. Egyetlen függvény írja (`listings.pricing.format_price`), ezt hívja a `ServiceListing.price_text` és a `{{ szolgaltatas|service_price }}` sablonszűrő (`{% load fmh %}`; bármilyen objektummal működik, amelynek van `price_amount`, `price_unit` és `price_from` mezője). Ezt használja a Szolgáltatásaim lista és a közeli mesterek kártyája; a térkép felugró ablakába az `api_masters` JSON `price` kulcsa viszi a szöveget, amit a térkép JS `esc()`-pel escape-elve ír ki (nem nyers HTML-ként). Az ezres tagolás nem törhető szóköz, hogy az ár ne törjön két sorba.
+- **Megjelenítés:** „3 000 din/óra”, kiinduló ár esetén „3 000 din/óra-tól”, ár nélküli (régi) sornál „Ár egyeztetés alapján”. Egyetlen függvény írja (`listings.pricing.format_price`), ezt hívja a `{{ szolgaltatas|service_price }}` sablonszűrő (`{% load fmh %}`; bármilyen objektummal működik, amelynek van `price_amount`, `price_unit` és `price_from` mezője). Ezt használja a Szolgáltatásaim lista és a közeli mesterek kártyája; a térkép felugró ablaka ennek a kártyának a másolata (a térképnek nincs saját adata), így ott is ugyanez a szöveg látszik, a sablon escape-elésével. Az ezres tagolás nem törhető szóköz, hogy az ár ne törjön két sorba.
 - **Régi szolgáltatások:** nem vesznek el, lásd a migrálás leírását fent. A mester- és cégadatlap (másik kolléga kártyája) még nincs a mainben, ezért az ott megjelenő ár nem készült el; a szűrő ott is használható lesz.
 - **Törlési napló:** a szolgáltatás törlésekor a pontos ár is bekerül a naplóba; az üres érték „–”.
 
@@ -253,11 +256,42 @@ Amikor a hirdető kiválaszt egy mestert (`Ad.choose`), ugyanabban a tranzakció
 
 ## Közös elemek (kinézet)
 
-- A prototípus a `design/`-ban van, a Django ugyanezt a CSS-t használja: `static/css/base.css` (szerkezet és elemek), `static/css/themes/c-brutal.css` (az egyetlen téma: szürke–fekete–lime).
-- Oldalváz: minden sablon a `templates/base.html`-ből öröklődik (fejléc, szerepkör szerinti menü, toastok), a tartalom a `{% block content %}`-be kerül: `.page-title` + `.page-lead`, alatta `.card` / `.card-list`.
-- Gombok: `.btn` + `.btn-primary` (fő művelet), `.btn-secondary`, `.btn-danger` (törlés, visszavonás). Űrlap: `.form-field` (hibánál `.has-error`), alatta `<p class="field-error">`; a `templates/listings/_form_fields.html` ezt egy sorból kirakja.
-- Címkék és jelölők: `.badge` + `.badge-open/-progress/-closed/-withdrawn` (hirdetés), `.badge-pending/-accepted/-rejected` (jelentkezés; a munka „Elvállalva” állapota is `.badge-accepted`), `.chip`, `.pill-distance`, `.avatar`, `.toggle`, `.empty-state`, `.toolbar`. A naptár saját osztályai (`.cal-*`) a `static/css/django.css`-ben vannak. Ikonok és avatar: `{% load fmh %}`, `{% icon "pin" %}`, `{% avatar user.name %}`.
-- JS-hookok (`static/js/fixmyhome.js`): `[data-geolocate]`, `#map[data-api]`, `input[data-preview]`, `form[data-confirm]`.
+> A `design-v2/` lezárt mintagyűjtemény (statikus HTML), csak hivatkozásnak marad; nem frissül, és nem kell hozzá igazítani. A kinézet forrása a `static/css/base.css` és a `templates/`.
+
+A Django egyetlen stíluslapja a `static/css/base.css`.
+
+- **Tokenek:** minden szín és betűtípus csak a `base.css` `:root` részében van megadva, máshol csak `var(--…)` szerepelhet. Ellenőrzés: `grep -nE '#[0-9a-fA-F]{3,8}\b|rgba?\(' static/css -r` csak a `:root` sorait adhatja ki.
+  - `--ink` (fekete): szöveg, keretek, oldalsáv. `--bg` (betonszürke): háttér. `--white`: kártyák és mezők.
+  - `--lime`: az egyetlen kiemelőszín, csak fekete felületen vagy fekete kerettel (aktív menüpont, fő gomb hoverje, „Nyitott” pötty).
+  - `--grey`, `--text-2`, `--line`, `--faint`, `--disabled`: halványabb szöveg és vonalak. `--error`: csak űrlaphiba.
+  - `--cat-<szakma>`: a szakmák színei. A kártyán a `.cat-<szakma>` osztály állítja be a `--cat`-et (felső csík, a szakmacímke négyzete).
+  - `--sans` (Space Grotesk): szöveg és óriási címek. `--mono` (JetBrains Mono): címkék, gombok, számok.
+- **Oldalváz:** minden sablon a `templates/base.html`-ből öröklődik. Bal oldalt a fekete oldalsáv (`.sb`), benne a szerepkör szerinti menü, a „Hirdetés feladása” gomb (felhasználó), lent a profil, az Alapadatok (mester) és a Kilépés. 900 px alatt felső sáv lesz belőle, a menü a „Menü” gombbal nyílik. A tartalom a `{% block content %}`-be kerül: `.page-head` (benne `.eyebrow`, `.page-title`, `.page-lead`), alatta `.card` / `.card-list`.
+- **Gombok:** `.btn` + `.btn-primary` (fekete, lime felirat, nyíl: a fő művelet), `.btn-secondary` (keretes), `.btn-danger` (törlés, visszavonás), `.btn-ghost` (aláhúzott link). Méret: `.btn-sm`, `.btn-block`.
+- **Űrlap:** `.form-field` (aláhúzott mező, mono címke; hibánál `.has-error`), alatta `<p class="field-error">`; a `templates/listings/_form_fields.html` ezt egy sorból kirakja. Űrlapszintű hiba: `.form-alert`.
+- **Címkék és jelölők:** `.badge` + `.badge-open/-progress/-closed/-withdrawn` (hirdetés), `.badge-pending/-accepted/-rejected` (jelentkezés; a munka „Elvállalva” állapota is `.badge-accepted`), `.chip`, `.pill-distance`, `.trade-label`, `.avatar`, `.toggle`, `.empty-state`. A naptár saját osztályai: `.cal-*`. Ikonok és avatar: `{% load fmh %}`, `{% icon "pin" %}`, `{% avatar user.name %}`.
+- **Oldalszerkezetek (V2):** keresősor + lista/térkép (`.search`, `.split`, `.mlist`, `.mrow`), számozott űrlapszakaszok (`.sec`), hirdetés-idővonal és oldalpanel (`.timeline`, `.ad-grid`, `.side`, `.app`), mester-oldalak (`.m-filters`, `.board-row`, `.job`, `.svc-row`, `.switch`, `.tiles`).
+- **Mobil (900 px alatt):** ugyanaz a kinézet, mint gépen: a `@media` blokkban csak elrendezés változhat (oszlopok, sorrend, méret, térköz), szín, keret, árnyék és animáció nem. Minden gomb és link legalább 44 px magas.
+- JS-hookok (`static/js/fixmyhome.js`): `.sb-toggle`, `[data-geolocate]`, `#map[data-api]`, `input[data-preview]`, `form[data-confirm]`.
+
+## Fordítás (magyar + szerb latin)
+
+Az app kétnyelvű: magyar (alapértelmezett) és szerb latin (`sr-latn`). A nyelvet az oldalsáv HU / SR gombja állítja (sütiben marad), ennek hiányában a böngésző `Accept-Language` fejléce. Az URL-ek mindkét nyelven magyarok.
+
+- **Új szöveg:** a forrásban mindig magyarul írd, és jelöld meg. Pythonban `gettext_lazy` (modellek, űrlapok, modulszintű konstansok) vagy `gettext` (nézetek, a kérés közben), sablonban `{% load i18n %}` + `{% translate "…" %}` / `{% blocktranslate %}`, JS-ben `gettext("…")`. Változót ne f-stringgel tegyél bele, hanem `_("… %(nev)s …") % {"nev": …}` alakban, hogy a fordító lássa.
+- **Melyik mappába kerül:** a `.py` fájlok szövegei az app saját mappájába (`accounts/locale/`, `listings/locale/`), a sablonoké és a JS-é a gyökér `locale/` mappába (`django.po`, illetve `djangojs.po`).
+- **Kigyűjtés és fordítás** (szerb fájl: `…/locale/sr_Latn/LC_MESSAGES/*.po`, a `msgstr ""` sorokat kell kitölteni):
+
+  ```bash
+  cd listings && python ../manage.py makemessages -l sr_Latn && cd ..   # ugyanígy: cd accounts
+  python manage.py makemessages -l sr_Latn -e html,txt -i '*.py' -i 'design*' -i docs   # sablonok → locale/
+  python manage.py makemessages -d djangojs -l sr_Latn -i 'design*' -i docs -i static/vendor   # JS → locale/
+  python manage.py compilemessages -l sr_Latn
+  ```
+
+- A lefordított `.mo` fájlok is a repóba kerülnek, így a többieknek nem kell fordítaniuk. A `compilemessages`-hez a `gettext` csomag kell (`sudo apt install gettext`).
+- A `makemessages` a `#, fuzzy` jelű (tippelt) sorokat nem fordítja le: ellenőrizd őket, majd töröld a jelölést.
+- **Ami nem fordul:** az adatbázisban tárolt szöveg (a hirdetések, a felhasználók adatai, a törlési napló bejegyzései) és a települések nevei. A szakmák nevei a fordítási fájlból jönnek (`Category.__str__`); új szakmánál a nevét a `listings/models.py` `CATEGORY_NAMES` listájába is fel kell venni.
 
 ## Csapatmunka (git)
 

@@ -1,30 +1,40 @@
 {% extends "base.html" %}
-{% block title %}{% if ad %}Hirdetés szerkesztése{% else %}Hirdetés feladása{% endif %}{% endblock %}
+{% load i18n %}
+{% block title %}{% if ad %}{% translate "Hirdetés szerkesztése" %}{% else %}{% translate "Hirdetés feladása" %}{% endif %}{% endblock %}
 {% block content %}
   <div class="page-head"><div>
-    {% if ad %}<p class="eyebrow"><a href="{% url 'listings:ad_detail' ad.pk %}">← {{ ad.title }}</a></p>{% endif %}
-    <h1 class="page-title">{% if ad %}Hirdetés szerkesztése{% else %}Hirdetés feladása{% endif %}</h1>
-    <p class="page-lead">Írd le, mi a gond – a közeli, megfelelő szakmájú mesterek jelentkeznek rá.</p>
+    <p class="eyebrow">{% if ad %}<a href="{% url 'listings:ad_detail' ad.pk %}">← {{ ad.title }}</a>{% else %}{% translate "Új hirdetés" %}{% endif %}</p>
+    <h1 class="page-title">{% if ad %}{% translate "Hirdetés szerkesztése" %}{% else %}{% translate "Mi a gond otthon?" %}{% endif %}</h1>
+    <p class="page-lead">{% translate "Írd le, mi a gond – a közeli, megfelelő szakmájú mesterek jelentkeznek rá." %}</p>
   </div></div>
-  <form method="post" enctype="multipart/form-data" class="form" novalidate>
+  <form method="post" enctype="multipart/form-data" class="form form-wide" novalidate>
     {% csrf_token %}
     {% include "listings/_hidden_errors.html" %}
-    {% include "listings/_field.html" with field=form.title %}
-    {% include "listings/_field.html" with field=form.description %}
-    <div class="form-row">
+    <section class="sec"><span class="sec-no" aria-hidden="true">01</span><div>
+      <h2>{% translate "Mi a gond?" %}</h2>
+      {% include "listings/_field.html" with field=form.title %}
+      {% include "listings/_field.html" with field=form.description %}
+    </div></section>
+    <section class="sec"><span class="sec-no" aria-hidden="true">02</span><div>
+      <h2>{% translate "Milyen szakember?" %}</h2>
       {% include "listings/_field.html" with field=form.category %}
+    </div></section>
+    <section class="sec"><span class="sec-no" aria-hidden="true">03</span><div>
+      <h2>{% translate "Hol?" %}</h2>
       {% include "listings/_field.html" with field=form.location_text %}
-    </div>
-    {% include "listings/_cities_datalist.html" %}
-    <div class="form-field{% if form.images.errors %} has-error{% endif %}">
-      <span class="label">Képek <span class="muted small">(nem kötelező{% if ad %}, a meglévők mellé kerülnek{% endif %})</span></span>
-      <label class="dropzone" for="{{ form.images.id_for_label }}">Húzd ide a képeket, vagy <u>kattints a tallózáshoz</u></label>
-      {{ form.images }}
-      {% for error in form.images.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
-    </div>
+      {% include "listings/_cities_datalist.html" %}
+    </div></section>
+    <section class="sec"><span class="sec-no" aria-hidden="true">04</span><div>
+      <h2>{% translate "Képek" %} <small class="eyebrow">{% if ad %}{% translate "nem kötelező, a meglévők mellé kerülnek" %}{% else %}{% translate "nem kötelező" %}{% endif %}</small></h2>
+      <div class="form-field{% if form.images.errors %} has-error{% endif %}">
+        <label class="dropzone" for="{{ form.images.id_for_label }}"><strong>{% translate "Húzd ide a képeket" %}</strong>{% translate "vagy kattints a tallózáshoz" %}</label>
+        {{ form.images }}
+        {% for error in form.images.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+      </div>
+    </div></section>
     <div class="form-actions">
-      <button type="submit" class="btn btn-primary">{% if ad %}Mentés{% else %}Hirdetés feladása{% endif %}</button>
-      <a class="btn btn-ghost" href="{% if ad %}{% url 'listings:ad_detail' ad.pk %}{% else %}{% url 'listings:my_ads' %}{% endif %}">Mégse</a>
+      <button type="submit" class="btn btn-primary btn-block">{% if ad %}{% translate "Mentés" %}{% else %}{% translate "Hirdetés feladása" %}{% endif %}</button>
+      <a class="btn btn-ghost" href="{% if ad %}{% url 'listings:ad_detail' ad.pk %}{% else %}{% url 'listings:my_ads' %}{% endif %}">{% translate "Mégse" %}</a>
     </div>
   </form>
 {% endblock %}

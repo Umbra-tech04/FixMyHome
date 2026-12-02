@@ -1,0 +1,10 @@
+{% load fmh i18n %}<fieldset class="form-field{% if field.errors %} has-error{% endif %}">
+  <legend>{{ field.label }}</legend>
+  <div class="tiles">
+    {% for choice in field %}
+      <label class="cat-{{ choice.data.value.instance.name|slugify }}">{{ choice.tag }}<span>{% icon choice.data.value.instance.name %}{{ choice.choice_label }}</span></label>
+    {% endfor %}
+  </div>
+  <span class="hint">{% translate "Több szakmát is választhatsz." %}</span>
+  {% for error in field.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+</fieldset>

@@ -53,7 +53,7 @@ coverage.xml
 cover/
 
 # Translations
-*.mo
+# A lefordított .mo fájlok a repóba kerülnek (README: Fordítás), hogy a csapatnak ne kelljen gettext.
 *.pot
 
 # Django stuff:

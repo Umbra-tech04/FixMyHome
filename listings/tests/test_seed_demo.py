@@ -1,5 +1,6 @@
 """seed_demo fits the database rules (accounts 0006, listings 0004/0010), can run more than once, and loads what the
-sprint 2 demo needs (jobs in every state with times in the current week, a conflicting pair, exact prices, images)."""
+sprint 2 demo needs (jobs in every state with times in the current week, a conflicting pair, exact prices, photos,
+masters with several trades, companies, reports and the deletion log)."""
 
 import re
 import shutil
@@ -15,8 +16,10 @@ from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 
-from accounts.models import MasterProfile, User
-from listings.models import Ad, AdImage, Application, Category, Job, ServiceListing
+from accounts.models import Company, CompanyStatus, MasterProfile, User
+from listings.management.commands.seed_demo import DEMO_IMAGE_DIR, DEMO_IMAGES
+from listings.models import IMAGE_MAX_SIDE, Ad, AdImage, Application, Category, DeletionLog, Job, Report, ServiceListing
+from listings.templatetags.fmh import service_price
 from listings.tests.test_job_schedule import at_now
 
 BELGRADE = ZoneInfo("Europe/Belgrade")
@@ -84,7 +87,7 @@ class SeedDemoTests(SeedTestCase):
         counts = self.counts()
         self.seed()
         self.assertEqual(self.counts(), counts)
-        self.assertEqual(counts, [7, 4, 10, 5, 6, 4, 2])
+        self.assertEqual(counts, [9, 4, 11, 6, 6, 4, 12])
 
     def test_every_seeded_row_passes_the_rule_checks(self):
         # The database already refused any breaking row; this also runs the same rules through Django's
@@ -221,7 +224,7 @@ class SeedJobsTests(SeedTestCase):
 
 class SeedServicesTests(SeedTestCase):
     def texts(self):
-        return {service.title: service.price_text for service in ServiceListing.objects.all()}
+        return {service.title: service_price(service) for service in ServiceListing.objects.all()}
 
     def test_services_have_exact_prices_in_several_units_and_one_is_a_from_price(self):
         self.seed()
@@ -236,7 +239,7 @@ class SeedServicesTests(SeedTestCase):
     def test_one_old_style_service_without_a_price_shows_price_by_agreement(self):
         self.seed()
         old = ServiceListing.objects.get(price_amount=None)
-        self.assertEqual((old.price_category, old.price_text), ("low", "Ár egyeztetés alapján"))
+        self.assertEqual((old.price_category, service_price(old)), ("low", "Ár egyeztetés alapján"))
 
     def test_the_prices_show_on_the_customers_cards(self):
         self.seed()
@@ -266,27 +269,82 @@ class SeedServicesTests(SeedTestCase):
 
 
 class SeedImagesTests(SeedTestCase):
-    def test_a_few_small_generated_images_are_attached_once(self):
+    def test_the_demo_photos_are_attached_once_and_shrunk_into_media_root(self):
         self.seed()
         images = list(AdImage.objects.select_related("ad"))
-        self.assertEqual(len(images), 2)
+        self.assertEqual(len(images), sum(len(names) for _, names in DEMO_IMAGES))
         for image in images:
             path = Path(image.image.path)
             self.assertTrue(path.is_relative_to(settings.MEDIA_ROOT))
-            self.assertLess(path.stat().st_size, 20_000)
             with Image.open(path) as picture:
-                picture.verify()
+                self.assertEqual(picture.format, "JPEG")
+                self.assertLessEqual(max(picture.size), IMAGE_MAX_SIDE)
         files = sorted(path.name for path in Path(settings.MEDIA_ROOT).rglob("*") if path.is_file())
         self.seed()
-        self.assertEqual(AdImage.objects.count(), 2)
+        self.assertEqual(AdImage.objects.count(), len(images))
         self.assertEqual(sorted(path.name for path in Path(settings.MEDIA_ROOT).rglob("*") if path.is_file()), files)
 
-    def test_no_image_is_kept_in_the_repository_by_the_command(self):
-        # Generated with Pillow into MEDIA_ROOT (media/, ignored by git); the command ships no binary file.
-        source = Path(settings.BASE_DIR, "listings", "management", "commands", "seed_demo.py").read_text(encoding="utf-8")
-        self.assertIn("from PIL import", source)
+    def test_an_ad_has_several_photos_for_the_gallery(self):
+        self.seed()
+        self.assertEqual(Ad.objects.get(title="Csöpög a konyhai csap").images.count(), 2)
+
+    def test_every_photo_the_command_uses_is_credited(self):
+        # The photos are CC BY / CC BY-SA: the author and the licence must be named (KREDITEK.md).
+        credits = (DEMO_IMAGE_DIR / "KREDITEK.md").read_text(encoding="utf-8")
+        for _, names in DEMO_IMAGES:
+            for name in names:
+                self.assertTrue((DEMO_IMAGE_DIR / name).is_file(), name)
+                self.assertIn(f"`{name}`", credits)
         self.assertEqual([p for p in Path(settings.BASE_DIR, "listings", "management").rglob("*")
                           if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".gif", ".webp"}], [])
+
+
+class SeedScreensTests(SeedTestCase):
+    """Every screen of the demo shows something: several trades, every ad state, companies, reports, the log."""
+
+    def test_masters_have_several_trades(self):
+        self.seed()
+        trades = MasterProfile.objects.get(user__email="vizszerelo@fixmyhome.test").professions
+        self.assertEqual(set(trades.values_list("name", flat=True)), {"Vízszerelő", "Burkoló"})
+
+    def test_ads_in_every_state(self):
+        self.seed()
+        self.assertEqual(set(Ad.objects.values_list("status", flat=True)), set(Ad.Status.values))
+
+    def test_an_approved_company_with_a_master_and_an_invitation_and_a_pending_one(self):
+        self.seed()
+        approved = Company.objects.get(user__email="ceg@fixmyhome.test")
+        self.assertEqual(approved.status, CompanyStatus.APPROVED)
+        self.assertEqual(list(approved.masters.values_list("user__email", flat=True)), ["festo@fixmyhome.test"])
+        self.assertEqual(approved.invitations.active().count(), 1)
+        self.assertEqual(Company.objects.get(user__email="ceg2@fixmyhome.test").status, CompanyStatus.PENDING)
+        self.seed()
+        self.assertEqual(approved.invitations.count(), 1)
+
+    def test_a_master_asks_for_more_images(self):
+        self.seed()
+        self.assertTrue(Application.objects.filter(wants_more_images=True).exists())
+
+    def test_the_customer_has_a_saved_place(self):
+        self.seed()
+        customer = User.objects.get(email="felhasznalo@fixmyhome.test")
+        self.assertEqual(customer.location_text, "Szabadka")
+        self.assertIsNotNone(customer.latitude)
+
+    def test_reports_of_an_ad_and_of_an_image(self):
+        self.seed()
+        self.seed()
+        self.assertEqual(Report.objects.filter(image=None).count(), 1)
+        self.assertEqual(Report.objects.exclude(image=None).count(), 1)
+
+    def test_the_support_deleted_one_ad_with_a_log_entry_once(self):
+        self.seed()
+        logged = DeletionLog.objects.count()
+        self.seed()
+        self.assertEqual(DeletionLog.objects.count(), logged)
+        self.assertTrue(DeletionLog.objects.filter(deleted_by__email="ugyfelszolgalat@fixmyhome.test",
+                                                   object_repr__startswith="Olcsó tetőjavítás").exists())
+        self.assertFalse(Ad.objects.filter(title__startswith="Olcsó tetőjavítás").exists())
 
 
 class SeedReadmeTests(SeedTestCase):

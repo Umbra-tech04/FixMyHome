@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% load fmh %}
-{% block title %}Törlési napló{% endblock %}
+{% load fmh i18n %}
+{% block title %}{% translate "Törlési napló" %}{% endblock %}
 {% block content %}
-  <div class="page-head"><div><h1 class="page-title">Törlési napló</h1><p class="page-lead">Ki, mikor, miért és mit törölt. A bejegyzések nem módosíthatók.</p></div></div>
+  <div class="page-head"><div><p class="eyebrow">{% translate "Ügyfélszolgálat · Napló" %}</p><h1 class="page-title">{% translate "Törlési napló" %}</h1><p class="page-lead">{% translate "Ki, mikor, miért és mit törölt. A bejegyzések nem módosíthatók." %}</p></div></div>
   {% if entries %}
     <ul class="card-list one-col">
       {% for entry in entries %}
@@ -10,13 +10,13 @@
           <div class="card-top">
             <div><h3>{{ entry.object_repr.splitlines.0 }}</h3><span class="trade-label">{{ entry.object_type }} #{{ entry.object_id }}</span></div>
           </div>
-          <p><strong>Indok:</strong> {{ entry.reason }}</p>
+          <p><strong>{% translate "Indok:" %}</strong> {{ entry.reason }}</p>
           <div class="card-facts">
             <span>{% icon "user" %} {{ entry.deleted_by_label }}</span>
             <span>{% icon "clock" %} {{ entry.created_at|date:"Y.m.d. H:i" }}</span>
           </div>
           <details>
-            <summary>Törölt tartalom</summary>
+            <summary>{% translate "Törölt tartalom" %}</summary>
             <p>{{ entry.object_repr|linebreaksbr }}</p>
           </details>
         </li>
@@ -25,8 +25,8 @@
   {% else %}
     <div class="empty-state">
       {% icon "inbox" %}
-      <h3>Még nem történt törlés</h3>
-      <p>A törlések itt jelennek meg, a legfrissebb elöl.</p>
+      <h3>{% translate "Még nem történt törlés" %}</h3>
+      <p>{% translate "A törlések itt jelennek meg, a legfrissebb elöl." %}</p>
     </div>
   {% endif %}
 {% endblock %}

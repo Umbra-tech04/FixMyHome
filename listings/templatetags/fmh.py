@@ -1,4 +1,4 @@
-"""A design/app.js segédei Django-sablonokhoz: ikonok, avatar-monogram és -szín."""
+"""A V2 kinézet sablon-segédei: ikonok (az ICONS az ikonkészlet forrása), avatar-monogram és -szín, időpont, ár."""
 from django import template
 from django.utils import timezone
 from django.utils.formats import date_format
@@ -9,7 +9,7 @@ from listings.pricing import format_price
 
 register = template.Library()
 
-# A design/app.js ICONS táblájának másolata (ha a design változik, innen is frissíteni kell).
+# Az app ikonkészlete: ez a forrás, a sablonok az {% icon %} címkével innen kapják az SVG-t.
 ICONS = {
     "logo": '<path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/><path d="m14.5 12.5-4.8 4.8a1.2 1.2 0 0 1-1.7-1.7l4.8-4.8a2.6 2.6 0 0 1 3.4-3.2l-1.6 1.6.5 1.2 1.2.5 1.6-1.6a2.6 2.6 0 0 1-3.4 3.2"/>',
     "Villanyszerelő": '<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>',
@@ -41,8 +41,9 @@ AV_COLORS = ["#1F6F5C", "#D9622B", "#1F2A44", "#7B3FA0", "#C62828", "#1565C0", "
 
 @register.filter
 def job_time(value):
-    """An aware datetime as wall-clock time in the current time zone (Europe/Belgrade): 2026. december 8. 10:00."""
-    return date_format(timezone.localtime(value), "Y. F j. H:i")
+    """An aware datetime as wall-clock time in the current time zone (Europe/Belgrade), in the active language's
+    format: 2026. december 8. 10:00 (hu), 8. decembar 2026. 10:00 (sr-latn)."""
+    return date_format(timezone.localtime(value), "DATETIME_FORMAT")
 
 
 @register.filter

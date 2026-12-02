@@ -1,18 +1,43 @@
 {% extends "base.html" %}
-{% block title %}Cégregisztráció{% endblock %}
-{% block main_class %} auth{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Cégregisztráció" %}{% endblock %}
 {% block content %}
-  <div class="card">
-    <div class="page-head">
-      <div>
-        <h1 class="page-title">Cégregisztráció</h1>
-        <p class="page-lead">A belépéshez erősítsd meg az e-mail-címedet, és várd meg a cég jóváhagyását.</p>
+  <div class="page-head"><div>
+    <p class="eyebrow">{% translate "Cég regisztrációja" %}</p>
+    <h1 class="page-title">{% translate "Regisztráld a vállalkozásod" %}</h1>
+    <p class="page-lead">{% translate "A belépéshez erősítsd meg az e-mail-címedet, és várd meg a cég jóváhagyását." %}</p>
+  </div></div>
+  <form method="post" class="form form-wide" novalidate>
+    {% csrf_token %}
+    {% include "listings/_hidden_errors.html" %}
+    <section class="sec"><span class="sec-no" aria-hidden="true">01</span><div>
+      <h2>{% translate "A cég" %}</h2>
+      {% include "listings/_field.html" with field=form.company_name %}
+      {% include "listings/_field.html" with field=form.tax_number %}
+      {% include "listings/_field.html" with field=form.registered_office %}
+    </div></section>
+    <section class="sec"><span class="sec-no" aria-hidden="true">02</span><div>
+      <h2>{% translate "Kapcsolattartó" %}</h2>
+      {% include "listings/_field.html" with field=form.contact_person %}
+      {% include "listings/_field.html" with field=form.email %}
+    </div></section>
+    <section class="sec"><span class="sec-no" aria-hidden="true">03</span><div>
+      <h2>{% translate "Jelszó" %}</h2>
+      <div class="form-row">
+        {% include "listings/_field.html" with field=form.password1 %}
+        {% include "listings/_field.html" with field=form.password2 %}
       </div>
+    </div></section>
+    <section class="sec"><span class="sec-no" aria-hidden="true">04</span><div>
+      <h2>{% translate "Mi történik ezután?" %}</h2>
+      <ol class="steps">
+        <li><b>{% translate "Beküldöd" %}</b><span class="muted">{% translate "Minden mező kötelező." %}</span></li>
+        <li><b>{% translate "Jóváhagyás" %}</b><span class="muted">{% translate "Az ügyfélszolgálat ellenőrzi a céget. Addig nem tudsz belépni." %}</span></li>
+        <li><b>{% translate "Mesterek" %}</b><span class="muted">{% translate "Jóváhagyás után e-mailben meghívhatod a mestereidet." %}</span></li>
+      </ol>
+    </div></section>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary btn-block">{% translate "Cég regisztrálása" %}</button>
     </div>
-    <form method="post" class="form" novalidate>
-      {% csrf_token %}
-      {% include "listings/_form_fields.html" %}
-      <button type="submit" class="btn btn-primary btn-block">Cég regisztrálása</button>
-    </form>
-  </div>
+  </form>
 {% endblock %}

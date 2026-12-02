@@ -40,9 +40,12 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
+    # A nyelvet a set_language sütije (vagy az Accept-Language) adja; alapból magyar.
+    "django.middleware.locale.LocaleMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "accounts.middleware.remember_language",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     # Az utolsó legyen: a tiltási választ ez rendereli (django-axes).
@@ -89,6 +92,11 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 
 LANGUAGE_CODE = "hu"
+
+LANGUAGES = [("hu", "Magyar"), ("sr-latn", "Srpski")]
+
+# A közös sablonok fordításai; a Python-szövegeké az appok saját locale/ mappájában.
+LOCALE_PATHS = [BASE_DIR / "locale"]
 
 TIME_ZONE = "Europe/Belgrade"
 

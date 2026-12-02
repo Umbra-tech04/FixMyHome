@@ -1,1 +1,1 @@
-Jóváhagytuk a cégregisztrációdat
+{% load i18n %}{% translate "Jóváhagytuk a cégregisztrációdat" %}

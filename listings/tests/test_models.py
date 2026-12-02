@@ -55,9 +55,8 @@ class CategoryTests(TestCase):
     def test_category_used_by_master_profile_cannot_be_deleted(self):
         category = Category.objects.get(name="Hegesztő")
         MasterProfile.objects.create(
-            user=make_user("bela@example.com", Role.MASTER), profession=category,
-            service_area="Szabadka", contact="+381 60 000 000",
-        )
+            user=make_user("bela@example.com", Role.MASTER), service_area="Szabadka", contact="+381 60 000 000",
+        ).professions.add(category)
         with self.assertRaises(ProtectedError):
             category.delete()
 

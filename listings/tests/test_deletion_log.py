@@ -72,7 +72,7 @@ class AdminDeletionTests(TestCase):
             "action": "delete_selected", "_selected_action": [self.master.pk], "post": "yes",
         })
         self.assertFalse(User.objects.filter(pk=self.master.pk).exists())
-        self.assertEqual(self.logged_types(), ["felhasználó", "jelentkezés", "master profile"])
+        self.assertEqual(self.logged_types(), ["felhasználó", "jelentkezés", "master profile", "szakma"])
         self.assertNotIn(self.master.password, "".join(DeletionLog.objects.values_list("object_repr", flat=True)))
 
 

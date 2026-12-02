@@ -1,16 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Regisztráció{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Regisztráció" %}{% endblock %}
 {% block main_class %} auth{% endblock %}
 {% block content %}
   <div class="card">
-    <div class="page-head"><div><h1 class="page-title">{% if invitation %}Mesterregisztráció{% else %}Regisztráció{% endif %}</h1><p class="page-lead">{% if invitation %}Meghívó innen: {{ invitation.company.name }}{% else %}Válaszd ki, mire használod a FixMyHome-ot.{% endif %}</p></div></div>
+    <div class="page-head"><div><h1 class="page-title">{% if invitation %}{% translate "Mesterregisztráció" %}{% else %}{% translate "Regisztráció" %}{% endif %}</h1><p class="page-lead">{% if invitation %}{% blocktranslate with company=invitation.company.name %}Meghívó innen: {{ company }}{% endblocktranslate %}{% else %}{% translate "Válaszd ki, mire használod a FixMyHome-ot." %}{% endif %}</p></div></div>
     <form method="post" class="form" id="register-form" novalidate>
       {% csrf_token %}
       {% for error in form.non_field_errors %}<p class="form-alert" role="alert">{{ error }}</p>{% endfor %}
-      {% if not invitation %}<fieldset class="form-field{% if form.role.errors %} has-error{% endif %}"><legend class="sr-only">Szerepkör</legend>
+      {% if not invitation %}<fieldset class="form-field{% if form.role.errors %} has-error{% endif %}"><legend class="sr-only">{% translate "Szerepkör" %}</legend>
         <div class="role-pick">
-          <label><input type="radio" name="{{ form.role.html_name }}" value="user"{% if form.role.value == "user" %} checked{% endif %} required><strong>Mestert keresek</strong><span class="muted small">Otthoni munkára keresek szakembert.</span></label>
-          <label><input type="radio" name="{{ form.role.html_name }}" value="master"{% if form.role.value == "master" %} checked{% endif %}><strong>Mester vagyok</strong><span class="muted small">Munkát vállalok a környéken.</span></label>
+          <label><input type="radio" name="{{ form.role.html_name }}" value="user"{% if form.role.value == "user" %} checked{% endif %} required><strong>{% translate "Mestert keresek" %}</strong><span class="muted small">{% translate "Otthoni munkára keresek szakembert." %}</span></label>
+          <label><input type="radio" name="{{ form.role.html_name }}" value="master"{% if form.role.value == "master" %} checked{% endif %}><strong>{% translate "Mester vagyok" %}</strong><span class="muted small">{% translate "Munkát vállalok a környéken." %}</span></label>
         </div>
         {% for error in form.role.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
       </fieldset>{% endif %}
@@ -24,16 +25,16 @@
         {% include "listings/_field.html" with field=form.password2 %}
       </div>
       <div id="trade-field">
-        {% include "listings/_field.html" with field=form.profession %}
+        {% include "listings/_profession_tiles.html" with field=form.professions %}
         <div class="form-row">
           {% include "listings/_field.html" with field=form.service_area %}
           {% include "listings/_field.html" with field=form.contact %}
         </div>
       </div>
-      <button type="submit" class="btn btn-primary btn-block">Regisztrálok</button>
-      {% if not invitation %}<a class="btn btn-secondary btn-block" href="{% url 'register_company' %}">Cégként regisztrálok</a>{% endif %}
+      <button type="submit" class="btn btn-primary btn-block">{% translate "Regisztrálok" %}</button>
+      {% if not invitation %}<a class="btn btn-secondary btn-block" href="{% url 'register_company' %}">{% translate "Cégként regisztrálok" %}</a>{% endif %}
       {% url 'login' as default_login_url %}
-      <p class="muted small" style="text-align:center;margin:0">Van már fiókod? <a href="{{ login_url|default:default_login_url }}">Lépj be</a></p>
+      <p class="muted small" style="text-align:center;margin:0">{% translate "Van már fiókod?" %} <a href="{{ login_url|default:default_login_url }}">{% translate "Lépj be" %}</a></p>
     </form>
   </div>
   <script>

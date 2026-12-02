@@ -1,0 +1,15 @@
+{% load fmh i18n %}{% comment %}Ügyfélszolgálat: a hirdetés vagy egy képének törlése indoklással (ad_detail.html). Változók: ad, images, moderation_form.{% endcomment %}
+{% if moderation_form %}
+  <section class="card moderation" id="moderalas" aria-labelledby="moderalas-cim">
+    <h2 class="eyebrow" id="moderalas-cim">{% icon "flag" %}{% translate "Moderálás" %}</h2>
+    <form method="post" action="{% url 'listings:moderate' ad.pk %}" class="form" novalidate
+          data-confirm="{% translate "Biztosan törlöd?" %}" data-confirm-body="{% translate "A törlés végleges. Az indoklás a törlési naplóba kerül." %}" data-confirm-ok="{% translate "Törlés" %}">
+      {% csrf_token %}
+      <p class="muted small">{% translate "Sértő vagy oda nem illő tartalom törlése. Az indoklás a törlési naplóba kerül." %}</p>
+      {% include "listings/_hidden_errors.html" with form=moderation_form %}
+      {% if images %}{% include "listings/_field.html" with field=moderation_form.target %}{% else %}<input type="hidden" name="target" value="ad">{% endif %}
+      {% include "listings/_field.html" with field=moderation_form.reason %}
+      <div class="form-actions"><button type="submit" class="btn btn-danger">{% translate "Törlés" %}</button></div>
+    </form>
+  </section>
+{% endif %}

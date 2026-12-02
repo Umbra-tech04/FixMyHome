@@ -1,0 +1,30 @@
+{% load fmh i18n %}{% comment %}
+Közös hirdetéskártya minden hirdetéslistához (a szülő: <ul class="card-list">).
+Változók: ad. Opcionális: show_owner (a hirdető neve), applied (a mester már jelentkezett), action_label (alapból „Megnézem”),
+job (Munkáim: a munka állapota és időpontja a hirdetésé helyett, és a munka gombjai), map_item (a kártya a térkép jelölője is: data-map-item). A jelentkezők száma (ad.application_count) és a távolság (ad.distance) csak akkor
+látszik, ha a nézet annotálta őket. A cím és a leírás sorszáma korlátozott, így a kártyák egyforma magasak.
+{% endcomment %}
+<li class="card hoverable ad-card cat-{{ ad.category.name|slugify }}"{% if map_item and ad.latitude is not None and ad.longitude is not None %} data-map-item data-lat="{{ ad.latitude|stringformat:'s' }}" data-lng="{{ ad.longitude|stringformat:'s' }}" data-title="{{ ad.title }}" data-pin="{{ ad.category }}"{% endif %}>
+  <div class="ad-card-head">
+    <span class="trade-icon" aria-hidden="true">{% icon ad.category.name %}</span>
+    <div><span class="trade-label">{{ ad.category }}</span><h3 class="ad-card-title">{{ ad.title }}</h3></div>
+  </div>
+  <p class="card-desc">{{ ad.description }}</p>
+  <dl class="ad-facts">
+    <div><dt>{% translate "Hol" %}</dt><dd>{% icon "pin" %}<span>{{ ad.location_text }}</span></dd></div>
+    {% if not job %}<div><dt>{% translate "Feladva" %}</dt><dd>{% icon "clock" %}<time datetime="{{ ad.created_at|date:'c' }}">{{ ad.created_at|date:"SHORT_DATE_FORMAT" }}</time></dd></div>{% endif %}
+    {% if ad.application_count is not None %}<div><dt>{% translate "Jelentkezők" %}</dt><dd>{% icon "user" %}<span>{{ ad.application_count }}</span></dd></div>{% endif %}
+    {% if ad.distance is not None %}<div><dt>{% translate "Távolság" %}</dt><dd>{% icon "pin" %}<span>{{ ad.distance|floatformat:1 }} km</span></dd></div>{% endif %}
+    {% if show_owner %}<div><dt>{% translate "Hirdető" %}</dt><dd>{% icon "user" %}<span>{{ ad.owner.name }}</span></dd></div>{% endif %}
+    {% if job %}<div class="wide"><dt>{% translate "Időpont" %}</dt><dd>{% icon "calendar" %}<span>{% if job.scheduled_at %}{{ job.scheduled_at|job_time }}{% else %}{% translate "Még nincs időpont" %}{% endif %}</span></dd></div>{% endif %}
+  </dl>
+  <div class="card-actions">
+    {% if job %}{% include "listings/_job_badge.html" %}{% else %}{% include "listings/_ad_badge.html" %}{% endif %}
+    {% if applied %}<span class="badge badge-pending">{% translate "Jelentkeztél" %}</span>{% endif %}
+    {% if job %}
+      {% if job.status == "assigned" %}<form method="post" action="{% url 'listings:job_start' job.pk %}">{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">{% translate "Munka megkezdése" %}</button></form>{% endif %}
+      {% if job.can_schedule %}<a class="btn btn-secondary btn-sm" href="{% url 'listings:job_schedule' job.pk %}">{% if job.scheduled_at %}{% translate "Áthelyezés" %}{% else %}{% translate "Időpont megadása" %}{% endif %}</a>{% endif %}
+    {% endif %}
+    <a class="btn btn-secondary btn-sm" href="{% url 'listings:ad_detail' ad.pk %}">{{ action_label|default:_("Megnézem") }}<span class="sr-only">: {{ ad.title }}</span></a>
+  </div>
+</li>

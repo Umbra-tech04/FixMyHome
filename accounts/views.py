@@ -11,6 +11,7 @@ from django.urls import Resolver404, resolve, reverse, reverse_lazy
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods, require_POST, require_safe
+from django.utils.translation import gettext_lazy as _
 
 from accounts.emails import (
     send_company_decision_email, send_existing_account_notice, send_password_reset_email, send_verification_email,
@@ -28,9 +29,9 @@ from accounts.models import Company, CompanyStatus, Role, User, mark_email_verif
 from accounts.permissions import role_required
 from accounts.tokens import company_invitation_from_token, user_from_verification_token
 
-VERIFIED_MESSAGE = "Az e-mail-címedet megerősítettük, most már beléphetsz."
-PASSWORD_CHANGED_MESSAGE = "Jelszavad megváltozott, most már beléphetsz az új jelszóval."
-COMPANY_APPROVAL_MESSAGE = "A belépéshez a cég jóváhagyása is szükséges."
+VERIFIED_MESSAGE = _("Az e-mail-címedet megerősítettük, most már beléphetsz.")
+PASSWORD_CHANGED_MESSAGE = _("Jelszavad megváltozott, most már beléphetsz az új jelszóval.")
+COMPANY_APPROVAL_MESSAGE = _("A belépéshez a cég jóváhagyása is szükséges.")
 
 
 def register(request, company=False):
@@ -133,20 +134,20 @@ def company_review_list(request):
 
 def _company_already_reviewed(request, company_id):
     get_object_or_404(Company, pk=company_id)
-    messages.warning(request, "Erről a cégregisztrációról már született döntés.")
+    messages.warning(request, _("Erről a cégregisztrációról már született döntés."))
     return redirect("company_review_list")
 
 
 def _notify_company_decision(request, company):
     decision_message = (
-        "A cégregisztrációt jóváhagytuk."
+        _("A cégregisztrációt jóváhagytuk.")
         if company.status == CompanyStatus.APPROVED
-        else "A cégregisztrációt elutasítottuk."
+        else _("A cégregisztrációt elutasítottuk.")
     )
     if send_company_decision_email(request, company):
-        messages.success(request, f"{decision_message} Az értesítő e-mailt elküldtük.")
+        messages.success(request, "%s %s" % (decision_message, _("Az értesítő e-mailt elküldtük.")))
     else:
-        messages.warning(request, f"{decision_message} Az értesítő e-mail küldése nem sikerült.")
+        messages.warning(request, "%s %s" % (decision_message, _("Az értesítő e-mail küldése nem sikerült.")))
 
 
 @role_required(Role.SUPPORT)
@@ -191,18 +192,18 @@ def company_invitation_list(request):
         try:
             issue_company_invitation(request, company, form.cleaned_data["email"])
         except ActiveInvitationExists:
-            form.add_error("email", "Erre az e-mail-címre már van aktív meghívód.")
+            form.add_error("email", _("Erre az e-mail-címre már van aktív meghívód."))
         except InvitationDeliveryFailed:
-            form.add_error(None, "A meghívó küldése nem sikerült. Próbáld újra később.")
+            form.add_error(None, _("A meghívó küldése nem sikerült. Próbáld újra később."))
         else:
-            messages.success(request, "A meghívót elküldtük.")
+            messages.success(request, _("A meghívót elküldtük."))
             return redirect("company_invitation_list")
 
     return render(
         request, "accounts/company_invitation_list.html",
         {
             "form": form, "invitations": company.invitations.all(),
-            "masters": company.masters.select_related("user", "profession").order_by("user__name", "pk"),
+            "masters": company.masters.select_related("user").prefetch_related("professions").order_by("user__name", "pk"),
         },
     )
 
@@ -214,9 +215,9 @@ def company_invitation_revoke(request, invitation_id):
     invitation = get_object_or_404(company.invitations, pk=invitation_id)
     now = timezone.now()
     if company.invitations.active(at=now).filter(pk=invitation.pk).update(revoked_at=now):
-        messages.success(request, "A meghívót visszavontuk.")
+        messages.success(request, _("A meghívót visszavontuk."))
     else:
-        messages.warning(request, "Csak aktív meghívót lehet visszavonni.")
+        messages.warning(request, _("Csak aktív meghívót lehet visszavonni."))
     return redirect("company_invitation_list")
 
 
@@ -252,7 +253,7 @@ def company_invitation_accept(request, token):
     except InvitationAcceptanceError as error:
         invitation = company_invitation_from_token(token, include_inactive=True)
         return _render_invitation(request, token, invitation, str(error), status=404 if invitation_error(invitation) else 403)
-    messages.success(request, f"Elfogadtad a meghívót. Mostantól a(z) {company.name} mesterei közé tartozol.")
+    messages.success(request, _("Elfogadtad a meghívót. Mostantól a(z) %(company)s mesterei közé tartozol.") % {"company": company.name})
     return _invitation_response(redirect("listings:master_profile"), token)
 
 
@@ -284,7 +285,7 @@ def verify_email(request, token):
         return _render_verification_step(request, "accounts/verification_invalid.html", invitation_token, status=400)
     mark_email_verified([user.pk])  # a reused link changes nothing
     if user.role == Role.COMPANY:
-        messages.success(request, f"Az e-mail-címedet megerősítettük. {COMPANY_APPROVAL_MESSAGE}")
+        messages.success(request, "%s %s" % (_("Az e-mail-címedet megerősítettük."), COMPANY_APPROVAL_MESSAGE))
     else:
         messages.success(request, VERIFIED_MESSAGE)
     # The redirect also drops the token from the address bar.
@@ -334,7 +335,7 @@ class PasswordResetConfirm(PasswordResetConfirmView):
         # Lift this address's login lockout (axes keys attempts by the lowercased address).
         reset_axes_attempts(username=user.email)
         if user.role == Role.COMPANY:
-            messages.success(self.request, f"Jelszavad megváltozott. {COMPANY_APPROVAL_MESSAGE}")
+            messages.success(self.request, "%s %s" % (_("Jelszavad megváltozott."), COMPANY_APPROVAL_MESSAGE))
         else:
             messages.success(self.request, PASSWORD_CHANGED_MESSAGE)
         return response

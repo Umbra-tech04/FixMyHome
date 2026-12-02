@@ -1,8 +1,10 @@
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.db.models.functions import Lower
 from django.utils import timezone
+from django.utils.translation import get_language, gettext_lazy as _
 
 from accounts.validators import (
     normalize_name, normalize_phone, validate_email_address, validate_name, validate_phone, validate_serbian_pib,
@@ -11,10 +13,16 @@ from config.db_constraints import coordinate_constraints, not_empty, one_of
 
 
 class Role(models.TextChoices):
-    USER = "user", "Felhasználó"
-    MASTER = "master", "Mester"
-    SUPPORT = "support", "Ügyfélszolgálat"
-    COMPANY = "company", "Cég"
+    USER = "user", _("Felhasználó")
+    MASTER = "master", _("Mester")
+    SUPPORT = "support", _("Ügyfélszolgálat")
+    COMPANY = "company", _("Cég")
+
+
+def current_language():
+    """The active language of the request (e.g. a registration in Serbian), or the site's default outside one."""
+    language = get_language()
+    return language if language in dict(settings.LANGUAGES) else settings.LANGUAGE_CODE
 
 
 class UserManager(BaseUserManager):
@@ -44,18 +52,21 @@ class UserManager(BaseUserManager):
 
 class User(AbstractUser):
     username = None
-    email = models.EmailField("e-mail", unique=True, validators=[validate_email_address])
-    name = models.CharField("név", max_length=150, validators=[validate_name])
+    email = models.EmailField(_("e-mail"), unique=True, validators=[validate_email_address])
+    name = models.CharField(_("név"), max_length=150, validators=[validate_name])
     # Új adat E.164 alakban (+381641234567); a régi adatokat nem alakítjuk át, csak a következő mentéskor.
-    phone = models.CharField("telefon", max_length=30, blank=True, validators=[validate_phone])
-    role = models.CharField("szerepkör", max_length=20, choices=Role.choices, default=Role.USER)
+    phone = models.CharField(_("telefon"), max_length=30, blank=True, validators=[validate_phone])
+    role = models.CharField(_("szerepkör"), max_length=20, choices=Role.choices, default=Role.USER)
     # True by default: existing rows, seed_demo, the admin and createsuperuser all give verified accounts.
     # Only the public registration form sets it to False explicitly (accounts.forms.RegistrationForm).
-    email_verified = models.BooleanField("e-mail megerősítve", default=True)
-        # A felhasználó mentett helye (a "Mesterek a közelben" oldal innen tölti vissza belépés után).
-    location_text = models.CharField("hely", max_length=200, blank=True)
-    latitude = models.FloatField("szélesség", null=True, blank=True)
-    longitude = models.FloatField("hosszúság", null=True, blank=True)
+    email_verified = models.BooleanField(_("e-mail megerősítve"), default=True)
+    # A felhasználó mentett helye (a "Mesterek a közelben" oldal innen tölti vissza belépés után).
+    location_text = models.CharField(_("hely"), max_length=200, blank=True)
+    latitude = models.FloatField(_("szélesség"), null=True, blank=True)
+    longitude = models.FloatField(_("hosszúság"), null=True, blank=True)
+    # The language the e-mails others trigger (a moved job, a company decision) are written in: the one the user
+    # last used the site in (accounts.middleware.remember_language).
+    language = models.CharField(_("nyelv"), max_length=10, choices=settings.LANGUAGES, default=current_language)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["name"]
@@ -68,10 +79,10 @@ class User(AbstractUser):
             # "Anna@x.hu" next to "anna@x.hu". unique=True stays (the admin's field error comes from it).
             models.UniqueConstraint(
                 Lower("email"), name="accounts_user_email_ci_unique",
-                violation_error_message="Ezzel az e-mail-címmel már van fiók.",
+                violation_error_message=_("Ezzel az e-mail-címmel már van fiók."),
             ),
-            not_empty("email", "accounts_user_email_not_empty", "Az e-mail-cím nem lehet üres."),
-            one_of("role", Role, "accounts_user_role_valid", "Érvénytelen szerepkör."),
+            not_empty("email", "accounts_user_email_not_empty", _("Az e-mail-cím nem lehet üres.")),
+            one_of("role", Role, "accounts_user_role_valid", _("Érvénytelen szerepkör.")),
             *coordinate_constraints("accounts_user"),
         ]
 
@@ -94,29 +105,29 @@ class User(AbstractUser):
 
 
 class CompanyStatus(models.TextChoices):
-    PENDING = "pending", "Jóváhagyásra vár"
-    APPROVED = "approved", "Jóváhagyva"
-    REJECTED = "rejected", "Elutasítva"
+    PENDING = "pending", _("Jóváhagyásra vár")
+    APPROVED = "approved", _("Jóváhagyva")
+    REJECTED = "rejected", _("Elutasítva")
 
 
 class Company(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="company")
-    name = models.CharField("cégnév", max_length=200)
-    tax_number = models.CharField("adószám (PIB)", max_length=9, validators=[validate_serbian_pib])
-    registered_office = models.CharField("székhely", max_length=250)
-    contact_person = models.CharField("kapcsolattartó", max_length=150, validators=[validate_name])
-    status = models.CharField("jóváhagyási állapot", max_length=20, choices=CompanyStatus, default=CompanyStatus.PENDING)
-    rejection_reason = models.TextField("elutasítás indoklása", blank=True)
+    name = models.CharField(_("cégnév"), max_length=200)
+    tax_number = models.CharField(_("adószám (PIB)"), max_length=9, validators=[validate_serbian_pib])
+    registered_office = models.CharField(_("székhely"), max_length=250)
+    contact_person = models.CharField(_("kapcsolattartó"), max_length=150, validators=[validate_name])
+    status = models.CharField(_("jóváhagyási állapot"), max_length=20, choices=CompanyStatus, default=CompanyStatus.PENDING)
+    rejection_reason = models.TextField(_("elutasítás indoklása"), blank=True)
 
     class Meta:
-        verbose_name = "cég"
-        verbose_name_plural = "cégek"
+        verbose_name = _("cég")
+        verbose_name_plural = _("cégek")
         constraints = [
-            not_empty("name", "accounts_company_name_not_empty", "A cégnév nem lehet üres."),
-            not_empty("tax_number", "accounts_company_tax_number_not_empty", "Az adószám nem lehet üres."),
-            not_empty("registered_office", "accounts_company_office_not_empty", "A székhely nem lehet üres."),
-            not_empty("contact_person", "accounts_company_contact_not_empty", "A kapcsolattartó nem lehet üres."),
-            one_of("status", CompanyStatus, "accounts_company_status_valid", "Érvénytelen jóváhagyási állapot."),
+            not_empty("name", "accounts_company_name_not_empty", _("A cégnév nem lehet üres.")),
+            not_empty("tax_number", "accounts_company_tax_number_not_empty", _("Az adószám nem lehet üres.")),
+            not_empty("registered_office", "accounts_company_office_not_empty", _("A székhely nem lehet üres.")),
+            not_empty("contact_person", "accounts_company_contact_not_empty", _("A kapcsolattartó nem lehet üres.")),
+            one_of("status", CompanyStatus, "accounts_company_status_valid", _("Érvénytelen jóváhagyási állapot.")),
         ]
 
     def __str__(self):
@@ -124,10 +135,10 @@ class Company(models.Model):
 
 
 class CompanyInvitationStatus(models.TextChoices):
-    ACTIVE = "active", "Aktív"
-    EXPIRED = "expired", "Lejárt"
-    REVOKED = "revoked", "Visszavont"
-    ACCEPTED = "accepted", "Elfogadott"
+    ACTIVE = "active", _("Aktív")
+    EXPIRED = "expired", _("Lejárt")
+    REVOKED = "revoked", _("Visszavont")
+    ACCEPTED = "accepted", _("Elfogadott")
 
 
 class CompanyInvitationQuerySet(models.QuerySet):
@@ -140,7 +151,7 @@ class CompanyInvitationQuerySet(models.QuerySet):
 
 class CompanyInvitation(models.Model):
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="invitations")
-    email = models.EmailField("e-mail", validators=[validate_email_address])
+    email = models.EmailField(_("e-mail"), validators=[validate_email_address])
     token_digest = models.CharField(max_length=64, unique=True, editable=False)
     created_at = models.DateTimeField(default=timezone.now, editable=False)
     expires_at = models.DateTimeField()
@@ -175,18 +186,32 @@ class CompanyInvitation(models.Model):
 class MasterProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="master_profile")
     company = models.ForeignKey(Company, on_delete=models.SET_NULL, related_name="masters", null=True, blank=True)
-    profession = models.ForeignKey("listings.Category", on_delete=models.PROTECT, verbose_name="szakma")
-    service_area = models.CharField("működési terület", max_length=200)
-    contact = models.CharField("elérhetőség", max_length=200)
-    latitude = models.FloatField("szélesség", null=True, blank=True)
-    longitude = models.FloatField("hosszúság", null=True, blank=True)
-    is_available = models.BooleanField("most elérhető", default=True)
+    # Saját kapcsolótábla, hogy a használt szakma ne legyen törölhető (PROTECT).
+    professions = models.ManyToManyField("listings.Category", through="MasterProfession", verbose_name=_("szakmák"))
+    service_area = models.CharField(_("működési terület"), max_length=200)
+    contact = models.CharField(_("elérhetőség"), max_length=200)
+    latitude = models.FloatField(_("szélesség"), null=True, blank=True)
+    longitude = models.FloatField(_("hosszúság"), null=True, blank=True)
+    is_available = models.BooleanField(_("most elérhető"), default=True)
 
     class Meta:
         constraints = coordinate_constraints("accounts_masterprofile")
 
     def __str__(self):
-        return f"{self.user} ({self.profession})"
+        return f"{self.user} ({', '.join(map(str, self.professions.all()))})"
+
+
+class MasterProfession(models.Model):
+    profile = models.ForeignKey(MasterProfile, on_delete=models.CASCADE)
+    category = models.ForeignKey("listings.Category", on_delete=models.PROTECT, verbose_name=_("szakma"))
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["profile", "category"], name="accounts_masterprofession_unique")]
+        verbose_name = _("szakma")
+        verbose_name_plural = _("szakmák")
+
+    def __str__(self):
+        return str(self.category)
 
 
 def mark_email_verified(user_ids) -> int:

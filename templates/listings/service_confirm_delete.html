@@ -1,16 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Szolgáltatás törlése{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Szolgáltatás törlése" %}{% endblock %}
 {% block content %}
   <div class="page-head"><div>
-    <p class="eyebrow"><a href="{% url 'listings:service_list' %}">← Szolgáltatásaim</a></p>
-    <h1 class="page-title">Biztosan törlöd?</h1>
-    <p class="page-lead">A(z) „{{ service.title }}” szolgáltatás végleg törlődik, ez nem vonható vissza.</p>
+    <p class="eyebrow"><a href="{% url 'listings:service_list' %}">← {% translate "Szolgáltatásaim" %}</a></p>
+    <h1 class="page-title">{% translate "Biztosan törlöd?" %}</h1>
+    <p class="page-lead">{% blocktranslate with title=service.title %}A(z) „{{ title }}” szolgáltatás végleg törlődik, ez nem vonható vissza.{% endblocktranslate %}</p>
   </div></div>
   <form method="post" class="form">
     {% csrf_token %}
     <div class="form-actions">
-      <button type="submit" class="btn btn-danger">Igen, törlöm</button>
-      <a class="btn btn-ghost" href="{% url 'listings:service_list' %}">Mégse</a>
+      <button type="submit" class="btn btn-danger">{% translate "Igen, törlöm" %}</button>
+      <a class="btn btn-ghost" href="{% url 'listings:service_list' %}">{% translate "Mégse" %}</a>
     </div>
   </form>
 {% endblock %}

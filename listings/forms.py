@@ -3,12 +3,12 @@ from datetime import datetime, time, timedelta
 
 from django import forms
 from django.db import transaction
+from django.utils.translation import gettext_lazy as _
 from django.utils import timezone
 
 from accounts.models import MasterProfile
 from listings.geo import GeocodingError, resolve_coords
 from listings import schedule
-from listings.geo import city_coords
 from listings.models import Ad, AdImage, Application, ReportReason, ServiceListing
 from listings.pricing import MAX_PRICE, PriceUnit
 
@@ -26,21 +26,21 @@ def fill_coords(form, text_field):
         coords_given = False
     if coords_given:
         if not (-90 <= lat <= 90 and -180 <= lng <= 180):
-            form.add_error(text_field, "Érvénytelen koordináták.")
+            form.add_error(text_field, _("Érvénytelen koordináták."))
         return
     if text_field in form.errors:
         return
     try:
         coords = resolve_coords(data.get(text_field))
     except GeocodingError:
-        form.add_error(text_field, "A címkereső most nem érhető el. Válassz a listából, vagy próbáld újra később.")
+        form.add_error(text_field, _("A címkereső most nem érhető el. Válassz a listából, vagy próbáld újra később."))
         return
     if coords:
         data["latitude"], data["longitude"] = coords
     else:
         form.add_error(
             text_field,
-            "Ismeretlen település vagy cím. Írd be pontosabban (utca, házszám, település), vagy engedélyezd a helymeghatározást.",
+            _("Ismeretlen település vagy cím. Írd be pontosabban (utca, házszám, település), vagy engedélyezd a helymeghatározást."),
         )
 
 
@@ -58,12 +58,13 @@ class MultipleImageField(forms.ImageField):
     def clean(self, data, initial=None):
         files = data if isinstance(data, (list, tuple)) else [data] if data else []
         if not files and self.required:
-            raise forms.ValidationError("Válassz ki legalább egy képet.", code="required")
+            raise forms.ValidationError(_("Válassz ki legalább egy képet."), code="required")
         if len(files) > self.max_count:
             if self.max_count == MAX_IMAGES:
-                raise forms.ValidationError(f"Legfeljebb {MAX_IMAGES} képet tölthetsz fel.")
+                raise forms.ValidationError(_("Legfeljebb %(limit)d képet tölthetsz fel.") % {"limit": MAX_IMAGES})
             raise forms.ValidationError(
-                f"Egy hirdetéshez legfeljebb {MAX_IMAGES} kép tartozhat, ehhez még {self.max_count} tölthető fel."
+                _("Egy hirdetéshez legfeljebb %(limit)d kép tartozhat, ehhez még %(left)d tölthető fel.")
+                % {"limit": MAX_IMAGES, "left": self.max_count}
             )
         return [super(MultipleImageField, self).clean(f, initial) for f in files]
 
@@ -74,22 +75,22 @@ def remaining_images(ad):
 
 
 class AdForm(forms.ModelForm):
-    images = MultipleImageField(label="Képek", required=False)
+    images = MultipleImageField(label=_("Képek"), required=False)
 
     class Meta:
         model = Ad
         fields = ["title", "description", "category", "location_text", "latitude", "longitude"]
-        labels = {"title": "Cím", "description": "Leírás", "category": "Szakma", "location_text": "Település"}
+        labels = {"title": _("Cím"), "description": _("Leírás"), "category": _("Szakma"), "location_text": _("Település")}
         widgets = {
-            "title": forms.TextInput(attrs={"placeholder": "Pl. Csöpög a konyhai csap"}),
-            "description": forms.Textarea(attrs={"placeholder": "Mi a gond, mióta, mekkora a munka?"}),
-            "location_text": forms.TextInput(attrs={"list": "cities", "autocomplete": "off", "placeholder": "Pl. Szabadka"}),
+            "title": forms.TextInput(attrs={"placeholder": _("Pl. Csöpög a konyhai csap")}),
+            "description": forms.Textarea(attrs={"placeholder": _("Mi a gond, mióta, mekkora a munka?")}),
+            "location_text": forms.TextInput(attrs={"list": "cities", "autocomplete": "off", "placeholder": _("Pl. Szabadka")}),
             "latitude": forms.HiddenInput(), "longitude": forms.HiddenInput(),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["category"].empty_label = "Válassz…"
+        self.fields["category"].empty_label = _("Válassz…")
         self.fields["images"].max_count = remaining_images(self.instance)
 
     def clean(self):
@@ -108,7 +109,7 @@ class AdForm(forms.ModelForm):
 class AdImagesForm(forms.Form):
     """Képek utólagos feltöltése a hirdetés oldaláról (pl. ha egy mester több képet kért)."""
 
-    images = MultipleImageField(label="Képek hozzáadása")
+    images = MultipleImageField(label=_("Képek hozzáadása"))
 
     def __init__(self, *args, ad, **kwargs):
         super().__init__(*args, **kwargs)
@@ -123,12 +124,13 @@ class AdImagesForm(forms.Form):
 class MasterProfileForm(forms.ModelForm):
     class Meta:
         model = MasterProfile
-        fields = ["profession", "service_area", "contact", "latitude", "longitude", "is_available"]
+        fields = ["professions", "service_area", "contact", "latitude", "longitude", "is_available"]
         labels = {
-            "profession": "Szakma", "service_area": "Település", "contact": "Elérhetőség",
-            "is_available": "Most elérhető vagyok",
+            "professions": _("Szakmák"), "service_area": _("Település"), "contact": _("Elérhetőség"),
+            "is_available": _("Most elérhető vagyok"),
         }
         widgets = {
+            "professions": forms.CheckboxSelectMultiple,
             "service_area": CITY_INPUT, "latitude": forms.HiddenInput(), "longitude": forms.HiddenInput(),
             "is_available": forms.CheckboxInput(attrs={"class": "toggle"}),
         }
@@ -138,10 +140,20 @@ class MasterProfileForm(forms.ModelForm):
         fill_coords(self, "service_area")
         return cleaned
 
+    def save(self, commit=True):
+        if self.instance.pk is None or not commit:
+            return super().save(commit)
+        # update_fields: only the form's own fields, so a company set meanwhile (an accepted invitation) is not
+        # overwritten; professions is M2M, not a column: save_m2m stores it.
+        profile = super().save(commit=False)
+        profile.save(update_fields=[name for name in self.fields if name != "professions"])
+        self.save_m2m()
+        return profile
+
 
 class LocationForm(forms.Form):
-    location_text = forms.CharField(label="Település vagy cím", max_length=200, required=False, widget=forms.TextInput(
-        attrs={"list": "cities", "autocomplete": "off", "placeholder": "vagy írd be: település / irsz."},
+    location_text = forms.CharField(label=_("Település vagy cím"), max_length=200, required=False, widget=forms.TextInput(
+        attrs={"list": "cities", "autocomplete": "off", "placeholder": _("Település vagy irsz.")},
     ))
     latitude = forms.FloatField(required=False, widget=forms.HiddenInput())
     longitude = forms.FloatField(required=False, widget=forms.HiddenInput())
@@ -156,32 +168,42 @@ class ApplicationForm(forms.ModelForm):
     class Meta:
         model = Application
         fields = ["message", "wants_more_images"]
-        labels = {"message": "Rövid üzenet a hirdetőnek", "wants_more_images": "Kérek még képet a hirdetőtől"}
-        help_texts = {"wants_more_images": "A hirdető látja a kérésed, és a hirdetéséhez újabb képeket tölthet fel."}
+        labels = {"message": _("Rövid üzenet a hirdetőnek"), "wants_more_images": _("Kérek még képet a hirdetőtől")}
+        help_texts = {"wants_more_images": _("A hirdető látja a kérésed, és a hirdetéséhez újabb képeket tölthet fel.")}
         widgets = {"message": forms.Textarea(attrs={"rows": 3, "maxlength": 500})}
 
     def clean_message(self):
         message = self.cleaned_data["message"].strip()
         if len(message) > 500:
-            raise forms.ValidationError("Legfeljebb 500 karakter lehet.")
+            raise forms.ValidationError(_("Legfeljebb 500 karakter lehet."))
         return message
 
 
 class ReportForm(forms.Form):
-    target = forms.ChoiceField(label="Mit jelentesz?")
-    reason = forms.ChoiceField(label="Mi a gond vele?", choices=ReportReason.choices, widget=forms.RadioSelect)
+    target = forms.ChoiceField(label=_("Mit jelentesz?"))
+    reason = forms.ChoiceField(label=_("Mi a gond vele?"), choices=ReportReason.choices, widget=forms.RadioSelect)
 
     def __init__(self, *args, ad, **kwargs):
         super().__init__(*args, **kwargs)
         self.images = list(ad.images.all())
-        self.fields["target"].choices = [("ad", "A hirdetést")] + [
-            (str(image.pk), f"A(z) {number}. képet") for number, image in enumerate(self.images, 1)
+        self.fields["target"].choices = [("ad", _("A hirdetést"))] + [
+            (str(image.pk), _("A(z) %(number)d. képet") % {"number": number}) for number, image in enumerate(self.images, 1)
         ]
 
     def clean_target(self):
         """None = maga a hirdetés, különben a hirdetés egyik képe (más hirdetés képe a választékban sincs)."""
         target = self.cleaned_data["target"]
         return None if target == "ad" else next(image for image in self.images if str(image.pk) == target)
+
+
+class ModerationForm(ReportForm):
+    """Ügyfélszolgálat: a hirdetés vagy egy képének törlése, indoklással (a törlési naplóba kerül)."""
+
+    reason = forms.CharField(label=_("Indoklás"), max_length=500, widget=forms.Textarea(attrs={"rows": 2, "maxlength": 500}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["target"].label = _("Mit törölsz?")
 
 
 class JobScheduleForm(forms.Form):
@@ -191,24 +213,24 @@ class JobScheduleForm(forms.Form):
     # A master who opens the form at 10:03 can still pick 10:00 today.
     GRACE = timedelta(minutes=5)
 
-    date = forms.DateField(label="Nap", widget=forms.DateInput(
+    date = forms.DateField(label=_("Nap"), widget=forms.DateInput(
         attrs={"type": "date", "max": schedule.MAX_DAY.isoformat()}, format="%Y-%m-%d",
     ))
     hour = forms.TypedChoiceField(
-        label="Óra", coerce=int, choices=[(hour, f"{hour:02d}:00") for hour in schedule.HOURS],
+        label=_("Óra"), coerce=int, choices=[(hour, f"{hour:02d}:00") for hour in schedule.HOURS],
     )
 
     def clean(self):
         cleaned = super().clean()
         if cleaned.get("date") and cleaned["date"] > schedule.MAX_DAY:
             # The calendar shows no later day, so a job there would be set but never seen.
-            self.add_error("date", "Ennél későbbi napot nem adhatsz meg.")
+            self.add_error("date", _("Ennél későbbi napot nem adhatsz meg."))
         elif "date" in cleaned and "hour" in cleaned:
             local = datetime.combine(cleaned["date"], time(cleaned["hour"]))
             # 07:00-19:59 never meets a daylight-saving switch (they happen at 02:00-03:00), so it is unambiguous.
             scheduled_at = timezone.make_aware(local)
             if scheduled_at < timezone.now() - self.GRACE:
-                self.add_error("date", "Múltbeli időpontot nem adhatsz meg.")
+                self.add_error("date", _("Múltbeli időpontot nem adhatsz meg."))
             else:
                 cleaned["scheduled_at"] = scheduled_at
         return cleaned
@@ -217,35 +239,39 @@ class JobScheduleForm(forms.Form):
 class ServiceListingForm(forms.ModelForm):
     # Text, not IntegerField: "3 000" (with a space, a no-break space or a thin space) has to be accepted too.
     price_amount = forms.CharField(
-        label="Ár (din)", max_length=20, error_messages={"required": "Add meg az árat."},
-        widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "off", "placeholder": "Pl. 3 000"}),
+        label=_("Ár (din)"), max_length=20, error_messages={"required": _("Add meg az árat.")},
+        widget=forms.TextInput(attrs={"inputmode": "numeric", "autocomplete": "off", "placeholder": _("Pl. 3 000")}),
     )
     price_unit = forms.ChoiceField(
-        label="Egység", choices=[("", "Válassz…"), *PriceUnit.choices],
-        error_messages={"required": "Válaszd ki az egységet."},
+        label=_("Egység"), choices=[("", _("Válassz…")), *PriceUnit.choices],
+        error_messages={"required": _("Válaszd ki az egységet.")},
     )
-    price_from = forms.BooleanField(label="Kiinduló ár („-tól”)", required=False)
+    price_from = forms.BooleanField(label=_("Kiinduló ár („-tól”)"), required=False)
 
     class Meta:
         model = ServiceListing
         fields = ["title", "category", "description", "service_area", "price_amount", "price_unit", "price_from"]
         labels = {
-            "title": "Megnevezés", "category": "Kategória", "description": "Leírás",
-            "service_area": "Működési terület",
+            "title": _("Megnevezés"), "category": _("Kategória"), "description": _("Leírás"),
+            "service_area": _("Működési terület"),
         }
         widgets = {
-            "title": forms.TextInput(attrs={"placeholder": "Pl. Háztartási villanyszerelés"}),
-            "description": forms.Textarea(attrs={"placeholder": "Mit vállalsz pontosan?"}),
-            "service_area": forms.TextInput(attrs={"list": "cities", "autocomplete": "off", "placeholder": "Pl. Szabadka és 10 km"}),
+            "title": forms.TextInput(attrs={"placeholder": _("Pl. Háztartási villanyszerelés")}),
+            "description": forms.Textarea(attrs={"placeholder": _("Mit vállalsz pontosan?")}),
+            "service_area": forms.TextInput(attrs={"list": "cities", "autocomplete": "off", "placeholder": _("Pl. Szabadka és 10 km")}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["category"].empty_label = _("Válassz…")
 
     def clean_price_amount(self):
         # \s covers the space, the no-break space (U+00A0) and the thin no-break space (U+202F). Digits are
         # 0-9 only: no sign, no decimals, no other scripts' digits (int() would accept those).
         text = re.sub(r"\s+", "", self.cleaned_data["price_amount"])
         if not re.fullmatch(r"[0-9]+", text):
-            raise forms.ValidationError("Az árat egész számban add meg, pl. 3000 vagy 3 000.")
+            raise forms.ValidationError(_("Az árat egész számban add meg, pl. 3000 vagy 3 000."))
         amount = int(text)
         if not 1 <= amount <= MAX_PRICE:
-            raise forms.ValidationError(f"Az árnak 1 és {MAX_PRICE:,} din között kell lennie.".replace(",", " "))
+            raise forms.ValidationError(_("Az árnak 1 és %(max)s din között kell lennie.") % {"max": f"{MAX_PRICE:,}".replace(",", " ")})
         return amount

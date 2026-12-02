@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cég regisztrációja – FixMyHome</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="v2.css?v=20261202">
+</head>
+<body data-page="ceg-regisztracio">
+<main class="v2-main">
+  <p class="kicker">Cég regisztrációja</p>
+  <h1 class="huge">Regisztráld a vállalkozásod</h1>
+  <form id="co-form" class="compose" novalidate>
+    <div>
+      <section class="sec"><span class="sec-no">01</span><div><h2>A cég</h2>
+        <div class="field" data-err="name"><label for="co-name">Cégnév</label><input id="co-name" name="name" autocomplete="organization" placeholder="Pl. Fényes Kft."></div>
+        <div class="field" data-err="pib"><label for="co-pib">Adószám (PIB)</label><input id="co-pib" name="pib" inputmode="numeric" placeholder="9 számjegy, pl. 108765432"></div>
+        <div class="field" data-err="seat"><label for="co-seat">Székhely</label><input id="co-seat" name="seat" autocomplete="street-address" placeholder="Pl. Szabadka, Korzó 7."></div>
+      </div></section>
+      <section class="sec"><span class="sec-no">02</span><div><h2>Kapcsolattartó</h2>
+        <div class="field" data-err="contact"><label for="co-contact">Név</label><input id="co-contact" name="contact" autocomplete="name" placeholder="Pl. Fényes Ádám"></div>
+        <div class="field" data-err="email"><label for="co-email">E-mail</label><input id="co-email" name="email" type="email" autocomplete="email" placeholder="info@ceg.rs"></div>
+        <div class="field" data-err="phone"><label for="co-phone">Telefon</label><input id="co-phone" name="phone" type="tel" autocomplete="tel" placeholder="+381 24 555 100"></div>
+      </div></section>
+    </div>
+    <div class="preview-col">
+      <div class="preview-label"><span class="mono">Mi történik ezután?</span></div>
+      <ol class="preview steps">
+        <li><b>Beküldöd</b><span class="muted">Minden mező kötelező.</span></li>
+        <li><b>Jóváhagyás</b><span class="muted">Az ügyfélszolgálat ellenőrzi a céget. Addig nem tudsz belépni.</span></li>
+        <li><b>Mesterek</b><span class="muted">Jóváhagyás után e-mailben meghívhatod a mestereidet.</span></li>
+      </ol>
+      <button class="bar-btn" type="submit">Regisztráció beküldése</button>
+    </div>
+  </form>
+</main>
+<script src="v2.js?v=20261202"></script>
+</body>
+</html>

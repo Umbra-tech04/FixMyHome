@@ -74,10 +74,12 @@ class UserValueRuleTests(TestCase):
 
 class MasterProfileCoordinateTests(TestCase):
     def setUp(self):
+        self.category = Category.objects.get(name="Vízszerelő")
         self.profile = MasterProfile.objects.create(
-            user=make_user("mester@example.com", role=Role.MASTER), profession=Category.objects.get(name="Vízszerelő"),
+            user=make_user("mester@example.com", role=Role.MASTER),
             service_area="Szabadka", contact="+381601234567", latitude=46.1, longitude=19.66,
         )
+        self.profile.professions.add(self.category)
 
     def assert_db_refuses(self, **values):
         with self.assertRaises(IntegrityError), transaction.atomic():
@@ -95,8 +97,7 @@ class MasterProfileCoordinateTests(TestCase):
         self.assert_db_refuses(longitude=None)
         with self.assertRaises(IntegrityError), transaction.atomic():
             MasterProfile.objects.bulk_create([MasterProfile(
-                user=make_user("masik@example.com", role=Role.MASTER), profession=self.profile.profession,
-                service_area="Palics", contact="-", latitude=46.1,
+                user=make_user("masik@example.com", role=Role.MASTER), service_area="Palics", contact="-", latitude=46.1,
             )])
 
     def test_edges_and_no_coordinates_are_allowed(self):
@@ -117,7 +118,7 @@ class MasterProfileCoordinateTests(TestCase):
         admin = User.objects.create_superuser(email="admin@example.com", password=PASSWORD, name="Admin")
         self.client.force_login(admin)
         response = self.client.post(reverse("admin:accounts_masterprofile_change", args=[self.profile.pk]), {
-            "user": self.profile.user_id, "profession": self.profile.profession_id, "service_area": "Szabadka",
+            "user": self.profile.user_id, "service_area": "Szabadka",
             "contact": "+381601234567", "latitude": "46.1", "longitude": "200", "is_available": "on",
         })
         self.assertEqual(response.status_code, 200)

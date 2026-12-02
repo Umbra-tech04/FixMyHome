@@ -113,7 +113,7 @@
 .seg-units label:has(input:checked) { background: var(--ink); }
 .seg-units label:has(input:checked) span { color: var(--lime); }
 .seg-units input:focus-visible + span, .from-toggle input:focus-visible + .knob { outline: 4px solid var(--lime); outline-offset: 2px; }
-.from-toggle { display: inline-flex; align-items: center; gap: 12px; margin-top: 10px; cursor: pointer; font: 700 .8rem var(--mono); letter-spacing: .12em; }
+.from-toggle { position: relative; display: inline-flex; align-items: center; gap: 12px; margin-top: 10px; cursor: pointer; font: 700 .8rem var(--mono); letter-spacing: .12em; }
 .from-toggle small { font-weight: 500; letter-spacing: .04em; color: var(--muted); text-transform: none; }
 .from-toggle input { position: absolute; opacity: 0; }
 .from-toggle .knob { width: 44px; height: 24px; background: #C8C8C4; position: relative; transition: background .2s; }
@@ -126,7 +126,17 @@
 
 @keyframes row-in { from { opacity: 0; transform: translateY(18px); } }
 @media (max-width: 900px) {
+  .m-filters { flex-wrap: wrap; }
+  .m-filters button { flex: 1; padding: 16px 12px; }
+  .m-filters .count { flex-basis: 100%; margin: 0; padding: 12px 0; border-top: 3px solid var(--ink); }
+  .m-title { font-size: clamp(2rem, 9.5vw, 5.2rem); } /* = .huge mobilon (v2.css) */
   .row-head { grid-template-columns: 1fr; gap: 10px; }
+  .svc-row { grid-template-columns: 10px minmax(0, 1fr); }
+  .svc-side { grid-column: 2; justify-items: start; }
+  .svc-panel { padding: 20px; }
+  .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .from-toggle, .seg-units label { min-height: 44px; }
+  .seg-units label { display: grid; align-items: center; }
   .panel-inner { grid-template-columns: 1fr; padding-left: 0; }
   .kanban { grid-template-columns: 1fr; }
   .col + .col { border-left: 0; border-top: 3px solid var(--ink); }

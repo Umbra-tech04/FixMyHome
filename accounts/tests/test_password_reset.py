@@ -411,18 +411,15 @@ class AfterResetTests(TestCase):
     def test_unverified_master_becomes_visible(self):
         master = make_user(email="bela@example.com", name="Béla", role=Role.MASTER, email_verified=False)
         MasterProfile.objects.create(
-            user=master, profession=Category.objects.get(name="Festő"), service_area="Szabadka", contact="x",
+            user=master, service_area="Szabadka", contact="x",
             latitude=CITIES["Szabadka"][0], longitude=CITIES["Szabadka"][1], is_available=False,
-        )
+        ).professions.add(Category.objects.get(name="Festő"))
         self.reset_password(user=master)
         self.assertIn(master, [p.user for p in nearby_masters(*CITIES["Szabadka"], 50)])
 
     def test_verified_master_keeps_an_unavailable_choice(self):
         master = make_user(email="bela@example.com", name="Béla", role=Role.MASTER)
-        profile = MasterProfile.objects.create(
-            user=master, profession=Category.objects.get(name="Festő"), service_area="Szabadka", contact="x",
-            is_available=False,
-        )
+        profile = MasterProfile.objects.create(user=master, service_area="Szabadka", contact="x", is_available=False)
         self.reset_password(user=master)
         profile.refresh_from_db()
         self.assertFalse(profile.is_available)

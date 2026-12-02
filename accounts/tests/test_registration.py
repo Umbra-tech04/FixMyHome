@@ -25,7 +25,7 @@ def valid_data(**overrides):
 def master_data(**overrides):
     data = valid_data(
         email="bela@example.com", name="Béla", role=Role.MASTER,
-        profession=Category.objects.get(name="Vízszerelő").pk,
+        professions=[Category.objects.get(name="Vízszerelő").pk],
         service_area="Szabadka és környéke", contact="+381 60 222 333",
     )
     data.update(overrides)
@@ -70,14 +70,14 @@ class RegistrationTests(TestCase):
         user = User.objects.get(email="bela@example.com")
         self.assertEqual(user.role, Role.MASTER)
         profile = user.master_profile
-        self.assertEqual(profile.profession.name, "Vízszerelő")
+        self.assertEqual([c.name for c in profile.professions.all()], ["Vízszerelő"])
         self.assertEqual(profile.service_area, "Szabadka és környéke")
         self.assertEqual(profile.contact, "+381 60 222 333")
 
     def test_master_without_profile_data_is_rejected_atomically(self):
-        response = self.client.post(self.url, master_data(profession=""))
+        response = self.client.post(self.url, master_data(professions=[]))
         self.assertEqual(response.status_code, 200)
-        self.assertIn("profession", response.context["form"].errors)
+        self.assertIn("professions", response.context["form"].errors)
         self.assertEqual(User.objects.count(), 0)
         self.assertEqual(MasterProfile.objects.count(), 0)
 
@@ -129,7 +129,7 @@ class RegistrationRestrictionTests(TestCase):
 
     def test_user_cannot_fill_master_only_fields(self):
         extra = {
-            "profession": Category.objects.get(name="Vízszerelő").pk,
+            "professions": Category.objects.get(name="Vízszerelő").pk,
             "service_area": "Szabadka",
             "contact": "+381 60 222 333",
         }
@@ -142,7 +142,8 @@ class RegistrationRestrictionTests(TestCase):
 
     def test_master_only_fields_are_marked_for_the_browser(self):
         response = self.client.get(self.url)
-        self.assertContains(response, 'data-master-only="1"', count=3)
+        # Szakmánként egy jelölőnégyzet, plusz a terület és az elérhetőség.
+        self.assertContains(response, 'data-master-only="1"', count=Category.objects.count() + 2)
 
     def test_phone_must_look_like_a_phone_number(self):
         for bad in ("abc", "123", "+381 60 abc 123", "1" * 30):

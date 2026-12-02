@@ -6,6 +6,7 @@ from django.urls import reverse
 from django.utils import timezone
 
 from accounts.models import User
+from accounts.tests import without_csrf_token
 
 PASSWORD = "Jelszo-12345"
 WRONG = "rossz-jelszo"
@@ -83,7 +84,7 @@ class LoginThrottlingTests(TestCase):
         self.fail_login("anna@example.com", 5)
         known = self.login("anna@example.com", WRONG)
         self.assertEqual(unknown.status_code, 429)
-        self.assertEqual(unknown.content, known.content)
+        self.assertEqual(without_csrf_token(unknown.content), without_csrf_token(known.content))
 
     def test_admin_login_is_protected(self):
         User.objects.create_superuser(email="admin@example.com", password=PASSWORD, name="Admin")

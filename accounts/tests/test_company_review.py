@@ -80,7 +80,7 @@ class CompanyReviewTests(TestCase):
         client = Client(enforce_csrf_checks=True)
         client.force_login(self.support)
         response = client.get(self.list_url)
-        self.assertContains(response, 'name="csrfmiddlewaretoken"', count=3)  # logout and both decisions
+        self.assertContains(response, 'name="csrfmiddlewaretoken"', count=4)  # logout, language switcher and both decisions
         for url in (self.approve_url, self.reject_url):
             with self.subTest(url=url):
                 self.assertEqual(client.get(url).status_code, 405)

@@ -1,8 +1,9 @@
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
+from django.utils.translation import gettext_lazy as _
 
 from accounts.forms import AdminEmailAuthenticationForm
-from accounts.models import MasterProfile, User, mark_email_verified
+from accounts.models import MasterProfession, MasterProfile, User, mark_email_verified
 from listings.audit import LoggedDeleteAdminMixin
 
 # The /admin/ login refuses unverified accounts too (staff accounts are verified by default).
@@ -32,7 +33,21 @@ class UserAdmin(LoggedDeleteAdminMixin, DjangoUserAdmin):
         self.message_user(request, f"{changed} fiók e-mail-címe megerősítve.", messages.SUCCESS)
 
 
+class MasterProfessionInline(admin.TabularInline):
+    model = MasterProfession
+    min_num = 1  # legalább egy szakma
+    extra = 0
+
+
 @admin.register(MasterProfile)
 class MasterProfileAdmin(LoggedDeleteAdminMixin, admin.ModelAdmin):
-    list_display = ("user", "profession", "service_area")
+    list_display = ("user", "trades", "service_area")
     search_fields = ("user__email", "user__name")
+    inlines = [MasterProfessionInline]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).prefetch_related("professions")
+
+    @admin.display(description=_("szakmák"))
+    def trades(self, obj):
+        return ", ".join(map(str, obj.professions.all()))

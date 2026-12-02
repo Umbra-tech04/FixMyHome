@@ -1,7 +1,10 @@
-"""Account e-mails: plain text, Hungarian, rendered from templates/accounts/email/."""
+"""Account e-mails: plain text, rendered from templates/accounts/email/. The ones someone else triggers (a company
+decision, an invitation) are in the recipient's language (User.language); the rest in the language of the request,
+which is the recipient's own."""
 
 import logging
 import smtplib
+from contextlib import nullcontext
 
 from django.conf import settings
 from django.contrib.auth.tokens import default_token_generator
@@ -9,6 +12,7 @@ from django.core.mail import send_mail
 from django.template.loader import render_to_string
 from django.urls import reverse
 from django.utils.encoding import force_bytes
+from django.utils import translation
 from django.utils.http import urlsafe_base64_encode
 
 from accounts.models import Company, CompanyInvitation, CompanyStatus, User
@@ -47,13 +51,17 @@ def _deliver(template: str, email: str, subject: str, body: str) -> bool:
 
 def send_company_decision_email(request, company: Company) -> bool:
     template = "company_approved" if company.status == CompanyStatus.APPROVED else "company_rejected"
-    return _send(request, template, company.user, company=company)
+    with translation.override(company.user.language):  # the company's language, not the support's
+        return _send(request, template, company.user, company=company)
 
 
 def send_company_invitation_email(request, invitation: CompanyInvitation, token: str) -> bool:
     template = "company_invitation"
     invitation_url = request.build_absolute_uri(reverse("company_invitation_detail", args=[token]))
-    subject, body = _render(request, template, company=invitation.company, invitation_url=invitation_url)
+    # The invited master's language if they have an account; a new address gets the inviting company's.
+    invitee = User.objects.filter(email__iexact=invitation.email).first()
+    with translation.override(invitee.language) if invitee else nullcontext():
+        subject, body = _render(request, template, company=invitation.company, invitation_url=invitation_url)
     return _deliver(template, invitation.email, subject, body)
 
 

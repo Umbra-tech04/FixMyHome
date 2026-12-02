@@ -1,14 +1,14 @@
-{% load fmh %}{% autoescape off %}Szia, {{ user.name }}!
+{% load i18n fmh %}{% autoescape off %}{% blocktranslate with name=user.name %}Szia, {{ name }}!{% endblocktranslate %}
 
-{{ master_name }} áthelyezte a(z) „{{ ad.title }}” munkád időpontját.
+{% blocktranslate with title=ad.title %}{{ master_name }} áthelyezte a(z) „{{ title }}” munkád időpontját.{% endblocktranslate %}
 
-Régi időpont: {{ old_time|job_time }}
-Új időpont: {{ new_time|job_time }}
+{% translate "Régi időpont:" %} {{ old_time|job_time }}
+{% translate "Új időpont:" %} {{ new_time|job_time }}
 
-A hirdetésed: {{ ad_url }}
+{% translate "A hirdetésed:" %} {{ ad_url }}
 
-Ha az új időpont nem felel meg, egyeztess a mesterrel.
+{% translate "Ha az új időpont nem felel meg, egyeztess a mesterrel." %}
 
-Üdvözlettel:
+{% translate "Üdvözlettel:" %}
 {{ site_name }}
 {% endautoescape %}

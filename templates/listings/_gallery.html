@@ -1,15 +1,15 @@
-{% load fmh %}{% comment %}
+{% load fmh i18n %}{% comment %}
 A hirdetés képei (ad_detail): bélyegképek, kattintásra nagyban (static/js/fixmyhome.js, initGallery).
 JS nélkül a bélyegkép linkje a teljes képet nyitja meg. Paraméterek: ad, images, report_form (ha a néző jelentheti a képeket).
 {% endcomment %}
 {% if images %}
   <div class="gallery-head">
-    <span class="label">{% icon "image" %}{{ images|length }} kép</span>
-    <span class="muted small">Kattints egy képre a nagyításhoz, lapozni nyilakkal vagy húzással lehet.</span>
+    <span class="label">{% icon "image" %}{% blocktranslate count n=images|length %}{{ n }} kép{% plural %}{{ n }} kép{% endblocktranslate %}</span>
+    <span class="muted small">{% translate "Kattints egy képre a nagyításhoz, lapozni nyilakkal vagy húzással lehet." %}</span>
   </div>
   <div class="gallery" data-gallery>
-    {% for image in images %}<figure class="gallery-item"><a href="{{ image.image.url }}" data-gallery-item><img src="{{ image.image.url }}" alt="{{ forloop.counter }}. kép a hirdetéshez: {{ ad.title }}" loading="lazy"></a>{% if report_form %}<a class="report-image" href="?jelentes={{ image.pk }}#jelentes">Jelentés<span class="sr-only">: {{ forloop.counter }}. kép</span></a>{% endif %}</figure>{% endfor %}
+    {% for image in images %}<figure class="gallery-item"><a href="{{ image.image.url }}" data-gallery-item><img src="{{ image.image.url }}" alt="{% blocktranslate with n=forloop.counter title=ad.title %}{{ n }}. kép a hirdetéshez: {{ title }}{% endblocktranslate %}" loading="lazy"></a>{% if report_form %}<a class="report-image" href="?jelentes={{ image.pk }}#jelentes">{% translate "Jelentés" %}<span class="sr-only">{% blocktranslate with n=forloop.counter %}: {{ n }}. kép{% endblocktranslate %}</span></a>{% endif %}</figure>{% endfor %}
   </div>
 {% else %}
-  <p class="gallery-empty muted small">{% icon "image" %}Nincs csatolt kép.</p>
+  <p class="gallery-empty muted small">{% icon "image" %}{% translate "Nincs csatolt kép." %}</p>
 {% endif %}

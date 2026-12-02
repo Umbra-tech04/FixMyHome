@@ -1,51 +1,22 @@
 {% extends "base.html" %}
-{% load fmh %}
-{% block title %}Munkáim{% endblock %}
+{% load fmh i18n %}
+{% block title %}{% translate "Munkáim" %}{% endblock %}
 {% block content %}
-  <div class="page-head"><div><h1 class="page-title">Munkáim</h1><p class="page-lead">Azok a munkák, amelyekre a hirdető téged választott.</p></div></div>
-  <div class="tabs" role="group" aria-label="Szűrés állapot szerint">
+  <div class="page-head"><div><p class="eyebrow">{% translate "Mester · Elvállalt munkák" %}</p><h1 class="page-title">{% translate "Munkáim" %}</h1><p class="page-lead">{% translate "Azok a munkák, amelyekre a hirdető téged választott." %}</p></div></div>
+  <div class="m-filters" role="group" aria-label="{% translate "Szűrés állapot szerint" %}">
     {% for key, label in filters %}<a href="?allapot={{ key }}"{% if key == selected %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+    <span class="count">{% blocktranslate count n=jobs|length %}{{ n }} munka{% plural %}{{ n }} munka{% endblocktranslate %}</span>
   </div>
   {% if jobs %}
-    <ul class="card-list one-col">
-      {% for job in jobs %}
-        {% with ad=job.ad %}
-        <li class="card hoverable cat-{{ ad.category.name|slugify }}">
-          <div class="card-main">
-            <span class="trade-icon" aria-hidden="true">{% icon ad.category.name %}</span>
-            <div>
-              <div class="card-top">
-                <div><h3><a href="{% url 'listings:ad_detail' ad.pk %}">{{ ad.title }}</a></h3><span class="trade-label">{{ ad.category }}</span></div>
-                {% include "listings/_job_badge.html" %}
-              </div>
-              <p class="card-desc">{{ ad.description }}</p>
-              <div class="card-facts">
-                <span>{% icon "user" %} {{ ad.owner.name }}</span>
-                <span>{% icon "pin" %} {{ ad.location_text }}</span>
-                {% if job.scheduled_at %}<span>{% icon "calendar" %} {{ job.scheduled_at|job_time }}</span>{% else %}<span class="muted">{% icon "calendar" %} Még nincs időpont</span>{% endif %}
-              </div>
-              {% if job.can_schedule %}
-                <div class="card-actions">
-                  {% if job.status == "assigned" %}
-                    <form method="post" action="{% url 'listings:job_start' job.pk %}">
-                      {% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">Munka megkezdése</button>
-                    </form>
-                  {% endif %}
-                  <a class="btn btn-secondary btn-sm" href="{% url 'listings:job_schedule' job.pk %}">{% if job.scheduled_at %}Áthelyezés{% else %}Időpont megadása{% endif %}</a>
-                </div>
-              {% endif %}
-            </div>
-          </div>
-        </li>
-        {% endwith %}
-      {% endfor %}
+    <ul class="card-list">
+      {% for job in jobs %}{% include "listings/_ad_card.html" with ad=job.ad show_owner=True %}{% endfor %}
     </ul>
   {% else %}
     <div class="empty-state">
       {% icon "inbox" %}
-      <h3>Nincs ilyen munkád</h3>
-      <p>{% if selected == "closed" %}Még egy munkát sem zártak le.{% elif selected == "assigned" %}Nincs elvállalt, még meg nem kezdett munkád.{% elif selected == "in_progress" %}Most nincs folyamatban lévő munkád.{% else %}Jelentkezz a környékbeli hirdetésekre, és itt látod az elvállalt munkákat.{% endif %}</p>
-      <a class="btn btn-secondary" href="{% url 'listings:master_ads' %}">Hirdetések böngészése</a>
+      <h3>{% translate "Nincs ilyen munkád" %}</h3>
+      <p>{% if selected == "closed" %}{% translate "Még egy munkát sem zártak le." %}{% elif selected == "assigned" %}{% translate "Nincs elvállalt, még meg nem kezdett munkád." %}{% elif selected == "in_progress" %}{% translate "Most nincs folyamatban lévő munkád." %}{% else %}{% translate "Jelentkezz a környékbeli hirdetésekre, és itt látod az elvállalt munkákat." %}{% endif %}</p>
+      <a class="btn btn-secondary" href="{% url 'listings:master_ads' %}">{% translate "Hirdetések böngészése" %}</a>
     </div>
   {% endif %}
 {% endblock %}

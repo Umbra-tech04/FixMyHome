@@ -1,173 +1,151 @@
 {% extends "base.html" %}
-{% load fmh %}
+{% load fmh i18n %}
 {% block title %}{{ ad.title }}{% endblock %}
 {% block content %}
-{% if user == ad.owner %}
-  <div class="page-head">
-    <div>
-      <p class="eyebrow"><a href="{% url 'listings:my_ads' %}">Hirdetéseim</a></p>
-      <h1 class="page-title">{{ ad.title }}</h1>
-      <p class="page-lead">
-        {% if ad.status == "open" %}A hirdetés nyitott: a mesterek jelentkezhetnek, te kiválasztod, kivel dolgozol.
-        {% elif ad.status == "in_progress" %}Kiválasztottad: {{ ad.chosen_master.name }}. Ha elkészült a munka, zárd le.
-        {% elif ad.status == "done" %}A munka lezárva. Köszönjük, hogy a FixMyHome-ot választottad!
-        {% else %}A hirdetést visszavontad.{% endif %}
-      </p>
-    </div>
-    {% if can_close %}
-      <form method="post" action="{% url 'listings:ad_set_status' ad.pk %}" data-confirm="Lezárod a munkát?" data-confirm-body="Akkor zárd le, ha a mester elvégezte a munkát." data-confirm-ok="Lezárás">
-        {% csrf_token %}<input type="hidden" name="status" value="done">
-        <button type="submit" class="btn btn-primary">Lezárás</button>
-      </form>
-    {% elif can_withdraw %}
-      <form method="post" action="{% url 'listings:ad_set_status' ad.pk %}" data-confirm="Biztosan visszavonod?" data-confirm-body="A mesterek többé nem látják és nem jelentkezhetnek rá." data-confirm-ok="Visszavonás">
-        {% csrf_token %}<input type="hidden" name="status" value="withdrawn">
-        <button type="submit" class="btn btn-secondary">Visszavonás</button>
-      </form>
-    {% endif %}
-  </div>
+  <div class="page-head"><div>
+    <p class="eyebrow">{% if user == ad.owner %}<a href="{% url 'listings:my_ads' %}">{% translate "Hirdetéseim" %}</a>{% elif user.role == "master" %}<a href="{% url 'listings:master_ads' %}">← {% translate "Hirdetések" %}</a>{% else %}{% translate "Hirdetés" %}{% endif %} · {{ ad.category }}</p>
+    <h1 class="page-title">{{ ad.title }}</h1>
+    <p class="page-lead">
+      {% if user == ad.owner %}
+        {% if ad.status == "open" %}{% translate "A hirdetés nyitott: a mesterek jelentkezhetnek, te kiválasztod, kivel dolgozol." %}
+        {% elif ad.status == "in_progress" %}{% blocktranslate with name=ad.chosen_master.name %}Kiválasztottad: {{ name }}. Ha elkészült a munka, zárd le.{% endblocktranslate %}
+        {% elif ad.status == "done" %}{% translate "A munka lezárva. Köszönjük, hogy a FixMyHome-ot választottad!" %}
+        {% else %}{% translate "A hirdetést visszavontad." %}{% endif %}
+      {% elif user.role == "support" %}{% translate "Ügyfélszolgálati nézet: a sértő tartalmat lent törölheted, a törlés naplózva van." %}
+      {% elif ad.accepts_applications %}{% translate "Ha elvállalnád, jelentkezz egy rövid üzenettel." %}
+      {% else %}{% blocktranslate with status=ad.get_status_display|lower %}Ez a hirdetés már {{ status }}, nem lehet rá jelentkezni.{% endblocktranslate %}{% endif %}
+    </p>
+  </div></div>
 
-  <div class="card cat-{{ ad.category.name|slugify }}">
-    <div class="card-main">
-      <span class="trade-icon" aria-hidden="true">{% icon ad.category.name %}</span>
-      <div>
-        <div class="card-top">
-          <div><span class="trade-label">{{ ad.category }}</span></div>
-          {% include "listings/_ad_badge.html" %}
-        </div>
-        <div class="card-facts">
-          <span>{% icon "pin" %} {{ ad.location_text }}</span>
-          <span>{% icon "clock" %} feladva {{ ad.created_at|timesince }} ezelőtt</span>
-          {% if job.scheduled_at %}<span>{% icon "calendar" %} Időpont: {{ job.scheduled_at|job_time }}</span>{% endif %}
-        </div>
-        <p>{{ ad.description|linebreaksbr }}</p>
-      </div>
-    </div>
-    {% include "listings/_gallery.html" %}
-    <ol class="stepper{% if ad.status == 'withdrawn' %} is-withdrawn{% endif %}" aria-label="Hirdetés állapota">
-      <li class="{% if ad.status == 'open' %}current{% elif ad.status != 'withdrawn' %}done{% endif %}">Nyitott</li>
-      <li class="{% if ad.status == 'in_progress' %}current{% elif ad.status == 'done' %}done{% endif %}">Folyamatban</li>
-      <li class="{% if ad.status == 'done' %}done{% endif %}">Lezárva</li>
+  {% if user == ad.owner %}
+    <ol class="timeline{% if ad.status == 'withdrawn' %} withdrawn{% endif %}" aria-label="{% translate "Hirdetés állapota" %}">
+      <li class="step {% if ad.status == 'open' %}current{% elif ad.status != 'withdrawn' %}done{% endif %}"><b>{% translate "Nyitott" %}</b><small>{% translate "A mesterek jelentkezhetnek" %}</small></li>
+      <li class="step {% if ad.status == 'in_progress' %}current{% elif ad.status == 'done' %}done{% endif %}"><b>{% translate "Folyamatban" %}</b><small>{% translate "Kiválasztottad a mestert" %}</small></li>
+      <li class="step {% if ad.status == 'done' %}done{% endif %}"><b>{% translate "Lezárva" %}</b><small>{% translate "A munka elkészült" %}</small></li>
     </ol>
-    {% if ad.is_editable %}<div class="card-actions"><a class="btn btn-ghost btn-sm" href="{% url 'listings:ad_edit' ad.pk %}">Szerkesztés</a></div>{% endif %}
-  </div>
-
-  {% if image_form %}
-    <section class="image-upload" id="kepek" aria-labelledby="kepek-cim">
-      <h2 class="section-title" id="kepek-cim">Képek hozzáadása</h2>
-      {% if remaining_images %}
-        <form method="post" action="{% url 'listings:ad_add_images' ad.pk %}" enctype="multipart/form-data" class="form" novalidate>
-          {% csrf_token %}
-          {% include "listings/_hidden_errors.html" with form=image_form %}
-          <div class="form-field{% if image_form.images.errors %} has-error{% endif %}">
-            <span class="label">Újabb képek <span class="muted small">(még {{ remaining_images }} tölthető fel)</span></span>
-            <label class="dropzone" for="{{ image_form.images.id_for_label }}">Húzd ide a képeket, vagy <u>kattints a tallózáshoz</u></label>
-            {{ image_form.images }}
-            {% for error in image_form.images.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
-          </div>
-          <div class="form-actions"><button type="submit" class="btn btn-secondary">{% icon "plus" %}Képek feltöltése</button></div>
-        </form>
-      {% else %}
-        <p class="muted small">A hirdetéshez már nem tölthetsz fel több képet (legfeljebb 10 lehet).</p>
-      {% endif %}
-    </section>
   {% endif %}
 
-  <h2 class="section-title">Jelentkezők ({{ applications|length }})</h2>
-  {% if applications %}
-    <ul class="card-list">
-      {% for application in applications %}
-        {% with profile=application.master.master_profile %}
-        <li class="card{% if profile %} cat-{{ profile.profession.name|slugify }}{% endif %}">
-          <div class="card-main">
-            <span class="trade-icon" aria-hidden="true">{% if profile %}{% icon profile.profession.name %}{% else %}{% icon "user" %}{% endif %}</span>
-            <div>
-              <div class="card-top">
-                <div><h3>{{ application.master.name }}</h3>{% if profile %}<span class="trade-label">{{ profile.profession }}</span>{% endif %}</div>
-                <span class="badge {{ application.badge_class }}">{{ application.status_label }}</span>
-              </div>
-              {% if application.message %}<p>„{{ application.message }}”</p>{% endif %}
-              {% if application.wants_more_images %}<p class="wants-images">{% icon "image" %}Több képet kér a munkáról.{% if image_form and remaining_images %} <a href="#kepek">Képek feltöltése</a>{% endif %}</p>{% endif %}
-              <p class="rating-none">Még nincs értékelés</p>
-            </div>
-          </div>
-          {% if ad.accepts_applications %}
-            <div class="card-actions">
-              <form method="post" action="{% url 'listings:choose_master' ad.pk application.pk %}" data-confirm="{{ application.master.name }} kiválasztása" data-confirm-body="A többi jelentkezést elutasítjuk, a hirdetés Folyamatban állapotba kerül." data-confirm-ok="Kiválasztom">
-                {% csrf_token %}
-                <button type="submit" class="btn btn-secondary btn-sm">Kiválasztom</button>
-              </form>
-            </div>
-          {% endif %}
-        </li>
-        {% endwith %}
-      {% endfor %}
-    </ul>
-  {% else %}
-    <div class="empty-state">{% icon "inbox" %}<h3>Még nincs jelentkező</h3><p>Amint egy környékbeli mester jelentkezik, itt látod.</p></div>
-  {% endif %}
-
-{% else %}
-  {% if user.role == "master" %}<a class="btn btn-ghost" href="{% url 'listings:master_ads' %}">← Hirdetések</a>{% endif %}
-  <div class="page-head">
+  <div class="ad-grid">
     <div>
-      <p class="eyebrow">{{ ad.category }}</p>
-      <h1 class="page-title">{{ ad.title }}</h1>
-      <p class="page-lead">{% if ad.accepts_applications %}Ha elvállalnád, jelentkezz egy rövid üzenettel.{% else %}Ez a hirdetés már {{ ad.get_status_display|lower }}, nem lehet rá jelentkezni.{% endif %}</p>
-    </div>
-    {% if user.role == "master" %}
-      {% if my_application and ad.accepts_applications %}
-        <form method="post" action="{% url 'listings:withdraw_application' ad.pk %}" data-confirm="Visszavonod a jelentkezést?" data-confirm-ok="Visszavonás">
-          {% csrf_token %}<button type="submit" class="btn btn-secondary">Jelentkezés visszavonása</button>
-        </form>
-      {% elif not ad.accepts_applications %}
-        <button type="button" class="btn btn-primary" disabled>Jelentkezem</button>
-      {% endif %}
-    {% endif %}
-  </div>
+      {% include "listings/_gallery.html" %}
+      <p class="ad-desc">{{ ad.description|linebreaksbr }}</p>
+      <dl class="ad-meta cat-{{ ad.category.name|slugify }}">
+        <div><dt class="trade-label">{% translate "Szakma" %}</dt><dd>{{ ad.category }}</dd></div>
+        <div><dt class="eyebrow">{% translate "Hol" %}</dt><dd>{{ ad.location_text }}</dd></div>
+        <div><dt class="eyebrow">{% translate "Feladva" %}</dt><dd>{% blocktranslate with since=ad.created_at|timesince %}{{ since }} ezelőtt{% endblocktranslate %}</dd></div>
+        <div><dt class="eyebrow">{% translate "Állapot" %}</dt><dd>{% include "listings/_ad_badge.html" %}</dd></div>
+        {% if job.scheduled_at %}<div><dt class="eyebrow">{% translate "Időpont" %}</dt><dd>{{ job.scheduled_at|job_time }}</dd></div>{% endif %}
+        {% if user != ad.owner %}
+          <div><dt class="eyebrow">{% translate "Hirdető" %}</dt><dd>{{ ad.owner.name }}</dd></div>
+          {% if distance is not None %}<div><dt class="eyebrow">{% translate "Távolság" %}</dt><dd>{{ distance|floatformat:1 }} km</dd></div>{% endif %}
+        {% endif %}
+      </dl>
 
-  <div class="card cat-{{ ad.category.name|slugify }}">
-    <div class="card-top">{% include "listings/_ad_badge.html" %}{% if distance is not None %}<span class="pill-distance">{{ distance|floatformat:1 }}<small>km</small></span>{% endif %}</div>
-    <p class="card-sub">{% icon "user" %}{{ ad.owner.name }} · {% icon "pin" %}{{ ad.location_text }} · feladva {{ ad.created_at|timesince }} ezelőtt{% if job.scheduled_at %} · {% icon "calendar" %}Időpont: {{ job.scheduled_at|job_time }}{% endif %}</p>
-    <p>{{ ad.description|linebreaksbr }}</p>
-    {% include "listings/_gallery.html" %}
-  </div>
-
-  {% if report_form %}
-    <details class="report" id="jelentes"{% if report_open %} open{% endif %}>
-      <summary class="btn btn-ghost btn-sm">{% icon "flag" %}Jelentés</summary>
-      <form method="post" action="{% url 'listings:report_ad' ad.pk %}" class="form" novalidate>
-        {% csrf_token %}
-        <p class="muted small">Sértő vagy oda nem illő tartalmat látsz? Jelezd, és az ügyfélszolgálat megnézi.</p>
-        {% include "listings/_hidden_errors.html" with form=report_form %}
-        {% if images %}{% include "listings/_field.html" with field=report_form.target %}{% else %}<input type="hidden" name="target" value="ad">{% endif %}
-        {% include "listings/_field.html" with field=report_form.reason %}
-        <div class="form-actions"><button type="submit" class="btn btn-secondary">Jelentés küldése</button></div>
-      </form>
-    </details>
-  {% endif %}
-
-  {% if user.role == "master" %}
-    {% if my_application %}
-      <h2 class="section-title">Jelentkezésed</h2>
-      <div class="card">
-        <div class="card-top"><span class="badge {{ my_application.badge_class }}">{{ my_application.status_label }}</span></div>
-        {% if my_application.message %}<p>„{{ my_application.message }}”</p>{% endif %}
-        {% if my_application.wants_more_images %}<p class="wants-images">{% icon "image" %}Több képet kértél a hirdetőtől.</p>{% endif %}
-      </div>
-    {% elif ad.accepts_applications %}
-      <h2 class="section-title">Jelentkezés</h2>
-      <form method="post" action="{% url 'listings:apply' ad.pk %}" class="form" id="jelentkezes">
-        {% csrf_token %}
-        {% include "listings/_hidden_errors.html" with form=application_form %}
-        {% include "listings/_field.html" with field=application_form.message %}
-        <div class="form-field">
-          <label class="toggle"><input type="checkbox" name="{{ application_form.wants_more_images.html_name }}" id="{{ application_form.wants_more_images.id_for_label }}"{% if application_form.wants_more_images.value %} checked{% endif %}><span class="track"></span>{{ application_form.wants_more_images.label }}</label>
-          <span class="hint">{{ application_form.wants_more_images.help_text }}</span>
+      {% if user == ad.owner %}
+        <div class="card-actions">
+          {% if can_close %}
+            <form method="post" action="{% url 'listings:ad_set_status' ad.pk %}" data-confirm="{% translate "Lezárod a munkát?" %}" data-confirm-body="{% translate "Akkor zárd le, ha a mester elvégezte a munkát." %}" data-confirm-ok="{% translate "Lezárás" %}">
+              {% csrf_token %}<input type="hidden" name="status" value="done">
+              <button type="submit" class="btn btn-primary">{% translate "Lezárás" %}</button>
+            </form>
+          {% elif can_withdraw %}
+            <form method="post" action="{% url 'listings:ad_set_status' ad.pk %}" data-confirm="{% translate "Biztosan visszavonod?" %}" data-confirm-body="{% translate "A mesterek többé nem látják és nem jelentkezhetnek rá." %}" data-confirm-ok="{% translate "Visszavonás" %}">
+              {% csrf_token %}<input type="hidden" name="status" value="withdrawn">
+              <button type="submit" class="btn btn-ghost">{% translate "Hirdetés visszavonása" %}</button>
+            </form>
+          {% endif %}
+          {% if ad.is_editable %}<a class="btn btn-ghost" href="{% url 'listings:ad_edit' ad.pk %}">{% translate "Szerkesztés" %}</a>{% endif %}
         </div>
-        <div class="form-actions"><button type="submit" class="btn btn-primary">{% icon "tool" %}Jelentkezem</button></div>
-      </form>
+      {% endif %}
+
+      {% if image_form %}
+        <section class="image-upload" id="kepek" aria-labelledby="kepek-cim">
+          <h2 class="eyebrow" id="kepek-cim">{% translate "Képek hozzáadása" %}</h2>
+          {% if remaining_images %}
+            <form method="post" action="{% url 'listings:ad_add_images' ad.pk %}" enctype="multipart/form-data" class="form" novalidate>
+              {% csrf_token %}
+              {% include "listings/_hidden_errors.html" with form=image_form %}
+              <div class="form-field{% if image_form.images.errors %} has-error{% endif %}">
+                <span class="label">{% translate "Újabb képek" %} <span class="muted small">{% blocktranslate with n=remaining_images %}(még {{ n }} tölthető fel){% endblocktranslate %}</span></span>
+                <label class="dropzone" for="{{ image_form.images.id_for_label }}">{% translate "Húzd ide a képeket, vagy" %} <u>{% translate "kattints a tallózáshoz" %}</u></label>
+                {{ image_form.images }}
+                {% for error in image_form.images.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+              </div>
+              <div class="form-actions"><button type="submit" class="btn btn-secondary">{% icon "plus" %}{% translate "Képek feltöltése" %}</button></div>
+            </form>
+          {% else %}
+            <p class="muted small">{% translate "A hirdetéshez már nem tölthetsz fel több képet (legfeljebb 10 lehet)." %}</p>
+          {% endif %}
+        </section>
+      {% endif %}
+
+      {% if report_form %}
+        <details class="report" id="jelentes"{% if report_open %} open{% endif %}>
+          <summary class="btn btn-ghost btn-sm">{% icon "flag" %}{% translate "Jelentés" %}</summary>
+          <form method="post" action="{% url 'listings:report_ad' ad.pk %}" class="form" novalidate>
+            {% csrf_token %}
+            <p class="muted small">{% translate "Sértő vagy oda nem illő tartalmat látsz? Jelezd, és az ügyfélszolgálat megnézi." %}</p>
+            {% include "listings/_hidden_errors.html" with form=report_form %}
+            {% if images %}{% include "listings/_field.html" with field=report_form.target %}{% else %}<input type="hidden" name="target" value="ad">{% endif %}
+            {% include "listings/_field.html" with field=report_form.reason %}
+            <div class="form-actions"><button type="submit" class="btn btn-secondary">{% translate "Jelentés küldése" %}</button></div>
+          </form>
+        </details>
+      {% endif %}
+      {% include "listings/_moderation.html" %}
+    </div>
+
+    {% if user == ad.owner %}
+      <aside class="side" aria-label="{% translate "Jelentkezők" %}">
+        <div class="side-head"><h2 class="eyebrow">{% translate "Jelentkezők" %}</h2><span class="count">{{ applications|length|stringformat:"02d" }}</span></div>
+        {% for application in applications %}
+          {% with profile=application.master.master_profile %}
+          <div class="app{% if application.badge_class == 'badge-rejected' %} is-rejected{% endif %}{% if profile %}{% with first=profile.professions.all|first %} cat-{{ first.name|slugify }}{% endwith %}{% endif %}" style="--i: {{ forloop.counter0 }}">
+            <span class="rank">{{ forloop.counter|stringformat:"02d" }}</span>
+            <h3>{{ application.master.name }}<span class="badge {{ application.badge_class }}">{{ application.status_label }}</span></h3>
+            <div>{% if profile %}<span class="trade-label">{{ profile.professions.all|join:" · " }}</span>{% endif %} <span class="rating-none">{% translate "Még nincs értékelés" %}</span></div>
+            {% if application.message %}<p>„{{ application.message }}”</p>{% endif %}
+            {% if application.wants_more_images %}<p class="wants-images">{% icon "image" %}{% translate "Több képet kér a munkáról." %}{% if image_form and remaining_images %} <a href="#kepek">{% translate "Képek feltöltése" %}</a>{% endif %}</p>{% endif %}
+            {% if ad.accepts_applications %}
+              <form method="post" action="{% url 'listings:choose_master' ad.pk application.pk %}" data-confirm="{% blocktranslate with name=application.master.name %}{{ name }} kiválasztása{% endblocktranslate %}" data-confirm-body="{% translate "A többi jelentkezést elutasítjuk, a hirdetés Folyamatban állapotba kerül." %}" data-confirm-ok="{% translate "Kiválasztom" %}">
+                {% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm">{% translate "Kiválasztom" %}</button>
+              </form>
+            {% endif %}
+          </div>
+          {% endwith %}
+        {% empty %}
+          <div class="side-body"><h3>{% translate "Még nincs jelentkező" %}</h3><p class="muted">{% translate "Amint egy környékbeli mester jelentkezik, itt látod." %}</p></div>
+        {% endfor %}
+      </aside>
+    {% elif user.role == "master" %}
+      <aside class="side" aria-label="{% translate "Jelentkezés" %}">
+        <div class="side-head"><h2 class="eyebrow">{% if my_application %}{% translate "Jelentkezésed" %}{% else %}{% translate "Jelentkezés" %}{% endif %}</h2>{% if distance is not None %}<span class="count">{{ distance|floatformat:1 }} km</span>{% endif %}</div>
+        <div class="side-body">
+          {% if my_application %}
+            <span class="badge {{ my_application.badge_class }}">{{ my_application.status_label }}</span>
+            {% if my_application.message %}<p>„{{ my_application.message }}”</p>{% endif %}
+            {% if my_application.wants_more_images %}<p class="wants-images">{% icon "image" %}{% translate "Több képet kértél a hirdetőtől." %}</p>{% endif %}
+            {% if ad.accepts_applications %}
+              <form method="post" action="{% url 'listings:withdraw_application' ad.pk %}" data-confirm="{% translate "Visszavonod a jelentkezést?" %}" data-confirm-ok="{% translate "Visszavonás" %}">
+                {% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm">{% translate "Jelentkezés visszavonása" %}</button>
+              </form>
+            {% endif %}
+          {% elif ad.accepts_applications %}
+            <form method="post" action="{% url 'listings:apply' ad.pk %}" class="form" id="jelentkezes">
+              {% csrf_token %}
+              {% include "listings/_hidden_errors.html" with form=application_form %}
+              {% include "listings/_field.html" with field=application_form.message %}
+              <div class="form-field">
+                <label class="toggle"><input type="checkbox" name="{{ application_form.wants_more_images.html_name }}" id="{{ application_form.wants_more_images.id_for_label }}"{% if application_form.wants_more_images.value %} checked{% endif %}><span class="track"></span>{{ application_form.wants_more_images.label }}</label>
+                <span class="hint">{{ application_form.wants_more_images.help_text }}</span>
+              </div>
+              <button type="submit" class="btn btn-primary btn-block">{% translate "Jelentkezem" %}</button>
+            </form>
+          {% else %}
+            <button type="button" class="btn btn-primary btn-block" disabled>{% translate "Jelentkezem" %}</button>
+          {% endif %}
+        </div>
+      </aside>
     {% endif %}
-  {% endif %}
-{% endif %}
+  </div>
 {% endblock %}

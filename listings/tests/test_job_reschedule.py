@@ -4,6 +4,7 @@ import smtplib
 from datetime import datetime, timezone as dt_timezone
 from unittest import mock
 
+from django.conf import settings
 from django.core import mail
 from django.core.exceptions import ImproperlyConfigured
 from django.core.mail import BadHeaderError
@@ -228,6 +229,19 @@ class RescheduleEmailTests(RescheduleTestCase):
         self.assertIn("2026. december 8. 14:00", body)  # the old time, Belgrade wall clock (stored 13:00 UTC)
         self.assertIn("2026. december 9. 10:00", body)  # the new one
         self.assertIn(f"https://testserver{reverse('listings:ad_detail', args=[self.ad.pk])}", body)
+
+    def test_the_mail_is_in_the_owners_language_not_the_masters(self):
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "sr-latn"  # the master browses in Serbian
+        self.move()
+        self.assertIn("Szia, Teszt Elek!", mail.outbox[0].body)
+        self.assertIn("2026. december 9. 10:00", mail.outbox[0].body)
+
+    def test_a_serbian_owner_gets_it_in_serbian_from_a_hungarian_master(self):
+        self.owner.language = "sr-latn"
+        self.owner.save()
+        self.move()
+        self.assertIn("Zdravo, Teszt Elek!", mail.outbox[0].body)
+        self.assertNotIn("Szia", mail.outbox[0].body)
 
     def test_the_mail_has_no_phone_number_or_other_personal_data(self):
         self.move()

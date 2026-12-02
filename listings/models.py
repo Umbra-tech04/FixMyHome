@@ -1,32 +1,58 @@
+from io import BytesIO
+from pathlib import Path
+
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.files.base import ContentFile
 from django.db import models, transaction
 from django.db.models import F, Q
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.utils import timezone
+from django.utils.translation import gettext, gettext_noop
+from django.utils.translation import gettext_lazy as _
+from PIL import Image, ImageOps
 
 from config.db_constraints import coordinate_constraints, not_empty, one_of
-from listings.pricing import MAX_PRICE, PriceUnit, format_price
+from listings.pricing import MAX_PRICE, PriceUnit
 
 
 class Category(models.Model):
-    name = models.CharField("név", max_length=80, unique=True)
+    name = models.CharField(_("név"), max_length=80, unique=True)
 
     class Meta:
         ordering = ["name"]
-        constraints = [not_empty("name", "listings_category_name_not_empty", "A név nem lehet üres.")]
-        verbose_name = "kategória"
-        verbose_name_plural = "kategóriák"
+        constraints = [not_empty("name", "listings_category_name_not_empty", _("A név nem lehet üres."))]
+        verbose_name = _("kategória")
+        verbose_name_plural = _("kategóriák")
 
     def __str__(self):
-        return self.name
+        return gettext(self.name)
+
+
+# A seedelt szakmák (0002_seed_categories) nevei a makemessages-nek: a Category.__str__ fordítja őket.
+# TODO(shortcut): csak ezek a nevek fordulnak, az adminban felvett új kategória nem; ha a kategóriák szerkeszthetők
+# lesznek, kell egy name_sr mező vagy fordítási tábla.
+CATEGORY_NAMES = (
+    gettext_noop("Vízszerelő"),
+    gettext_noop("Villanyszerelő"),
+    gettext_noop("Festő"),
+    gettext_noop("Hegesztő"),
+    gettext_noop("Asztalos"),
+    gettext_noop("Kőműves"),
+    gettext_noop("Fűtésszerelő"),
+    gettext_noop("Burkoló"),
+    gettext_noop("Lakatos"),
+    gettext_noop("Tetőfedő"),
+)
 
 
 # Module level, so Meta.constraints can see it (a nested Meta does not see the class body); use it as Ad.Status.
 class AdStatus(models.TextChoices):
-    OPEN = "open", "Nyitott"
-    IN_PROGRESS = "in_progress", "Folyamatban"
-    DONE = "done", "Lezárva"
-    WITHDRAWN = "withdrawn", "Visszavonva"
+    OPEN = "open", _("Nyitott")
+    IN_PROGRESS = "in_progress", _("Folyamatban")
+    DONE = "done", _("Lezárva")
+    WITHDRAWN = "withdrawn", _("Visszavonva")
 
 
 class Ad(models.Model):
@@ -45,13 +71,13 @@ class Ad(models.Model):
     }
 
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="ads")
-    title = models.CharField("cím", max_length=150)
-    description = models.TextField("leírás")
-    category = models.ForeignKey(Category, on_delete=models.PROTECT, verbose_name="kategória")
-    location_text = models.CharField("helyszín", max_length=200)
+    title = models.CharField(_("cím"), max_length=150)
+    description = models.TextField(_("leírás"))
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, verbose_name=_("kategória"))
+    location_text = models.CharField(_("helyszín"), max_length=200)
     latitude = models.FloatField(null=True, blank=True)
     longitude = models.FloatField(null=True, blank=True)
-    status = models.CharField("állapot", max_length=20, choices=Status.choices, default=Status.OPEN)
+    status = models.CharField(_("állapot"), max_length=20, choices=Status.choices, default=Status.OPEN)
     chosen_master = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="chosen_ads",
     )
@@ -64,21 +90,21 @@ class Ad(models.Model):
         # are a team decision (PR 5).
         constraints = [
             *coordinate_constraints("listings_ad"),
-            one_of("status", AdStatus, "listings_ad_status_valid", "Érvénytelen állapot."),
+            one_of("status", AdStatus, "listings_ad_status_valid", _("Érvénytelen állapot.")),
             models.CheckConstraint(
                 condition=Q(chosen_master__isnull=True) | ~Q(owner=F("chosen_master")),
                 name="listings_ad_owner_not_chosen_master",
-                violation_error_message="A hirdetés gazdája nem lehet a kiválasztott mester.",
+                violation_error_message=_("A hirdetés gazdája nem lehet a kiválasztott mester."),
             ),
-            not_empty("title", "listings_ad_title_not_empty", "A cím nem lehet üres."),
+            not_empty("title", "listings_ad_title_not_empty", _("A cím nem lehet üres.")),
         ]
         indexes = [
             # listings.geo.nearby_open_ads (the master's home page): status='open' AND category_id=?. The FK index
             # on category alone also walks the category's done and withdrawn ads, which only grow.
             models.Index(fields=["category", "status"], name="ad_category_status_idx"),
         ]
-        verbose_name = "hirdetés"
-        verbose_name_plural = "hirdetések"
+        verbose_name = _("hirdetés")
+        verbose_name_plural = _("hirdetések")
 
     def __str__(self):
         return self.title
@@ -89,7 +115,8 @@ class Ad(models.Model):
     def transition_to(self, status):
         if not self.can_transition_to(status):
             target = dict(self.Status.choices).get(status, status)
-            raise ValidationError(f"Ez az állapotváltás nem lehetséges: {self.get_status_display()} → {target}.")
+            raise ValidationError(_("Ez az állapotváltás nem lehetséges: %(current)s → %(target)s.")
+                                  % {"current": self.get_status_display(), "target": target})
         self.status = status
 
     def _lock_and_refresh_status(self):
@@ -134,9 +161,9 @@ class Ad(models.Model):
 
 # Module level for the same reason as AdStatus; use it as Job.Status.
 class JobStatus(models.TextChoices):
-    ASSIGNED = "assigned", "Elvállalva"
-    IN_PROGRESS = "in_progress", "Folyamatban"
-    DONE = "done", "Lezárva"
+    ASSIGNED = "assigned", _("Elvállalva")
+    IN_PROGRESS = "in_progress", _("Folyamatban")
+    DONE = "done", _("Lezárva")
 
 
 class Job(models.Model):
@@ -157,13 +184,13 @@ class Job(models.Model):
     }
 
     # CASCADE for both is provisional: deletion rules are an open team decision (see the README).
-    ad = models.OneToOneField(Ad, on_delete=models.CASCADE, related_name="job", verbose_name="hirdetés")
+    ad = models.OneToOneField(Ad, on_delete=models.CASCADE, related_name="job", verbose_name=_("hirdetés"))
     master = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="jobs",
-                               verbose_name="mester")
-    status = models.CharField("állapot", max_length=20, choices=Status.choices, default=Status.ASSIGNED)
-    scheduled_at = models.DateTimeField("időpont", null=True, blank=True)
+                               verbose_name=_("mester"))
+    status = models.CharField(_("állapot"), max_length=20, choices=Status.choices, default=Status.ASSIGNED)
+    scheduled_at = models.DateTimeField(_("időpont"), null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
-    closed_at = models.DateTimeField("lezárva", null=True, blank=True)
+    closed_at = models.DateTimeField(_("lezárva"), null=True, blank=True)
     # Who has already confirmed that the work is done (the two-sided confirmation builds on these).
     customer_confirmed_at = models.DateTimeField(null=True, blank=True)
     master_confirmed_at = models.DateTimeField(null=True, blank=True)
@@ -171,16 +198,16 @@ class Job(models.Model):
     class Meta:
         ordering = ["-created_at"]
         constraints = [
-            one_of("status", JobStatus, "listings_job_status_valid", "Érvénytelen állapot."),
+            one_of("status", JobStatus, "listings_job_status_valid", _("Érvénytelen állapot.")),
             # Deliberately one-way: a done job may have no closed_at (jobs migrated from old ads have none).
             models.CheckConstraint(
                 condition=Q(closed_at__isnull=True) | Q(status=JobStatus.DONE),
                 name="listings_job_closed_at_only_when_done",
-                violation_error_message="Csak lezárt munkának lehet lezárási ideje.",
+                violation_error_message=_("Csak lezárt munkának lehet lezárási ideje."),
             ),
         ]
-        verbose_name = "munka"
-        verbose_name_plural = "munkák"
+        verbose_name = _("munka")
+        verbose_name_plural = _("munkák")
 
     def __str__(self):
         return f"{self.master} → {self.ad}"
@@ -191,7 +218,8 @@ class Job(models.Model):
     def transition_to(self, status):
         if not self.can_transition_to(status):
             target = dict(self.Status.choices).get(status, status)
-            raise ValidationError(f"Ez az állapotváltás nem lehetséges: {self.get_status_display()} → {target}.")
+            raise ValidationError(_("Ez az állapotváltás nem lehetséges: %(current)s → %(target)s.")
+                                  % {"current": self.get_status_display(), "target": target})
         self.status = status
 
     def start(self):
@@ -220,33 +248,70 @@ class Job(models.Model):
         return self.BADGE_CLASSES[self.status]
 
 
+IMAGE_MAX_SIDE = 1600
+IMAGE_QUALITY = 82
+# A tiny PNG can claim 12000×12000 px and take hundreds of MB to decode. Pillow refuses to open an image over twice
+# this many pixels (DecompressionBombError), and Django's ImageField turns that into an "invalid image" form error.
+Image.MAX_IMAGE_PIXELS = 40_000_000
+
+
+def shrink_image(file):
+    """JPEG, a hosszabb oldal legfeljebb IMAGE_MAX_SIDE, az EXIF szerint elforgatva; az átlátszó rész fehér."""
+    with Image.open(file) as source:
+        source.draft("RGB", (IMAGE_MAX_SIDE, IMAGE_MAX_SIDE))  # a JPEG is decoded at a reduced scale already
+        image = ImageOps.exif_transpose(source)
+        image.thumbnail((IMAGE_MAX_SIDE, IMAGE_MAX_SIDE))
+        if image.mode != "RGB":
+            # Az átlátszó PNG sima RGB-re alakítva fekete lenne: fehér háttérre tesszük.
+            rgba = image.convert("RGBA")
+            image = Image.new("RGB", rgba.size, "white")
+            image.paste(rgba, mask=rgba)
+        out = BytesIO()
+        image.save(out, "JPEG", quality=IMAGE_QUALITY, optimize=True)
+    return ContentFile(out.getvalue(), name=f"{Path(file.name).stem}.jpg")
+
+
 class AdImage(models.Model):
     ad = models.ForeignKey(Ad, on_delete=models.CASCADE, related_name="images")
     image = models.ImageField(upload_to="ads/")
 
     class Meta:
+        verbose_name = _("hirdetéskép")
+        verbose_name_plural = _("hirdetésképek")
         # Feltöltési sorrend: a galéria és a jelentés űrlap „1. kép, 2. kép…” számozása így mindig ugyanaz.
         ordering = ["pk"]
+
+    def save(self, *args, **kwargs):
+        # Csak az új feltöltést (a már tárolt kép nem változik): a nagy kép lassan tölt be.
+        if self.image and not self.image._committed:
+            self.image = shrink_image(self.image)
+        super().save(*args, **kwargs)
+
+
+@receiver(post_delete, sender=AdImage)
+def delete_image_file(sender, instance, **kwargs):
+    # A törölt (pl. sértő) kép a régi URL-jén se legyen elérhető; csak sikeres törlés után.
+    transaction.on_commit(lambda: instance.image.delete(save=False))
 
 
 class Application(models.Model):
     ad = models.ForeignKey(Ad, on_delete=models.CASCADE, related_name="applications")
     master = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="applications")
-    message = models.TextField("üzenet", blank=True)
+    message = models.TextField(_("üzenet"), blank=True)
     # A mester jelentkezéskor kérhet még képet; a hirdető a hirdetés oldalán tölthet fel hozzá.
-    wants_more_images = models.BooleanField("több képet kér", default=False)
+    wants_more_images = models.BooleanField(_("több képet kér"), default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=["ad", "master"], name="unique_application_per_ad_and_master")]
-        verbose_name = "jelentkezés"
-        verbose_name_plural = "jelentkezések"
+        verbose_name = _("jelentkezés")
+        verbose_name_plural = _("jelentkezések")
 
     def __str__(self):
         return f"{self.master} → {self.ad}"
 
     # Az állapot nincs tárolva: az ad.chosen_master-ből következik.
-    STATUS_LABELS = {"pending": "Függőben", "accepted": "Elfogadva", "rejected": "Elutasítva"}
+    STATUS_LABELS = {"pending": _("Függőben"), "accepted": _("Elfogadva"), "rejected": _("Elutasítva")}
     STATUS_BADGES = {"pending": "badge-pending", "accepted": "badge-accepted", "rejected": "badge-rejected"}
 
     @property
@@ -268,9 +333,9 @@ class Application(models.Model):
 # The old coarse price, kept only so that existing rows survive (see ServiceListing.price_category).
 # Module level for the same reason as AdStatus; use it as ServiceListing.PriceCategory.
 class PriceCategory(models.TextChoices):
-    LOW = "low", "Olcsó"
-    MEDIUM = "medium", "Közepes"
-    HIGH = "high", "Drága"
+    LOW = "low", _("Olcsó")
+    MEDIUM = "medium", _("Közepes")
+    HIGH = "high", _("Drága")
 
 
 class ServiceListing(models.Model):
@@ -278,19 +343,19 @@ class ServiceListing(models.Model):
     PriceUnit = PriceUnit
 
     master = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="services")
-    title = models.CharField("megnevezés", max_length=150)
-    description = models.TextField("leírás")
-    category = models.ForeignKey(Category, on_delete=models.PROTECT, verbose_name="kategória")
-    service_area = models.CharField("működési terület", max_length=200)
+    title = models.CharField(_("megnevezés"), max_length=150)
+    description = models.TextField(_("leírás"))
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, verbose_name=_("kategória"))
+    service_area = models.CharField(_("működési terület"), max_length=200)
     # LEGACY: the price category the services had before the exact price. Not shown and not editable any more;
     # new rows leave it empty. The column stays so no existing service is lost; dropping it is a later team decision.
-    price_category = models.CharField("árkategória (régi)", max_length=10, choices=PriceCategory.choices,
+    price_category = models.CharField(_("árkategória (régi)"), max_length=10, choices=PriceCategory.choices,
                                       null=True, blank=True)
     # The exact price. Empty only on the old rows (the form asks for all of it): they show "Ár egyeztetés alapján".
-    price_amount = models.PositiveIntegerField("ár (din)", null=True, blank=True)
-    price_unit = models.CharField("egység", max_length=10, choices=PriceUnit.choices, null=True, blank=True)
-    price_from = models.BooleanField("kiinduló ár („-tól”)", default=False)
-    is_active = models.BooleanField("aktív", default=True)
+    price_amount = models.PositiveIntegerField(_("ár (din)"), null=True, blank=True)
+    price_unit = models.CharField(_("egység"), max_length=10, choices=PriceUnit.choices, null=True, blank=True)
+    price_from = models.BooleanField(_("kiinduló ár („-tól”)"), default=False)
+    is_active = models.BooleanField(_("aktív"), default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
@@ -298,31 +363,27 @@ class ServiceListing(models.Model):
         constraints = [
             # Every rule on the price columns lets NULL through (the old rows have no price).
             one_of("price_category", PriceCategory, "listings_servicelisting_price_category_valid",
-                   "Érvénytelen árkategória.", nullable=True),
-            one_of("price_unit", PriceUnit, "listings_servicelisting_price_unit_valid", "Érvénytelen egység.",
+                   _("Érvénytelen árkategória."), nullable=True),
+            one_of("price_unit", PriceUnit, "listings_servicelisting_price_unit_valid", _("Érvénytelen egység."),
                    nullable=True),
             models.CheckConstraint(
                 condition=Q(price_amount__isnull=True) | Q(price_amount__gte=1, price_amount__lte=MAX_PRICE),
                 name="listings_servicelisting_price_amount_range",
-                violation_error_message=f"Az árnak 1 és {MAX_PRICE:,} din között kell lennie.".replace(",", " "),
+                violation_error_message=_("Az árnak 1 és %(max)s din között kell lennie.") % {"max": f"{MAX_PRICE:,}".replace(",", " ")},
             ),
             models.CheckConstraint(
                 condition=Q(price_amount__isnull=True, price_unit__isnull=True)
                 | Q(price_amount__isnull=False, price_unit__isnull=False),
                 name="listings_servicelisting_price_amount_with_unit",
-                violation_error_message="Az összeget és az egységet együtt kell megadni (vagy egyiket sem).",
+                violation_error_message=_("Az összeget és az egységet együtt kell megadni (vagy egyiket sem)."),
             ),
-            not_empty("title", "listings_servicelisting_title_not_empty", "A megnevezés nem lehet üres."),
+            not_empty("title", "listings_servicelisting_title_not_empty", _("A megnevezés nem lehet üres.")),
         ]
-        verbose_name = "szolgáltatás-hirdetés"
-        verbose_name_plural = "szolgáltatás-hirdetések"
+        verbose_name = _("szolgáltatás-hirdetés")
+        verbose_name_plural = _("szolgáltatás-hirdetések")
 
     def __str__(self):
         return self.title
-
-    @property
-    def price_text(self):
-        return format_price(self.price_amount, self.price_unit, self.price_from)
 
 
 class AppendOnlyQuerySet(models.QuerySet):
@@ -338,23 +399,23 @@ class DeletionLog(models.Model):
 
     deleted_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+",
-        verbose_name="törölte",
+        verbose_name=_("törölte"),
     )
     # Szöveges másolat: a fiók törlése után is látszik, ki törölt.
-    deleted_by_label = models.CharField("törölte (név, e-mail)", max_length=420)
-    created_at = models.DateTimeField("mikor", auto_now_add=True)
-    reason = models.TextField("indok")
-    object_type = models.CharField("típus", max_length=80)
-    object_id = models.PositiveBigIntegerField("azonosító")
-    object_repr = models.TextField("törölt tartalom")
+    deleted_by_label = models.CharField(_("törölte (név, e-mail)"), max_length=420)
+    created_at = models.DateTimeField(_("mikor"), auto_now_add=True)
+    reason = models.TextField(_("indok"))
+    object_type = models.CharField(_("típus"), max_length=80)
+    object_id = models.PositiveBigIntegerField(_("azonosító"))
+    object_repr = models.TextField(_("törölt tartalom"))
 
     objects = AppendOnlyQuerySet.as_manager()
 
     class Meta:
         ordering = ["-created_at", "-pk"]
-        constraints = [not_empty("reason", "listings_deletionlog_reason_not_empty", "Az indok nem lehet üres.")]
-        verbose_name = "törlési naplóbejegyzés"
-        verbose_name_plural = "törlési napló"
+        constraints = [not_empty("reason", "listings_deletionlog_reason_not_empty", _("Az indok nem lehet üres."))]
+        verbose_name = _("törlési naplóbejegyzés")
+        verbose_name_plural = _("törlési napló")
 
     def __str__(self):
         return f"{self.object_type} #{self.object_id}"
@@ -369,11 +430,11 @@ class DeletionLog(models.Model):
 
 
 class ReportReason(models.TextChoices):
-    OFFENSIVE = "offensive", "Sértő vagy durva tartalom"
-    INAPPROPRIATE = "inappropriate", "Oda nem illő kép vagy szöveg"
-    SCAM = "scam", "Csalás, átverés"
-    SPAM = "spam", "Reklám, kéretlen tartalom"
-    OTHER = "other", "Egyéb"
+    OFFENSIVE = "offensive", _("Sértő vagy durva tartalom")
+    INAPPROPRIATE = "inappropriate", _("Oda nem illő kép vagy szöveg")
+    SCAM = "scam", _("Csalás, átverés")
+    SPAM = "spam", _("Reklám, kéretlen tartalom")
+    OTHER = "other", _("Egyéb")
 
 
 class Report(models.Model):
@@ -382,25 +443,25 @@ class Report(models.Model):
     Reason = ReportReason
 
     reporter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reports",
-                                 verbose_name="jelentette")
-    ad = models.ForeignKey(Ad, on_delete=models.CASCADE, related_name="reports", verbose_name="hirdetés")
+                                 verbose_name=_("jelentette"))
+    ad = models.ForeignKey(Ad, on_delete=models.CASCADE, related_name="reports", verbose_name=_("hirdetés"))
     image = models.ForeignKey(AdImage, null=True, blank=True, on_delete=models.CASCADE, related_name="reports",
-                              verbose_name="kép")
-    reason = models.CharField("ok", max_length=20, choices=Reason.choices)
-    created_at = models.DateTimeField("mikor", auto_now_add=True)
+                              verbose_name=_("kép"))
+    reason = models.CharField(_("ok"), max_length=20, choices=Reason.choices)
+    created_at = models.DateTimeField(_("mikor"), auto_now_add=True)
 
     class Meta:
         ordering = ["-created_at", "-pk"]
         constraints = [
-            one_of("reason", ReportReason, "listings_report_reason_valid", "Válassz egy okot a listából."),
+            one_of("reason", ReportReason, "listings_report_reason_valid", _("Válassz egy okot a listából.")),
             # Ugyanazt csak egyszer: a hirdetést (kép nélkül) és minden képet külön.
             models.UniqueConstraint(fields=["reporter", "ad"], condition=Q(image__isnull=True),
-                                    name="listings_report_once_per_ad", violation_error_message="Ezt már jelentetted."),
+                                    name="listings_report_once_per_ad", violation_error_message=_("Ezt már jelentetted.")),
             models.UniqueConstraint(fields=["reporter", "image"], condition=Q(image__isnull=False),
-                                    name="listings_report_once_per_image", violation_error_message="Ezt már jelentetted."),
+                                    name="listings_report_once_per_image", violation_error_message=_("Ezt már jelentetted.")),
         ]
-        verbose_name = "jelentés"
-        verbose_name_plural = "jelentések"
+        verbose_name = _("jelentés")
+        verbose_name_plural = _("jelentések")
 
     def __str__(self):
         return f"{self.ad} – {'kép' if self.image_id else 'hirdetés'}: {self.get_reason_display()}"

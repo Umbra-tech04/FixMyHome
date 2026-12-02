@@ -1,15 +1,16 @@
 {% extends "base.html" %}
-{% block title %}Elküldtük a levelet{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Elküldtük a levelet" %}{% endblock %}
 {% block main_class %} auth{% endblock %}
 {% block content %}
   <div class="card">
-    <div class="page-head"><div><h1 class="page-title">Elküldtük a levelet</h1><p class="page-lead">Nézd meg a postafiókodat.</p></div></div>
+    <div class="page-head"><div><h1 class="page-title">{% translate "Elküldtük a levelet" %}</h1><p class="page-lead">{% translate "Nézd meg a postafiókodat." %}</p></div></div>
     {% if company_registration %}
-      <p>Az e-mail-címedet a levélben lévő linken erősítheted meg. A link 24 óráig érvényes. A céges fiókkal a jóváhagyás után léphetsz be.</p>
+      <p>{% translate "Az e-mail-címedet a levélben lévő linken erősítheted meg. A link 24 óráig érvényes. A céges fiókkal a jóváhagyás után léphetsz be." %}</p>
     {% else %}
-      <p>A levélben lévő linkkel erősítsd meg az e-mail-címedet; utána be tudsz lépni. A link 24 óráig érvényes.</p>
+      <p>{% translate "A levélben lévő linkkel erősítsd meg az e-mail-címedet; utána be tudsz lépni. A link 24 óráig érvényes." %}</p>
     {% endif %}
-    <p class="muted small">Ha néhány percen belül sem érkezik meg, nézd meg a levélszemét mappát is, vagy <a href="{{ resend_url }}">kérj új levelet</a>.</p>
-    <a class="btn btn-primary btn-block" href="{{ login_url }}">Tovább a belépéshez</a>
+    <p class="muted small">{% blocktranslate %}Ha néhány percen belül sem érkezik meg, nézd meg a levélszemét mappát is, vagy <a href="{{ resend_url }}">kérj új levelet</a>.{% endblocktranslate %}</p>
+    <a class="btn btn-primary btn-block" href="{{ login_url }}">{% translate "Tovább a belépéshez" %}</a>
   </div>
 {% endblock %}

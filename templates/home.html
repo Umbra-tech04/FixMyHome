@@ -1,16 +1,17 @@
 {% extends "base.html" %}
-{% block title %}Szakember a környékeden{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Szakember a környékeden" %}{% endblock %}
 {% block content %}
   <div class="page-head">
     <div>
-      <p class="eyebrow">MesterKereső projekt</p>
-      <h1 class="page-title">Szakember a környékeden, pár kattintásra.</h1>
-      <p class="page-lead">{% if user.is_authenticated %}Szia, {{ user.name }}!{% else %}Add fel, mi a gond, és a közeli, megfelelő szakmájú mesterek jelentkeznek rá.{% endif %}</p>
+      <p class="eyebrow">{% translate "MesterKereső projekt" %}</p>
+      <h1 class="page-title">{% translate "Szakember a környékeden, pár kattintásra." %}</h1>
+      <p class="page-lead">{% if user.is_authenticated %}{% blocktranslate with name=user.name %}Szia, {{ name }}!{% endblocktranslate %}{% else %}{% translate "Add fel, mi a gond, és a közeli, megfelelő szakmájú mesterek jelentkeznek rá." %}{% endif %}</p>
     </div>
     {% if not user.is_authenticated %}
       <div class="row">
-        <a class="btn btn-primary" href="{% url 'login' %}">Belépés</a>
-        <a class="btn btn-secondary" href="{% url 'register' %}">Regisztráció</a>
+        <a class="btn btn-primary" href="{% url 'login' %}">{% translate "Belépés" %}</a>
+        <a class="btn btn-secondary" href="{% url 'register' %}">{% translate "Regisztráció" %}</a>
       </div>
     {% endif %}
   </div>

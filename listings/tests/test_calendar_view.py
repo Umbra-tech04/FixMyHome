@@ -59,12 +59,12 @@ class CalendarAccessTests(CalendarViewTestCase):
 
     def test_the_menu_has_a_calendar_item_for_masters_only(self):
         response = self.client.get(reverse("listings:my_jobs"))
-        self.assertContains(response, f'<a href="{self.url}">Naptár</a>', html=True)
+        self.assertContains(response, f'<a href="{self.url}"><span>Naptár</span></a>', html=True)
         self.client.force_login(self.owner)
         self.assertNotContains(self.client.get(reverse("listings:my_ads")), self.url)
 
     def test_the_menu_item_is_marked_on_the_calendar_page(self):
-        self.assertContains(self.get(), f'<a href="{self.url}" aria-current="page">Naptár</a>', html=True)
+        self.assertContains(self.get(), f'<a href="{self.url}" aria-current="page"><span>Naptár</span></a>', html=True)
 
 
 class WeekViewTests(CalendarViewTestCase):
