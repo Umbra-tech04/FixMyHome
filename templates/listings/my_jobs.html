@@ -8,14 +8,15 @@
   </div>
   {% if jobs %}
     <ul class="card-list one-col">
-      {% for ad in jobs %}
+      {% for job in jobs %}
+        {% with ad=job.ad %}
         <li class="card hoverable cat-{{ ad.category.name|slugify }}">
           <div class="card-main">
             <span class="trade-icon" aria-hidden="true">{% icon ad.category.name %}</span>
             <div>
               <div class="card-top">
                 <div><h3><a href="{% url 'listings:ad_detail' ad.pk %}">{{ ad.title }}</a></h3><span class="trade-label">{{ ad.category }}</span></div>
-                {% include "listings/_ad_badge.html" %}
+                {% include "listings/_job_badge.html" %}
               </div>
               <p class="card-desc">{{ ad.description }}</p>
               <div class="card-facts">
@@ -23,16 +24,22 @@
                 <span>{% icon "pin" %} {{ ad.location_text }}</span>
                 <span class="muted">{% icon "calendar" %} Még nincs időpont</span>
               </div>
+              {% if job.status == "assigned" %}
+                <form method="post" action="{% url 'listings:job_start' job.pk %}" class="card-actions">
+                  {% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">Munka megkezdése</button>
+                </form>
+              {% endif %}
             </div>
           </div>
         </li>
+        {% endwith %}
       {% endfor %}
     </ul>
   {% else %}
     <div class="empty-state">
       {% icon "inbox" %}
       <h3>Nincs ilyen munkád</h3>
-      <p>{% if selected == "closed" %}Még egy munkát sem zártak le.{% else %}Jelentkezz a környékbeli hirdetésekre, és itt látod az elvállalt munkákat.{% endif %}</p>
+      <p>{% if selected == "closed" %}Még egy munkát sem zártak le.{% elif selected == "assigned" %}Nincs elvállalt, még meg nem kezdett munkád.{% elif selected == "in_progress" %}Most nincs folyamatban lévő munkád.{% else %}Jelentkezz a környékbeli hirdetésekre, és itt látod az elvállalt munkákat.{% endif %}</p>
       <a class="btn btn-secondary" href="{% url 'listings:master_ads' %}">Hirdetések böngészése</a>
     </div>
   {% endif %}

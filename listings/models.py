@@ -1,7 +1,8 @@
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db import models
+from django.db import models, transaction
 from django.db.models import F, Q
+from django.utils import timezone
 
 from config.db_constraints import coordinate_constraints, not_empty, one_of
 
@@ -90,10 +91,32 @@ class Ad(models.Model):
             raise ValidationError(f"Ez az állapotváltás nem lehetséges: {self.get_status_display()} → {target}.")
         self.status = status
 
+    def _lock_and_refresh_status(self):
+        """Inside a transaction: lock the row and take the status from the database, so a change another request
+        committed after this ad was read (withdrawn, closed) is seen instead of overwritten. (SQLite has no row
+        locks; there the re-read narrows the window, PostgreSQL closes it.)"""
+        self.status = Ad.objects.select_for_update().values_list("status", flat=True).get(pk=self.pk)
+
     def choose(self, master):
-        self.transition_to(self.Status.IN_PROGRESS)
-        self.chosen_master = master
-        self.save(update_fields=["status", "chosen_master"])
+        # One transaction: an ad "in progress" always has its Job (a second Job for the ad is refused by the
+        # OneToOneField, and then the status change is rolled back too).
+        with transaction.atomic():
+            self._lock_and_refresh_status()
+            self.transition_to(self.Status.IN_PROGRESS)
+            self.chosen_master = master
+            self.save(update_fields=["status", "chosen_master"])
+            Job.objects.create(ad=self, master=master)
+
+    def close(self):
+        """The owner closes the ad; its Job (if it has one) is closed in the same transaction."""
+        with transaction.atomic():
+            self._lock_and_refresh_status()
+            self.transition_to(self.Status.DONE)
+            self.save(update_fields=["status"])
+            # Locked, so a master starting the job at the same moment waits for this and then sees it done.
+            job = Job.objects.select_for_update().filter(ad=self).first()
+            if job and job.status != Job.Status.DONE:
+                job.close()
 
     @property
     def accepts_applications(self):
@@ -102,6 +125,86 @@ class Ad(models.Model):
     @property
     def is_editable(self):
         return self.status in (self.Status.OPEN, self.Status.IN_PROGRESS)
+
+    @property
+    def badge_class(self):
+        return self.BADGE_CLASSES[self.status]
+
+
+# Module level for the same reason as AdStatus; use it as Job.Status.
+class JobStatus(models.TextChoices):
+    ASSIGNED = "assigned", "Elvállalva"
+    IN_PROGRESS = "in_progress", "Folyamatban"
+    DONE = "done", "Lezárva"
+
+
+class Job(models.Model):
+    """The work for an ad, created when the owner chooses a master. Its own table, because the schedule and the
+    two-sided confirmation (sprint 3) hang on it."""
+
+    Status = JobStatus
+
+    # Only forward, one step at a time; done is final.
+    TRANSITIONS = {
+        Status.ASSIGNED: {Status.IN_PROGRESS},
+        Status.IN_PROGRESS: {Status.DONE},
+    }
+    BADGE_CLASSES = {
+        Status.ASSIGNED: "badge-accepted",
+        Status.IN_PROGRESS: "badge-progress",
+        Status.DONE: "badge-closed",
+    }
+
+    # CASCADE for both is provisional: deletion rules are an open team decision (see the README).
+    ad = models.OneToOneField(Ad, on_delete=models.CASCADE, related_name="job", verbose_name="hirdetés")
+    master = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="jobs",
+                               verbose_name="mester")
+    status = models.CharField("állapot", max_length=20, choices=Status.choices, default=Status.ASSIGNED)
+    scheduled_at = models.DateTimeField("időpont", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    closed_at = models.DateTimeField("lezárva", null=True, blank=True)
+    # Who has already confirmed that the work is done (the two-sided confirmation builds on these).
+    customer_confirmed_at = models.DateTimeField(null=True, blank=True)
+    master_confirmed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        constraints = [
+            one_of("status", JobStatus, "listings_job_status_valid", "Érvénytelen állapot."),
+            # Deliberately one-way: a done job may have no closed_at (jobs migrated from old ads have none).
+            models.CheckConstraint(
+                condition=Q(closed_at__isnull=True) | Q(status=JobStatus.DONE),
+                name="listings_job_closed_at_only_when_done",
+                violation_error_message="Csak lezárt munkának lehet lezárási ideje.",
+            ),
+        ]
+        verbose_name = "munka"
+        verbose_name_plural = "munkák"
+
+    def __str__(self):
+        return f"{self.master} → {self.ad}"
+
+    def can_transition_to(self, status):
+        return status in self.TRANSITIONS.get(self.status, ())
+
+    def transition_to(self, status):
+        if not self.can_transition_to(status):
+            target = dict(self.Status.choices).get(status, status)
+            raise ValidationError(f"Ez az állapotváltás nem lehetséges: {self.get_status_display()} → {target}.")
+        self.status = status
+
+    def start(self):
+        self.transition_to(self.Status.IN_PROGRESS)
+        self.save(update_fields=["status"])
+
+    def close(self):
+        """The owner confirms the work: closed now, and a job the master has not started yet walks through
+        both steps (so the order is kept), saved once."""
+        if self.status == self.Status.ASSIGNED:
+            self.transition_to(self.Status.IN_PROGRESS)
+        self.transition_to(self.Status.DONE)
+        self.closed_at = self.customer_confirmed_at = timezone.now()
+        self.save(update_fields=["status", "closed_at", "customer_confirmed_at"])
 
     @property
     def badge_class(self):

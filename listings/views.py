@@ -15,7 +15,7 @@ from accounts.models import MasterProfile, Role
 from accounts.permissions import role_required
 from listings import audit, geo
 from listings.forms import AdForm, ApplicationForm, LocationForm, MasterProfileForm, ReportForm, ServiceListingForm
-from listings.models import Ad, Application, Category, DeletionLog, Report, ServiceListing
+from listings.models import Ad, Application, Category, DeletionLog, Job, Report, ServiceListing
 
 
 def _radius(request, default):
@@ -84,11 +84,14 @@ def ad_set_status(request, pk):
         messages.error(request, "Ismeretlen állapot.")
         return redirect("listings:ad_detail", pk=ad.pk)
     try:
-        ad.transition_to(target)
+        if target == Ad.Status.DONE:
+            ad.close()  # closes the Job too, in the same transaction
+        else:
+            ad.transition_to(target)
+            ad.save(update_fields=["status"])
     except ValidationError as error:
         messages.error(request, error.messages[0])
     else:
-        ad.save(update_fields=["status"])
         messages.success(request, f"A hirdetés állapota: {ad.get_status_display()}.")
     return redirect("listings:ad_detail", pk=ad.pk)
 
@@ -102,6 +105,11 @@ def choose_master(request, pk, application_pk):
         ad.choose(application.master)
     except ValidationError as error:
         messages.error(request, error.messages[0])
+    except IntegrityError:
+        if not Job.objects.filter(ad=ad).exists():
+            raise  # some other rule failed: not a double click, so do not report it as one
+        # Parallel double click: the ad already has its Job (the ad change was rolled back).
+        messages.error(request, "Ehhez a hirdetéshez már van munka.")
     else:
         messages.success(request, f"Kiválasztottad: {application.master.name}.")
     return redirect("listings:ad_detail", pk=ad.pk)
@@ -317,23 +325,39 @@ def master_ads(request):
 
 
 JOB_FILTERS = {
-    "in_progress": ("Folyamatban", [Ad.Status.IN_PROGRESS]),
-    "closed": ("Lezárva", [Ad.Status.DONE]),
+    "assigned": ("Elvállalva", Job.Status.ASSIGNED),
+    "in_progress": ("Folyamatban", Job.Status.IN_PROGRESS),
+    "closed": ("Lezárva", Job.Status.DONE),
     "all": ("Mind", None),
 }
 
 
 @role_required(Role.MASTER)
 def my_jobs(request):
-    selected = request.GET.get("allapot", "in_progress")
+    selected = request.GET.get("allapot", "all")
     if selected not in JOB_FILTERS:
-        selected = "in_progress"
-    jobs = Ad.objects.filter(chosen_master=request.user).select_related("owner", "category")
-    statuses = JOB_FILTERS[selected][1]
-    if statuses:
-        jobs = jobs.filter(status__in=statuses)
+        selected = "all"
+    jobs = Job.objects.filter(master=request.user).select_related("ad__owner", "ad__category")
+    status = JOB_FILTERS[selected][1]
+    if status:
+        jobs = jobs.filter(status=status)
     filters = [(key, label) for key, (label, _) in JOB_FILTERS.items()]
     return render(request, "listings/my_jobs.html", {"jobs": jobs, "selected": selected, "filters": filters})
+
+
+@role_required(Role.MASTER)
+@require_POST
+def job_start(request, pk):
+    with transaction.atomic():
+        # Locked: the owner closing the ad at the same moment cannot be overwritten by this save.
+        job = get_object_or_404(Job.objects.select_for_update(), pk=pk, master=request.user)
+        try:
+            job.start()
+        except ValidationError as error:
+            messages.error(request, error.messages[0])
+        else:
+            messages.success(request, "A munka megkezdődött.")
+    return redirect("listings:my_jobs")
 
 
 @role_required(Role.MASTER)

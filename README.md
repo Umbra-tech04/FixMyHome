@@ -27,17 +27,21 @@ Helyi PostgreSQL (opcionális): `docker compose up -d db`, majd a `.env`-be: `DA
 
 ### Adatbázis-szabályok
 
-A fontos szabályokat az adatbázis is kikényszeríti (`accounts/0006_db_constraints`, `listings/0004_db_constraints`), nem csak a Python kód. Így a `queryset.update()`, a `bulk_create()`, a shell, a nyers SQL vagy egy import sem vihet be rossz adatot (`IntegrityError` jön). Az admin és a modellűrlapok ugyanezt magyar hibaüzenettel mutatják (`violation_error_message`).
+A fontos szabályokat az adatbázis is kikényszeríti (`accounts/0006_db_constraints`, `listings/0004_db_constraints`, a munkáké a `listings/0007_job`), nem csak a Python kód. Így a `queryset.update()`, a `bulk_create()`, a shell, a nyers SQL vagy egy import sem vihet be rossz adatot (`IntegrityError` jön). Az admin és a modellűrlapok ugyanezt magyar hibaüzenettel mutatják (`violation_error_message`).
 
 - **E-mail:** kis- és nagybetűtől függetlenül egyedi (`UniqueConstraint(Lower("email"))`, a `unique=True` mellett), és nem lehet üres.
-- **Értékkészlet:** `User.role`, `Ad.status`, `ServiceListing.price_category` csak a kódban felsorolt értékek egyike lehet. Új érték felvételekor a `makemigrations` új migrációt készít a szabályhoz; a `makemigrations --check` jelzi, ha ez elmaradt.
+- **Értékkészlet:** `User.role`, `Ad.status`, `Job.status`, `ServiceListing.price_category` csak a kódban felsorolt értékek egyike lehet. Új érték felvételekor a `makemigrations` új migrációt készít a szabályhoz; a `makemigrations --check` jelzi, ha ez elmaradt.
 - **Koordináták** (`Ad`, `MasterProfile`): szélesség -90..90, hosszúság -180..180, és vagy mindkettő meg van adva, vagy egyik sem.
 - **Hirdetés:** a gazdája nem lehet a kiválasztott mester.
+- **Munka:** a lezárási idő (`Job.closed_at`) csak lezárt munkánál lehet kitöltve. Fordítva nem kötelező: egy lezárt munkának lehet üres a lezárási ideje (a migrált munkáké üres). Egy hirdetéshez legfeljebb egy munka tartozik (`OneToOneField`).
 - **Üres szöveg:** az `Ad` és a `ServiceListing` címe, valamint a `Category` neve nem lehet üres (`""`). A csak szóközből álló szöveget az adatbázis nem tiltja; az űrlapok levágják a szóközöket.
 - **Index:** `Ad(category, status)` a mester kezdőoldalának lekérdezéséhez (`listings.geo.nearby_open_ads`: nyitott hirdetések a szakmájában). Más index nem került be: a többi lekérdezést a meglévő indexek kiszolgálják (idegen kulcsok, egyedi megszorítások).
-- **Szándékosan nincs szabály** az `Ad.status` és az `Ad.chosen_master` kapcsolatára (pl. „folyamatban lévőnek kell mester”), és az `on_delete` sem változott: a mester fiókjának törlése (`SET_NULL`) a folyamatban lévő munkáin nullázza a `chosen_master`-t. A szerepkör- és törlési szabályok csapatdöntések (5. PR).
+- **Szándékosan nincs szabály** az `Ad.status` és az `Ad.chosen_master` kapcsolatára (pl. „folyamatban lévőnek kell mester”), az `Ad.chosen_master` és a `Job.master` egyezésére sem, és az `Ad.on_delete` sem változott: a mester fiókjának törlése (`SET_NULL`) a folyamatban lévő munkáin nullázza a `chosen_master`-t. A szerepkör- és törlési szabályok csapatdöntések (5. PR).
+- **Nyitott döntés: a `Job` törlési szabálya.** A `Job.ad` és a `Job.master` egyelőre `CASCADE` (mint az `Application.master`), tehát a mester fiókjának vagy a hirdetésnek a törlése a munkát is törli. Ez **ideiglenes**: a csapat dönti el (lehet `PROTECT` vagy `SET_NULL`), a változtatás egy külön migráció.
 
 **Migráláskor:** a migráció előbb ellenőrzi a meglévő adatokat. Ha valamelyik sor sérti az új szabályokat (pl. két fiók e-mail-címe csak kis/nagybetűben különbözik), érthető hibaüzenettel megáll, felsorolja a sorokat, és **semmit nem változtat** (nem töröl, nem egyesít). Ilyenkor kézzel (pl. az adminban) kell javítani, majd újra futtatni a `python manage.py migrate`-et. A migráció visszafordítható (`migrate accounts 0005`, `migrate listings 0003`). A `seed_demo` adatai megfelelnek a szabályoknak.
+
+**A munkák migrálása (`listings/0007_job`, `0008_backfill_jobs`):** a `0007` csak egy új, üres táblát hoz létre, ezért nincs mit előre ellenőrizni (nem is kerül bele adat-előellenőrzés). A `0008` adat-migráció a már kiválasztott mesterek munkáihoz Jobot készít: a Folyamatban lévő hirdetéshez **Elvállalva**, a Lezárthoz **Lezárva** állapotút, üres `closed_at`-tal (a lezárás idejét korábban senki nem tárolta). Nyitott és visszavont hirdetéshez, valamint olyan Folyamatban/Lezárt hirdetéshez, amelynek már nincs `chosen_master`-e (a mester fiókját törölték), **nem** készül Job. Csak olvas és sort ad hozzá, a hirdetésekhez nem nyúl, és újrafuttatható (amelyiknek van Jobja, azt kihagyja). Visszafordítható: `migrate listings 0006` eldobja a Job táblát (a munkák elvesznek, a hirdetések, a jelentések és a törlési napló megmaradnak, és újra előremigrálva a `0008` újra létrehozza a munkákat a hirdetésekből, de az azóta történt állapotváltások nélkül). A `0008` külön visszavonása (`migrate listings 0007`) szándékosan nem töröl semmit.
 
 **Ismert korlátok:**
 
@@ -65,7 +69,7 @@ Ha már fut egy PostgreSQL, elég a `DATABASE_URL`-t beállítani. A tesztekhez 
 `python manage.py seed_demo` (többször is futtatható). Minden fiók jelszava: `test1234`, ezért **éles vagy alagutas környezetben tilos futtatni**.
 
 - `felhasznalo@fixmyhome.test`: felhasználó (Szabadka), 8 hirdetéssel (nyitott, folyamatban, lezárt; a „Csöpög a konyhai csap” hirdetésre függő jelentkezés vár)
-- `villanyszerelo@` (Szabadka; 1 folyamatban lévő és 1 lezárt munka, 1 szolgáltatás), `vizszerelo@` (Palics), `festo@` (Topolya), `asztalos@` (Zenta, nem elérhető): mesterek, mind `@fixmyhome.test`
+- `villanyszerelo@` (Szabadka; 1 elvállalt (Elvállalva) és 1 lezárt munka a Munkáim oldalon, 1 szolgáltatás), `vizszerelo@` (Palics), `festo@` (Topolya), `asztalos@` (Zenta, nem elérhető): mesterek, mind `@fixmyhome.test`
 - `ugyfelszolgalat@fixmyhome.test`: ügyfélszolgálat
 
 ## Alagút és éles futtatás
@@ -181,16 +185,26 @@ A belépés oldalon (és a tiltás oldalán) az „Elfelejtetted a jelszavad?”
 
 - `config/` – Django-beállítások, URL-ek
 - `accounts/` – felhasználók, regisztráció, e-mail-megerősítés, belépés, elfelejtett jelszó, jogosultságok
-- `listings/` – kategóriák, hirdetések, jelentkezések, szolgáltatás-hirdetések
+- `listings/` – kategóriák, hirdetések, jelentkezések, munkák (`Job`), szolgáltatás-hirdetések
 - `templates/` – közös sablonok
 - `docs/superpowers/` – terv és megvalósítási terv
+
+## Munkák (`Job`)
+
+Amikor a hirdető kiválaszt egy mestert (`Ad.choose`), ugyanabban a tranzakcióban létrejön a hirdetés `Job`-ja **Elvállalva** állapotban. Egy hirdetéshez egy munka tartozik; ha a Job létrehozása nem sikerül, a hirdetés állapota sem változik.
+
+- **Állapotok:** Elvállalva (`assigned`) → Folyamatban (`in_progress`) → Lezárva (`done`). Csak előre, csak ebben a sorrendben (`Job.TRANSITIONS`, `can_transition_to`, `transition_to`); a Lezárva végállapot.
+- **Megkezdés:** a mester a Munkáim oldalon a „Munka megkezdése” gombbal (POST `/munkaim/<id>/megkezdes/`) léptet Elvállalva → Folyamatban. Csak a saját munkáját érheti el (más mester munkájára 404, nem mesterre 403).
+- **Lezárás:** továbbra is a hirdetőnél van (a hirdetés „Lezárás” gombja). Ilyenkor a Job is Lezárva lesz, a `closed_at` és a `customer_confirmed_at` kitöltésével. Ha a mester még nem kezdte meg, a Job ugyanabban a tranzakcióban végigmegy mindkét lépcsőn (a sorrend így is megmarad). Ha a hirdetésnek nincs Jobja (a mester fiókját törölték), a lezárás ettől még működik.
+- **Munkáim:** a `Job` táblából olvas. Fülek: Elvállalva / Folyamatban / Lezárva / Mind (alapértelmezett: Mind, `?allapot=assigned|in_progress|closed|all`); a kártyán a Job állapota látszik. Az időpont (`scheduled_at`) és a két igazolás (`customer_confirmed_at`, `master_confirmed_at`) egyelőre csak mező: a kezelőfelületük későbbi feladat.
+- **Két forrás:** a `Job.master` és az `Ad.chosen_master` két külön oszlop, adatbázis-szabály nem köti őket össze. Az admin, a shell vagy egy törölt fiók eltérítheti őket egymástól; a Munkáim oldalon a `Job.master` számít.
 
 ## Közös elemek (kinézet)
 
 - A prototípus a `design/`-ban van, a Django ugyanezt a CSS-t használja: `static/css/base.css` (szerkezet és elemek), `static/css/themes/c-brutal.css` (az egyetlen téma: szürke–fekete–lime).
 - Oldalváz: minden sablon a `templates/base.html`-ből öröklődik (fejléc, szerepkör szerinti menü, toastok), a tartalom a `{% block content %}`-be kerül: `.page-title` + `.page-lead`, alatta `.card` / `.card-list`.
 - Gombok: `.btn` + `.btn-primary` (fő művelet), `.btn-secondary`, `.btn-danger` (törlés, visszavonás). Űrlap: `.form-field` (hibánál `.has-error`), alatta `<p class="field-error">`; a `templates/listings/_form_fields.html` ezt egy sorból kirakja.
-- Címkék és jelölők: `.badge` + `.badge-open/-progress/-closed/-withdrawn` (hirdetés), `.badge-pending/-accepted/-rejected` (jelentkezés), `.chip`, `.pill-distance`, `.avatar`, `.toggle`, `.empty-state`, `.toolbar`. Ikonok és avatar: `{% load fmh %}`, `{% icon "pin" %}`, `{% avatar user.name %}`.
+- Címkék és jelölők: `.badge` + `.badge-open/-progress/-closed/-withdrawn` (hirdetés), `.badge-pending/-accepted/-rejected` (jelentkezés; a munka „Elvállalva” állapota is `.badge-accepted`), `.chip`, `.pill-distance`, `.avatar`, `.toggle`, `.empty-state`, `.toolbar`. Ikonok és avatar: `{% load fmh %}`, `{% icon "pin" %}`, `{% avatar user.name %}`.
 - JS-hookok (`static/js/fixmyhome.js`): `[data-geolocate]`, `#map[data-api]`, `input[data-preview]`, `form[data-confirm]`.
 
 ## Csapatmunka (git)
