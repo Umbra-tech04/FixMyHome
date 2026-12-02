@@ -96,7 +96,7 @@ class MasterProfileForm(forms.ModelForm):
 
 class LocationForm(forms.Form):
     location_text = forms.CharField(label="Település vagy cím", max_length=200, required=False, widget=forms.TextInput(
-        attrs={"list": "cities", "autocomplete": "off", "placeholder": "vagy írd be: település / irsz."},
+        attrs={"list": "cities", "autocomplete": "off", "placeholder": "Település vagy irsz."},
     ))
     latitude = forms.FloatField(required=False, widget=forms.HiddenInput())
     longitude = forms.FloatField(required=False, widget=forms.HiddenInput())
