@@ -39,10 +39,8 @@ class EmailVerifiedAdminTests(TestCase):
                                              email_verified=False)
         self.bela = User.objects.create_user(email="bela@example.com", password=PASSWORD, name="Béla",
                                              role=Role.MASTER, email_verified=False)
-        self.profile = MasterProfile.objects.create(
-            user=self.bela, profession=Category.objects.get(name="Festő"), service_area="Szabadka", contact="x",
-            is_available=False,
-        )
+        self.profile = MasterProfile.objects.create(user=self.bela, service_area="Szabadka", contact="x", is_available=False)
+        self.profile.professions.add(Category.objects.get(name="Festő"))
 
     def test_list_shows_and_filters_email_verified(self):
         response = self.client.get(reverse("admin:accounts_user_changelist"), {"email_verified__exact": "0"})

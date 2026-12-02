@@ -1,10 +1,17 @@
+from io import BytesIO
+from pathlib import Path
+
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.files.base import ContentFile
 from django.db import models, transaction
 from django.db.models import F, Q
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
+from django.utils import timezone
 from django.utils.translation import gettext, gettext_noop
 from django.utils.translation import gettext_lazy as _
-from django.utils import timezone
+from PIL import Image, ImageOps
 
 from config.db_constraints import coordinate_constraints, not_empty, one_of
 
@@ -151,9 +158,9 @@ class Ad(models.Model):
 
 # Module level for the same reason as AdStatus; use it as Job.Status.
 class JobStatus(models.TextChoices):
-    ASSIGNED = "assigned", "Elvállalva"
-    IN_PROGRESS = "in_progress", "Folyamatban"
-    DONE = "done", "Lezárva"
+    ASSIGNED = "assigned", _("Elvállalva")
+    IN_PROGRESS = "in_progress", _("Folyamatban")
+    DONE = "done", _("Lezárva")
 
 
 class Job(models.Model):
@@ -174,13 +181,13 @@ class Job(models.Model):
     }
 
     # CASCADE for both is provisional: deletion rules are an open team decision (see the README).
-    ad = models.OneToOneField(Ad, on_delete=models.CASCADE, related_name="job", verbose_name="hirdetés")
+    ad = models.OneToOneField(Ad, on_delete=models.CASCADE, related_name="job", verbose_name=_("hirdetés"))
     master = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="jobs",
-                               verbose_name="mester")
-    status = models.CharField("állapot", max_length=20, choices=Status.choices, default=Status.ASSIGNED)
-    scheduled_at = models.DateTimeField("időpont", null=True, blank=True)
+                               verbose_name=_("mester"))
+    status = models.CharField(_("állapot"), max_length=20, choices=Status.choices, default=Status.ASSIGNED)
+    scheduled_at = models.DateTimeField(_("időpont"), null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
-    closed_at = models.DateTimeField("lezárva", null=True, blank=True)
+    closed_at = models.DateTimeField(_("lezárva"), null=True, blank=True)
     # Who has already confirmed that the work is done (the two-sided confirmation builds on these).
     customer_confirmed_at = models.DateTimeField(null=True, blank=True)
     master_confirmed_at = models.DateTimeField(null=True, blank=True)
@@ -188,16 +195,16 @@ class Job(models.Model):
     class Meta:
         ordering = ["-created_at"]
         constraints = [
-            one_of("status", JobStatus, "listings_job_status_valid", "Érvénytelen állapot."),
+            one_of("status", JobStatus, "listings_job_status_valid", _("Érvénytelen állapot.")),
             # Deliberately one-way: a done job may have no closed_at (jobs migrated from old ads have none).
             models.CheckConstraint(
                 condition=Q(closed_at__isnull=True) | Q(status=JobStatus.DONE),
                 name="listings_job_closed_at_only_when_done",
-                violation_error_message="Csak lezárt munkának lehet lezárási ideje.",
+                violation_error_message=_("Csak lezárt munkának lehet lezárási ideje."),
             ),
         ]
-        verbose_name = "munka"
-        verbose_name_plural = "munkák"
+        verbose_name = _("munka")
+        verbose_name_plural = _("munkák")
 
     def __str__(self):
         return f"{self.master} → {self.ad}"
@@ -208,7 +215,8 @@ class Job(models.Model):
     def transition_to(self, status):
         if not self.can_transition_to(status):
             target = dict(self.Status.choices).get(status, status)
-            raise ValidationError(f"Ez az állapotváltás nem lehetséges: {self.get_status_display()} → {target}.")
+            raise ValidationError(_("Ez az állapotváltás nem lehetséges: %(current)s → %(target)s.")
+                                  % {"current": self.get_status_display(), "target": target})
         self.status = status
 
     def start(self):
@@ -234,9 +242,44 @@ class Job(models.Model):
         return self.BADGE_CLASSES[self.status]
 
 
+IMAGE_MAX_SIDE = 1600
+IMAGE_QUALITY = 82
+
+
+def shrink_image(file):
+    """JPEG, a hosszabb oldal legfeljebb IMAGE_MAX_SIDE, az EXIF szerint elforgatva; az átlátszó rész fehér."""
+    with Image.open(file) as source:
+        image = ImageOps.exif_transpose(source)
+        image.thumbnail((IMAGE_MAX_SIDE, IMAGE_MAX_SIDE))
+        if image.mode != "RGB":
+            # Az átlátszó PNG sima RGB-re alakítva fekete lenne: fehér háttérre tesszük.
+            rgba = image.convert("RGBA")
+            image = Image.new("RGB", rgba.size, "white")
+            image.paste(rgba, mask=rgba)
+        out = BytesIO()
+        image.save(out, "JPEG", quality=IMAGE_QUALITY, optimize=True)
+    return ContentFile(out.getvalue(), name=f"{Path(file.name).stem}.jpg")
+
+
 class AdImage(models.Model):
     ad = models.ForeignKey(Ad, on_delete=models.CASCADE, related_name="images")
     image = models.ImageField(upload_to="ads/")
+
+    class Meta:
+        verbose_name = _("hirdetéskép")
+        verbose_name_plural = _("hirdetésképek")
+
+    def save(self, *args, **kwargs):
+        # Csak az új feltöltést (a már tárolt kép nem változik): a nagy kép lassan tölt be.
+        if self.image and not self.image._committed:
+            self.image = shrink_image(self.image)
+        super().save(*args, **kwargs)
+
+
+@receiver(post_delete, sender=AdImage)
+def delete_image_file(sender, instance, **kwargs):
+    # A törölt (pl. sértő) kép a régi URL-jén se legyen elérhető; csak sikeres törlés után.
+    transaction.on_commit(lambda: instance.image.delete(save=False))
 
 
 class Application(models.Model):

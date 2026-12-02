@@ -23,7 +23,7 @@ from accounts.validators import (
 from listings.models import Category
 
 REGISTRATION_ROLES = [(Role.USER.value, Role.USER.label), (Role.MASTER.value, Role.MASTER.label)]
-MASTER_ONLY_FIELDS = ("profession", "service_area", "contact")
+MASTER_ONLY_FIELDS = ("professions", "service_area", "contact")
 
 
 class AccountRegistrationForm(forms.Form):
@@ -90,7 +90,10 @@ class RegistrationForm(AccountRegistrationForm):
     phone = forms.CharField(label=_("Telefon"), max_length=30, validators=[validate_phone])
     # Preselected "user", so the master-only fields stay hidden until "Mester vagyok" is picked; still required.
     role = forms.ChoiceField(label=_("Szerepkör"), choices=REGISTRATION_ROLES, initial=Role.USER.value)
-    profession = forms.ModelChoiceField(label=_("Szakma (csak mestereknek)"), queryset=Category.objects.all(), required=False)
+    professions = forms.ModelMultipleChoiceField(
+        label=_("Szakmák (csak mestereknek)"), queryset=Category.objects.all(), required=False,
+        widget=forms.CheckboxSelectMultiple,
+    )
     # TEMPORARY: PR 3b (registration form redesign) replaces the master-only fields; until then only
     # trimming (CharField default), the length limit and the < > ban apply.
     service_area = forms.CharField(
@@ -137,11 +140,11 @@ class RegistrationForm(AccountRegistrationForm):
             email_verified=False,  # the model default is True; only self-registration needs confirmation
         )
         if data["role"] == Role.MASTER:
-            MasterProfile.objects.create(
-                user=user, profession=data["profession"],
-                service_area=data["service_area"], contact=data["contact"],
+            profile = MasterProfile.objects.create(
+                user=user, service_area=data["service_area"], contact=data["contact"],
                 is_available=False,  # hidden from the search until the e-mail is verified (accounts.views.verify_email)
             )
+            profile.professions.set(data["professions"])
         return user
 
 

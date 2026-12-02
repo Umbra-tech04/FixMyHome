@@ -1,9 +1,9 @@
-{% autoescape off %}Kedves {{ company.contact_person }}!
+{% load i18n %}{% autoescape off %}{% blocktranslate with name=company.contact_person %}Kedves {{ name }}!{% endblocktranslate %}
 
-A(z) {{ company.name }} cég regisztrációját elutasítottuk a {{ site_name }} oldalán.
+{% blocktranslate with company=company.name %}A(z) {{ company }} cég regisztrációját elutasítottuk a {{ site_name }} oldalán.{% endblocktranslate %}
 
-Az elutasítás indoklása
+{% translate "Az elutasítás indoklása" %}
 {{ company.rejection_reason }}
 
-Üdvözlettel
-A {{ site_name }} ügyfélszolgálata{% endautoescape %}
+{% translate "Üdvözlettel" %}
+{% blocktranslate %}A {{ site_name }} ügyfélszolgálata{% endblocktranslate %}{% endautoescape %}

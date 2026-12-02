@@ -21,6 +21,7 @@
             <span>{% icon "user" %} {{ report.reporter.name }} ({{ report.reporter.email }})</span>
             <span>{% icon "clock" %} {{ report.created_at|date:"Y.m.d. H:i" }}</span>
           </div>
+          <div class="card-actions"><a class="btn btn-secondary btn-sm" href="{% url 'listings:ad_detail' report.ad.pk %}?torles={% if report.image %}{{ report.image.pk }}{% else %}ad{% endif %}#moderalas">{% translate "Kezelés" %}<span class="sr-only">: {{ report.ad.title }}</span></a></div>
         </li>
       {% endfor %}
     </ul>

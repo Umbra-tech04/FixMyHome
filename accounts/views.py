@@ -203,7 +203,7 @@ def company_invitation_list(request):
         request, "accounts/company_invitation_list.html",
         {
             "form": form, "invitations": company.invitations.all(),
-            "masters": company.masters.select_related("user", "profession").order_by("user__name", "pk"),
+            "masters": company.masters.select_related("user").prefetch_related("professions").order_by("user__name", "pk"),
         },
     )
 

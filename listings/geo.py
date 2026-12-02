@@ -84,9 +84,9 @@ def distance_km(lat1, lng1, lat2, lng2):
 
 
 def master_places(profile, services):
-    """A mester helyszínei: (kategória, koordináta, terület). A fő szakma a profil helyén, a szolgáltatás a saját területén."""
+    """A mester helyszínei: (kategória, koordináta, terület). A szakmák a profil helyén, a szolgáltatás a saját területén."""
     home = master_coords(profile)
-    places = [(profile.profession, home, profile.service_area)]
+    places = [(category, home, profile.service_area) for category in profile.professions.all()]
     for service in services:
         # Ismeretlen településnél a profil helye számít, hogy a szolgáltatás ne tűnjön el.
         places.append((service.category, city_coords(service.service_area) or home, service.service_area))
@@ -120,12 +120,13 @@ def _within(objects, radius_km):
 def nearby_masters(lat, lng, radius_km=None, category=None):
     """Az elérhető mesterek a körzeten belül, a legközelebbi elöl.
 
-    Minden profilon: `.distance` (km), `.area` és `.latitude`/`.longitude` (a legközelebbi helyszín,
-    csak memóriában), `.services` (az aktív szolgáltatások). `category` a kategória neve.
+    Minden profilon: `.distance` (km), `.trade`, `.area` és `.latitude`/`.longitude` (a legközelebbi helyszín
+    szakmája, területe és helye, csak memóriában), `.services` (az aktív szolgáltatások). `category` a kategória neve.
     """
     # TODO(shortcut): a távolságot Pythonban számoljuk minden sorra, ez pár száz rekordig jó; ha több ezer lesz, kell egy bounding-box szűrés a lekérdezésben (vagy PostGIS).
     profiles = list(
-        MasterProfile.objects.filter(is_available=True, user__is_active=True).select_related("user", "profession", "company")
+        MasterProfile.objects.filter(is_available=True, user__is_active=True)
+        .select_related("user", "company").prefetch_related("professions")
     )
     services = active_services([p.user_id for p in profiles])
     located = []
@@ -137,7 +138,7 @@ def nearby_masters(lat, lng, radius_km=None, category=None):
         ]
         if not places:
             continue
-        _, coords, profile.area = min(places, key=lambda place: distance_km(lat, lng, *place[1]))
+        profile.trade, coords, profile.area = min(places, key=lambda place: distance_km(lat, lng, *place[1]))
         profile.distance = distance_km(lat, lng, *coords)
         profile.latitude, profile.longitude = coords
         located.append(profile)

@@ -44,7 +44,7 @@ class CompanyRegistrationTests(TestCase):
         self.assertContains(self.client.get(reverse("register")), f'href="{self.url}"')
         response = self.client.get(self.url)
         self.assertTemplateUsed(response, "base.html")
-        self.assertTemplateUsed(response, "listings/_form_fields.html")
+        self.assertTemplateUsed(response, "listings/_field.html")  # V2: section by section, with the shared field template
 
     def test_registration_creates_pending_company_and_email_account(self):
         response = self.register_company(role=Role.SUPPORT, status=CompanyStatus.APPROVED)

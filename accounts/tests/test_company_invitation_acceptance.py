@@ -60,9 +60,8 @@ class CompanyInvitationAcceptanceTests(TestCase):
         user = User.objects.create_user(
             email=email or self.recipient, name="Meghívott Mester", password=PASSWORD, role=Role.MASTER, **fields,
         )
-        profile = MasterProfile.objects.create(
-            user=user, profession=self.profession, service_area="Szabadka", contact="+38160222333",
-        )
+        profile = MasterProfile.objects.create(user=user, service_area="Szabadka", contact="+38160222333")
+        profile.professions.add(self.profession)
         return user, profile
 
     def sign_in(self, client, login_url, email=None):

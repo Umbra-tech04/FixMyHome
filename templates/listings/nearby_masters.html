@@ -46,18 +46,19 @@
         {% if masters %}
           <ul>
             {% for profile in masters %}
-              <li class="mrow cat-{{ profile.profession.name|slugify }}" style="--i: {{ forloop.counter0 }}">
-                <span class="sq" aria-hidden="true">{% icon profile.profession.name %}</span>
+              <li class="mrow cat-{{ profile.trade.name|slugify }}" style="--i: {{ forloop.counter0 }}">
+                <span class="sq" aria-hidden="true">{% icon profile.trade.name %}</span>
                 <div>
                   <h3>{{ profile.user.name }}</h3>
-                  <span class="meta">{{ profile.profession }} · {{ profile.area }} · {% if profile.is_available %}{% translate "Most elérhető" %}{% else %}{% translate "Most nem elérhető" %}{% endif %}</span>
-                  {% if profile.company %}<span class="meta">{% translate "Cég" %}: {{ profile.company.name }}</span>{% endif %}
+                  <span class="meta">{{ profile.professions.all|join:" · " }} · {{ profile.area }} · {% if profile.is_available %}{% translate "Most elérhető" %}{% else %}{% translate "Most nem elérhető" %}{% endif %}</span>
+                  {% if profile.company %}<p class="svc"><b>{% translate "Cég" %}:</b> {{ profile.company.name }}</p>{% endif %}
                   {% for service in profile.services %}
-                    <span class="meta" title="{{ service.description }}"><b>{{ service.title }}</b> · {{ service.category }} · {{ service.service_area }} · {{ service.get_price_category_display }}</span>
+                    <p class="svc"><b>{{ service.title }}</b> · {{ service.category }} · {{ service.service_area }} · {{ service.get_price_category_display }}</p>
+                    {% if service.description %}<p class="svc svc-desc">{{ service.description }}</p>{% endif %}
                   {% empty %}
-                    <span class="meta">{% translate "Ár megegyezés szerint · Még nincs értékelés" %}</span>
+                    <p class="svc">{% translate "Ár megegyezés szerint · Még nincs értékelés" %}</p>
                   {% endfor %}
-                  <a class="btn btn-ghost btn-sm" href="{% url 'listings:ad_create' %}?kat={% if selected_category %}{{ selected_category.pk }}{% else %}{{ profile.profession_id }}{% endif %}">{% translate "Ajánlatot kérek" %}</a>
+                  {% if user.role == "user" %}<a class="btn btn-ghost btn-sm" href="{% url 'listings:ad_create' %}?kat={% if selected_category %}{{ selected_category.pk }}{% else %}{{ profile.trade.pk }}{% endif %}">{% translate "Ajánlatot kérek" %}</a>{% endif %}
                 </div>
                 <span class="dist">{{ profile.distance|floatformat:1 }}<small>km</small></span>
               </li>

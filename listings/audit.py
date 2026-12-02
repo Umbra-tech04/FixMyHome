@@ -56,8 +56,9 @@ def record_deletion(user, obj, reason):
 
 @transaction.atomic
 def delete_with_log(user, obj, reason):
-    """Naplóz és töröl: vagy mindkettő megtörténik, vagy egyik sem."""
-    record_deletion(user, obj, reason)
+    """Naplóz és töröl (a vele együtt törlődő rekordokat is): vagy minden megtörténik, vagy semmi."""
+    for item in _with_related([obj]):
+        record_deletion(user, item, reason)
     obj.delete()
 
 
@@ -67,8 +68,10 @@ def _with_related(objs):
     collector.collect(objs)
     found = [obj for instances in collector.data.values() for obj in instances]
     found += [obj for queryset in collector.fast_deletes for obj in queryset]
-    # Csak a saját rekordjaink; az automatikus kapcsolótáblák nem tartalom.
-    return [o for o in found if o._meta.app_label in LOGGED_APPS and not o._meta.auto_created]
+    # Csak a saját rekordjaink, mindegyik egyszer (két úton is elérhető, pl. a hirdetés és a kép jelentése);
+    # az automatikus kapcsolótáblák nem tartalom.
+    unique = {(type(o), o.pk): o for o in found if o._meta.app_label in LOGGED_APPS and not o._meta.auto_created}
+    return list(unique.values())
 
 
 class LoggedDeleteAdminMixin:

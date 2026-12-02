@@ -83,12 +83,13 @@ class AdForm(forms.ModelForm):
 class MasterProfileForm(forms.ModelForm):
     class Meta:
         model = MasterProfile
-        fields = ["profession", "service_area", "contact", "latitude", "longitude", "is_available"]
+        fields = ["professions", "service_area", "contact", "latitude", "longitude", "is_available"]
         labels = {
-            "profession": _("Szakma"), "service_area": _("Település"), "contact": _("Elérhetőség"),
+            "professions": _("Szakmák"), "service_area": _("Település"), "contact": _("Elérhetőség"),
             "is_available": _("Most elérhető vagyok"),
         }
         widgets = {
+            "professions": forms.CheckboxSelectMultiple,
             "service_area": CITY_INPUT, "latitude": forms.HiddenInput(), "longitude": forms.HiddenInput(),
             "is_available": forms.CheckboxInput(attrs={"class": "toggle"}),
         }
@@ -143,6 +144,16 @@ class ReportForm(forms.Form):
         return None if target == "ad" else next(image for image in self.images if str(image.pk) == target)
 
 
+class ModerationForm(ReportForm):
+    """Ügyfélszolgálat: a hirdetés vagy egy képének törlése, indoklással (a törlési naplóba kerül)."""
+
+    reason = forms.CharField(label=_("Indoklás"), max_length=500, widget=forms.Textarea(attrs={"rows": 2, "maxlength": 500}))
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["target"].label = _("Mit törölsz?")
+
+
 class JobScheduleForm(forms.Form):
     """Day + whole hour, read in the current time zone (Europe/Belgrade); cleaned_data["scheduled_at"] is an aware
     datetime that Django stores as UTC."""
@@ -150,24 +161,24 @@ class JobScheduleForm(forms.Form):
     # A master who opens the form at 10:03 can still pick 10:00 today.
     GRACE = timedelta(minutes=5)
 
-    date = forms.DateField(label="Nap", widget=forms.DateInput(
+    date = forms.DateField(label=_("Nap"), widget=forms.DateInput(
         attrs={"type": "date", "max": schedule.MAX_DAY.isoformat()}, format="%Y-%m-%d",
     ))
     hour = forms.TypedChoiceField(
-        label="Óra", coerce=int, choices=[(hour, f"{hour:02d}:00") for hour in schedule.HOURS],
+        label=_("Óra"), coerce=int, choices=[(hour, f"{hour:02d}:00") for hour in schedule.HOURS],
     )
 
     def clean(self):
         cleaned = super().clean()
         if cleaned.get("date") and cleaned["date"] > schedule.MAX_DAY:
             # The calendar shows no later day, so a job there would be set but never seen.
-            self.add_error("date", "Ennél későbbi napot nem adhatsz meg.")
+            self.add_error("date", _("Ennél későbbi napot nem adhatsz meg."))
         elif "date" in cleaned and "hour" in cleaned:
             local = datetime.combine(cleaned["date"], time(cleaned["hour"]))
             # 07:00-19:59 never meets a daylight-saving switch (they happen at 02:00-03:00), so it is unambiguous.
             scheduled_at = timezone.make_aware(local)
             if scheduled_at < timezone.now() - self.GRACE:
-                self.add_error("date", "Múltbeli időpontot nem adhatsz meg.")
+                self.add_error("date", _("Múltbeli időpontot nem adhatsz meg."))
             else:
                 cleaned["scheduled_at"] = scheduled_at
         return cleaned

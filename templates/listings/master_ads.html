@@ -1,6 +1,10 @@
 {% extends "base.html" %}
-{% load fmh i18n %}
+{% load static fmh i18n %}
 {% block title %}{% translate "Hirdetések a környéken" %}{% endblock %}
+{% block extra_head %}
+  <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
+  <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
+{% endblock %}
 {% block content %}
   <div class="page-head">
     <div>
@@ -18,38 +22,38 @@
       <a class="btn btn-secondary" href="{% url 'listings:master_profile' %}">{% translate "Alapadatok megadása" %}</a>
     </div>
   {% else %}
-    <div class="m-filters" role="group" aria-label="{% translate "Körzet" %}">
-      <span class="label">{% translate "Körzet" %}</span>
-      {% for r in radius_choices %}<a href="?r={{ r }}"{% if r == radius %} aria-current="true"{% endif %}>{{ r }} km</a>{% endfor %}
-      <span class="count">{% blocktranslate count n=ads|length with r=radius|floatformat:"0" %}{{ n }} nyitott hirdetés · {{ r }} km{% plural %}{{ n }} nyitott hirdetés · {{ r }} km{% endblocktranslate %}</span>
-    </div>
-    {% if ads %}
-      <ul class="board">
-        {% for ad in ads %}
-          <li class="board-row cat-{{ ad.category.name|slugify }}" style="--i: {{ forloop.counter0 }}">
-            <div class="row-head">
-              <span class="row-dist">{{ ad.distance|floatformat:1 }}<small>km</small></span>
-              <div class="row-main">
-                <span class="row-trade">{{ ad.category }}</span>
-                <h3 class="row-title">{{ ad.title }}</h3>
-                <p class="row-desc">{{ ad.description }}</p>
-              </div>
-              <div class="row-meta">
-                {{ ad.location_text }}<br>{% blocktranslate with since=ad.created_at|timesince %}{{ since }} ezelőtt{% endblocktranslate %}
-                <div>{% include "listings/_ad_badge.html" %}{% if ad.pk in applied_ids %} <span class="badge badge-pending">{% translate "Jelentkeztél" %}</span>{% endif %}</div>
-              </div>
-              <a class="btn btn-primary" href="{% url 'listings:ad_detail' ad.pk %}">{% if ad.pk in applied_ids %}{% translate "Megnézem" %}{% else %}{% translate "Jelentkezem" %}{% endif %}<span class="sr-only">: {{ ad.title }}</span></a>
-            </div>
-          </li>
-        {% endfor %}
-      </ul>
-    {% else %}
-      <div class="empty-state">
-        {% icon "inbox" %}
-        <h3>{% translate "Nincs nyitott hirdetés a környéken" %}</h3>
-        <p>{% blocktranslate with r=radius|floatformat:"0" %}{{ r }} km-en belül most senki nem keres a szakmáidban.{% endblocktranslate %}</p>
-        {% if radius < 50 %}<a class="btn btn-secondary" href="?r=50">{% translate "Keresés 50 km-en belül" %}</a>{% endif %}
+    {% if categories|length > 1 %}
+      <div class="m-filters" role="group" aria-label="{% translate "Szakma" %}">
+        <span class="label">{% translate "Szakma" %}</span>
+        <a href="?r={{ radius|floatformat:"0" }}"{% if not category %} aria-current="true"{% endif %}>{% translate "Mind" %}</a>
+        {% for trade in categories %}<a href="?r={{ radius|floatformat:"0" }}&amp;kat={{ trade.name|urlencode }}"{% if trade.name == category %} aria-current="true"{% endif %}>{{ trade }}</a>{% endfor %}
       </div>
     {% endif %}
+    <div class="m-filters" role="group" aria-label="{% translate "Körzet" %}">
+      <span class="label">{% translate "Körzet" %}</span>
+      {% for r in radius_choices %}<a href="?r={{ r }}{% if category %}&amp;kat={{ category|urlencode }}{% endif %}"{% if r == radius %} aria-current="true"{% endif %}>{{ r }} km</a>{% endfor %}
+      <span class="count">{% blocktranslate count n=ads|length with r=radius|floatformat:"0" %}{{ n }} nyitott hirdetés · {{ r }} km{% plural %}{{ n }} nyitott hirdetés · {{ r }} km{% endblocktranslate %}</span>
+    </div>
+    {# Lista + térkép, mint a „Mesterek a közelben”: a térkép a /api/hirdetesek/-ből rajzol (fixmyhome.js: initMap) #}
+    <div class="split">
+      <div class="mlist">
+        {% if ads %}
+          <ul class="card-list one-col">
+            {% for ad in ads %}
+              {% if ad.pk in applied_ids %}{% include "listings/_ad_card.html" with applied=True %}{% else %}{% include "listings/_ad_card.html" with action_label=_("Jelentkezem") %}{% endif %}
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="mempty">
+            <h3>{% translate "Nincs nyitott hirdetés a környéken" %}</h3>
+            <p class="muted">{% blocktranslate with r=radius|floatformat:"0" %}{{ r }} km-en belül most senki nem keres a szakmáidban.{% endblocktranslate %}</p>
+            {% if radius < 50 %}<a class="btn btn-secondary" href="?r=50{% if category %}&amp;kat={{ category|urlencode }}{% endif %}">{% translate "Keresés 50 km-en belül" %}</a>{% endif %}
+          </div>
+        {% endif %}
+      </div>
+      <div class="map-wrap">
+        <div id="map" aria-label="{% translate "Térkép" %}" data-api="{% url 'listings:api_master_ads' %}?r={{ radius|stringformat:'s' }}{% if category %}&amp;kat={{ category|urlencode }}{% endif %}"{% if center %} data-lat="{{ center.0|stringformat:'s' }}" data-lng="{{ center.1|stringformat:'s' }}"{% endif %} data-radius="{{ radius|stringformat:'s' }}"></div>
+      </div>
+    </div>
   {% endif %}
 {% endblock %}

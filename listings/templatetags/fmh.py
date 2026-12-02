@@ -39,8 +39,9 @@ AV_COLORS = ["#1F6F5C", "#D9622B", "#1F2A44", "#7B3FA0", "#C62828", "#1565C0", "
 
 @register.filter
 def job_time(value):
-    """An aware datetime as wall-clock time in the current time zone (Europe/Belgrade): 2026. december 8. 10:00."""
-    return date_format(timezone.localtime(value), "Y. F j. H:i")
+    """An aware datetime as wall-clock time in the current time zone (Europe/Belgrade), in the active language's
+    format: 2026. december 8. 10:00 (hu), 8. decembar 2026. 10:00 (sr-latn)."""
+    return date_format(timezone.localtime(value), "DATETIME_FORMAT")
 
 
 @register.simple_tag

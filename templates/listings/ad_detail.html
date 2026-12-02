@@ -72,6 +72,7 @@
           </form>
         </details>
       {% endif %}
+      {% include "listings/_moderation.html" %}
     </div>
 
     {% if user == ad.owner %}
@@ -82,7 +83,7 @@
           <div class="app{% if application.badge_class == 'badge-rejected' %} is-rejected{% endif %}{% if profile %} cat-{{ profile.profession.name|slugify }}{% endif %}" style="--i: {{ forloop.counter0 }}">
             <span class="rank">{{ forloop.counter|stringformat:"02d" }}</span>
             <h3>{{ application.master.name }}<span class="badge {{ application.badge_class }}">{{ application.status_label }}</span></h3>
-            <div>{% if profile %}<span class="trade-label">{{ profile.profession }}</span>{% endif %} <span class="rating-none">{% translate "Még nincs értékelés" %}</span></div>
+            <div>{% if profile %}<span class="trade-label">{{ profile.professions.all|join:" · " }}</span>{% endif %} <span class="rating-none">{% translate "Még nincs értékelés" %}</span></div>
             {% if application.message %}<p>„{{ application.message }}”</p>{% endif %}
             {% if ad.accepts_applications %}
               <form method="post" action="{% url 'listings:choose_master' ad.pk application.pk %}" data-confirm="{% blocktranslate with name=application.master.name %}{{ name }} kiválasztása{% endblocktranslate %}" data-confirm-body="{% translate "A többi jelentkezést elutasítjuk, a hirdetés Folyamatban állapotba kerül." %}" data-confirm-ok="{% translate "Kiválasztom" %}">

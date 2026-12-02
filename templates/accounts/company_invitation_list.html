@@ -1,56 +1,61 @@
 {% extends "base.html" %}
-{% block title %}Mestermeghívók{% endblock %}
+{% load fmh i18n %}
+{% block title %}{% translate "Mestermeghívók" %}{% endblock %}
 {% block content %}
-  <div class="page-head">
-    <h1 class="page-title">Mestermeghívók</h1>
-  </div>
-  <section class="card" aria-labelledby="invitation-form-heading">
-    <h2 id="invitation-form-heading">Új meghívó</h2>
-    <p>A meghívó linkje 7 napig érvényes.</p>
-    <form method="post">
-      {% csrf_token %}
-      {% include "listings/_form_fields.html" %}
-      <button type="submit" class="btn btn-primary">Meghívó küldése</button>
-    </form>
-  </section>
-  <section aria-labelledby="company-masters-heading">
-    <div class="page-head"><h2 id="company-masters-heading">A cég mesterei</h2></div>
-    <ul class="card-list one-col">
-      {% for master in masters %}
-        <li class="card"><h3>{{ master.user.name }}</h3><p>{{ master.profession }}</p></li>
-      {% empty %}
-        <li class="empty-state">Még nincs mester a céghez rendelve.</li>
-      {% endfor %}
-    </ul>
-  </section>
-  <section aria-labelledby="invitation-history-heading">
-    <div class="page-head">
-      <h2 id="invitation-history-heading">Meghívási előzmények</h2>
+  <div class="page-head"><div>
+    <p class="eyebrow">{% translate "Cég · Mesterek" %}</p>
+    <h1 class="page-title">{% translate "Mestermeghívók" %}</h1>
+    <p class="page-lead">{% translate "Hívd meg e-mailben a mestereidet: a meghívó elfogadása után a céged mesterei közé kerülnek." %}</p>
+  </div></div>
+  <div class="ad-grid">
+    <div>
+      <section aria-labelledby="company-masters-heading">
+        <h2 class="section-title" id="company-masters-heading">{% translate "A cég mesterei" %}</h2>
+        {% if masters %}
+          <ul class="svc-list">
+            {% for master in masters %}
+              <li class="svc-row cat-{{ master.profession.name|slugify }}"><div><h3>{{ master.user.name }}</h3><p class="svc-meta">{{ master.professions.all|join:" · " }}</p></div></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">{% translate "Még nincs mester a céghez rendelve." %}</p>
+        {% endif %}
+      </section>
+      <section aria-labelledby="invitation-history-heading">
+        <h2 class="section-title" id="invitation-history-heading">{% translate "Meghívási előzmények" %}</h2>
+        {% if invitations %}
+          <ul class="invites">
+            {% for invitation in invitations %}
+              {% with status=invitation.status %}
+                <li>
+                  <div><b>{{ invitation.email }}</b>
+                    <small>{% translate "Küldés ideje" %}: <time datetime="{{ invitation.created_at|date:'c' }}">{{ invitation.created_at|date:"SHORT_DATETIME_FORMAT" }}</time></small></div>
+                  <span class="badge {% if status == 'active' %}badge-open{% elif status == 'accepted' %}badge-accepted{% elif status == 'revoked' %}badge-withdrawn{% else %}badge-closed{% endif %}">{{ status.label }}</span>
+                  {% if status == "active" %}
+                    <form method="post" action="{% url 'company_invitation_revoke' invitation.pk %}" data-confirm="{% translate "Visszavonod ezt a meghívót?" %}" data-confirm-ok="{% translate "Visszavonás" %}">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-ghost btn-sm">{% translate "Visszavonás" %}<span class="sr-only">: {{ invitation.email }}</span></button>
+                    </form>
+                  {% endif %}
+                </li>
+              {% endwith %}
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="muted">{% translate "Még nem küldtél meghívót." %}</p>
+        {% endif %}
+      </section>
     </div>
-    {% if invitations %}
-      <ul class="card-list one-col">
-        {% for invitation in invitations %}
-          {% with status=invitation.status %}
-            <li class="card">
-              <div class="card-top"><h3>{{ invitation.email }}</h3></div>
-              <div class="card-facts">
-                <span><strong>Küldés ideje</strong> <time datetime="{{ invitation.created_at|date:'c' }}">{{ invitation.created_at|date:"Y. m. d. H:i" }}</time></span>
-                <span><strong>Állapot</strong> {{ status.label }}</span>
-              </div>
-              {% if status == "active" %}
-                <div class="card-actions">
-                  <form method="post" action="{% url 'company_invitation_revoke' invitation.pk %}" data-confirm="Visszavonod ezt a meghívót?">
-                    {% csrf_token %}
-                    <button type="submit" class="btn btn-danger" aria-label="{{ invitation.email }} meghívójának visszavonása">Visszavonás</button>
-                  </form>
-                </div>
-              {% endif %}
-            </li>
-          {% endwith %}
-        {% endfor %}
-      </ul>
-    {% else %}
-      <p class="empty-state">Még nem küldtél meghívót.</p>
-    {% endif %}
-  </section>
+    <aside class="side" aria-labelledby="invitation-form-heading">
+      <div class="side-head"><h2 class="eyebrow" id="invitation-form-heading">{% translate "Új meghívó" %}</h2></div>
+      <div class="side-body">
+        <p class="muted small">{% translate "A meghívó linkje 7 napig érvényes." %}</p>
+        <form method="post" class="form" novalidate>
+          {% csrf_token %}
+          {% include "listings/_form_fields.html" %}
+          <button type="submit" class="btn btn-primary btn-block">{% translate "Meghívó küldése" %}</button>
+        </form>
+      </div>
+    </aside>
+  </div>
 {% endblock %}

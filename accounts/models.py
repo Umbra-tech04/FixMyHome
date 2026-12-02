@@ -171,7 +171,8 @@ class CompanyInvitation(models.Model):
 class MasterProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="master_profile")
     company = models.ForeignKey(Company, on_delete=models.SET_NULL, related_name="masters", null=True, blank=True)
-    profession = models.ForeignKey("listings.Category", on_delete=models.PROTECT, verbose_name=_("szakma"))
+    # Saját kapcsolótábla, hogy a használt szakma ne legyen törölhető (PROTECT).
+    professions = models.ManyToManyField("listings.Category", through="MasterProfession", verbose_name=_("szakmák"))
     service_area = models.CharField(_("működési terület"), max_length=200)
     contact = models.CharField(_("elérhetőség"), max_length=200)
     latitude = models.FloatField(_("szélesség"), null=True, blank=True)
@@ -182,7 +183,25 @@ class MasterProfile(models.Model):
         constraints = coordinate_constraints("accounts_masterprofile")
 
     def __str__(self):
-        return f"{self.user} ({self.profession})"
+        return f"{self.user} ({', '.join(map(str, self.professions.all()))})"
+
+    @property
+    def profession(self):
+        """Az első szakma (név szerint): a kártya színe és ikonja. A prefetch_related("professions")-t használja."""
+        return next(iter(self.professions.all()), None)
+
+
+class MasterProfession(models.Model):
+    profile = models.ForeignKey(MasterProfile, on_delete=models.CASCADE)
+    category = models.ForeignKey("listings.Category", on_delete=models.PROTECT, verbose_name=_("szakma"))
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["profile", "category"], name="accounts_masterprofession_unique")]
+        verbose_name = _("szakma")
+        verbose_name_plural = _("szakmák")
+
+    def __str__(self):
+        return str(self.category)
 
 
 def mark_email_verified(user_ids) -> int:

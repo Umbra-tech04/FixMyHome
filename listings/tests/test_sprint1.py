@@ -15,12 +15,12 @@ def make_user(email, role=Role.USER):
 
 
 def make_master(email, profession="Vízszerelő", city="Szabadka", available=True):
+    """`profession`: egy szakma neve, vagy több szakmáé listában."""
     user = make_user(email, Role.MASTER)
     lat, lng = CITIES[city]
     MasterProfile.objects.create(
-        user=user, profession=Category.objects.get(name=profession), service_area=city,
-        contact="+381 60 000 000", latitude=lat, longitude=lng, is_available=available,
-    )
+        user=user, service_area=city, contact="+381 60 000 000", latitude=lat, longitude=lng, is_available=available,
+    ).professions.set(Category.objects.filter(name__in=[profession] if isinstance(profession, str) else profession))
     return user
 
 
@@ -208,8 +208,8 @@ class LocationLookupTests(TestCase):
     def test_registered_master_without_coordinates_is_found_by_service_area(self):
         user = make_user("uj@example.com", Role.MASTER)
         MasterProfile.objects.create(
-            user=user, profession=Category.objects.get(name="Festő"), service_area="Palics és környéke", contact="x",
-        )
+            user=user, service_area="Palics és környéke", contact="x",
+        ).professions.add(Category.objects.get(name="Festő"))
         self.assertEqual([p.user for p in nearby_masters(*CITIES["Szabadka"], 10)], [user])
 
 

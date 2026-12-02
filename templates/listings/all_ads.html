@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load fmh i18n %}
+{% block title %}{% translate "Hirdetések" %}{% endblock %}
+{% block content %}
+  <div class="page-head"><div><p class="eyebrow">{% translate "Ügyfélszolgálat · Böngészés" %}</p><h1 class="page-title">{% translate "Hirdetések" %}</h1><p class="page-lead">{% translate "Minden hirdetés, a legfrissebb elöl. A hirdetés oldalán törölheted a sértő tartalmat." %}</p></div></div>
+  <div class="m-filters" role="group" aria-label="{% translate "Szűrés állapot szerint" %}">
+    {% for key, label in filters %}<a href="?allapot={{ key }}"{% if key == selected %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+    <span class="count">{% blocktranslate count n=ads|length %}{{ n }} hirdetés{% plural %}{{ n }} hirdetés{% endblocktranslate %}</span>
+  </div>
+  {% if ads %}
+    <ul class="card-list">
+      {% for ad in ads %}{% include "listings/_ad_card.html" with show_owner=True %}{% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty-state">
+      {% icon "inbox" %}
+      <h3>{% translate "Nincs ilyen hirdetés" %}</h3>
+    </div>
+  {% endif %}
+{% endblock %}

@@ -1,45 +1,46 @@
 {% extends "base.html" %}
-{% load fmh %}
-{% block title %}Cégregisztrációk{% endblock %}
+{% load fmh i18n %}
+{% block title %}{% translate "Cégregisztrációk" %}{% endblock %}
 {% block content %}
-  <div class="page-head">
-    <h1 class="page-title">Jóváhagyásra váró cégek</h1>
-  </div>
+  <div class="page-head"><div>
+    <p class="eyebrow">{% translate "Ügyfélszolgálat · Cégregisztrációk" %}</p>
+    <h1 class="page-title">{% translate "Jóváhagyásra váró cégek" %}</h1>
+    <p class="page-lead">{% translate "Ellenőrizd az adatokat, majd hagyd jóvá vagy utasítsd el a céget. A döntésről e-mailt kap." %}</p>
+  </div></div>
   {% if reviews %}
     <ul class="card-list one-col">
       {% for company, rejection_form in reviews %}
         <li class="card">
-          <div class="card-top">
-            <h2>{{ company.name }}</h2>
-          </div>
-          <div class="card-facts">
-            <span><strong>Adószám (PIB)</strong> {{ company.tax_number }}</span>
-            <span><strong>Székhely</strong> {{ company.registered_office }}</span>
-            <span><strong>Kapcsolattartó</strong> {{ company.contact_person }}</span>
-            <span><strong>E-mail-cím</strong> {{ company.user.email }}</span>
-            <span>{% if company.user.email_verified %}Megerősített e-mail-cím{% else %}Megerősítésre váró e-mail-cím{% endif %}</span>
-          </div>
+          <h2 class="ad-card-title">{{ company.name }}</h2>
+          <dl class="ad-facts">
+            <div><dt>{% translate "Adószám (PIB)" %}</dt><dd><span>{{ company.tax_number }}</span></dd></div>
+            <div><dt>{% translate "Székhely" %}</dt><dd><span>{{ company.registered_office }}</span></dd></div>
+            <div><dt>{% translate "Kapcsolattartó" %}</dt><dd><span>{{ company.contact_person }}</span></dd></div>
+            <div><dt>{% translate "E-mail-cím" %}</dt><dd><span>{{ company.user.email }}</span></dd></div>
+          </dl>
           <div class="card-actions">
+            {% if company.user.email_verified %}<span class="badge badge-accepted">{% translate "Megerősített e-mail-cím" %}</span>{% else %}<span class="badge badge-pending">{% translate "Megerősítésre váró e-mail-cím" %}</span>{% endif %}
             <form method="post" action="{% url 'company_approve' company.pk %}">
               {% csrf_token %}
-              <button type="submit" class="btn btn-primary">Jóváhagy</button>
+              <button type="submit" class="btn btn-primary btn-sm">{% translate "Jóváhagy" %}<span class="sr-only">: {{ company.name }}</span></button>
             </form>
-            <details{% if rejection_form.errors %} open{% endif %}>
-              <summary class="btn btn-secondary">Elutasítás</summary>
-              <form method="post" action="{% url 'company_reject' company.pk %}">
-                {% csrf_token %}
-                {% include "listings/_field.html" with field=rejection_form.reason only %}
-                <button type="submit" class="btn btn-danger">Elutasít</button>
-              </form>
-            </details>
           </div>
+          <details class="report"{% if rejection_form.errors %} open{% endif %}>
+            <summary class="btn btn-ghost btn-sm">{% translate "Elutasítás" %}<span class="sr-only">: {{ company.name }}</span></summary>
+            <form method="post" action="{% url 'company_reject' company.pk %}" class="form">
+              {% csrf_token %}
+              {% include "listings/_field.html" with field=rejection_form.reason only %}
+              <div class="form-actions"><button type="submit" class="btn btn-danger">{% translate "Elutasít" %}</button></div>
+            </form>
+          </details>
         </li>
       {% endfor %}
     </ul>
   {% else %}
     <div class="empty-state">
       {% icon "inbox" %}
-      <p>Jelenleg nincs jóváhagyásra váró cégregisztráció.</p>
+      <h3>{% translate "Nincs teendő" %}</h3>
+      <p>{% translate "Jelenleg nincs jóváhagyásra váró cégregisztráció." %}</p>
     </div>
   {% endif %}
 {% endblock %}

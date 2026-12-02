@@ -35,9 +35,9 @@ def unverified_user(email="anna@example.com", **extra):
 def unverified_master(email="bela@example.com"):
     user = unverified_user(email=email, role=Role.MASTER)
     MasterProfile.objects.create(
-        user=user, profession=Category.objects.get(name="Festő"), service_area="Szabadka", contact="x",
+        user=user, service_area="Szabadka", contact="x",
         latitude=CITIES["Szabadka"][0], longitude=CITIES["Szabadka"][1], is_available=False,
-    )
+    ).professions.add(Category.objects.get(name="Festő"))
     return user
 
 

@@ -24,9 +24,9 @@ class SerbianLanguageTests(TestCase):
         response = self.client.get(reverse("register"))
         self.assertContains(response, '<html lang="sr-latn"')
         self.assertContains(response, "Ponovite lozinku")
-        self.assertContains(response, "Zanimanje (samo za majstore)")
+        self.assertContains(response, "Zanimanja (samo za majstore)")
         self.assertNotContains(response, "Jelszó újra")
-        self.assertNotContains(response, "Szakma (csak mestereknek)")
+        self.assertNotContains(response, "Szakmák (csak mestereknek)")
 
     def test_accept_language_header_picks_serbian(self):
         response = self.client.get(reverse("register"), HTTP_ACCEPT_LANGUAGE="sr-Latn,sr;q=0.9")
