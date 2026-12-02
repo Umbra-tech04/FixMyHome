@@ -40,7 +40,7 @@ class ReportAdmin(LoggedDeleteAdminMixin, admin.ModelAdmin):
 
 
 @admin.register(Job)
-class JobAdmin(admin.ModelAdmin):
+class JobAdmin(LoggedDeleteAdminMixin, admin.ModelAdmin):
     list_display = ("ad", "master", "status", "created_at")
     list_filter = ("status",)
     search_fields = ("ad__title", "master__email")
