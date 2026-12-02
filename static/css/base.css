@@ -33,8 +33,6 @@
   --ease: cubic-bezier(.2,.7,.2,1);
   --sb: 248px;             /* oldalsáv szélessége */
   --b: 2px;                /* keretvastagság */
-  /* Régi nevek (django.css, sablonok) */
-  --accent: var(--lime); --surface: var(--white); --muted: var(--grey);
 }
 .cat-villanyszerelo { --cat: var(--cat-villanyszerelo); } .cat-vizszerelo { --cat: var(--cat-vizszerelo); }
 .cat-festo { --cat: var(--cat-festo); } .cat-asztalos { --cat: var(--cat-asztalos); } .cat-burkolo { --cat: var(--cat-burkolo); }
@@ -96,6 +94,12 @@ img { max-width: 100%; display: block; }
   -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='square'%3E%3Cpath d='M14 4H5v16h9M10 12h11M17 8l4 4-4 4'/%3E%3C/svg%3E") center / contain no-repeat;
           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='square'%3E%3Cpath d='M14 4H5v16h9M10 12h11M17 8l4 4-4 4'/%3E%3C/svg%3E") center / contain no-repeat; }
 .sb-links form button:hover { background: var(--lime); color: var(--ink); }
+/* Nyelvválasztó az oldalsáv alján (base.html); telefonon a közös :where(button) szabály adja a 44 px-t. */
+.sb-lang { display: grid; grid-template-columns: 1fr 1fr; margin: 0; border: 1px solid var(--ink-line-2); }
+.sb-lang button { padding: 10px 12px; background: none; border: 0; color: var(--line); font: 600 .72rem var(--mono); letter-spacing: .12em; cursor: pointer; }
+.sb-lang button + button { border-left: 1px solid var(--ink-line-2); }
+.sb-lang button:hover { background: var(--white); color: var(--ink); }
+.sb-lang button[aria-pressed="true"] { background: var(--lime); color: var(--ink); }
 
 /* ---------- Tartalom ---------- */
 .v2-main { padding: 44px 56px 80px; min-width: 0; }
@@ -258,6 +262,9 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .role-pick label:has(input:checked) .muted { color: var(--line); }
 .role-pick label:has(input:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
 .role-pick strong { font-size: 1.15rem; }
+/* a mester-mezők csak mester szerepkörnél látszanak, JS nélkül is */
+#register-form:has(input[name="role"][value="user"]:checked) #trade-field { display: none; }
+#trade-field { display: grid; gap: inherit; }  /* a .form rácsközét a csomagoló div is tartsa */
 
 /* ---------- Állapotcímkék: mono, fekete keret, színes pötty ---------- */
 .badge { display: inline-flex; align-items: center; gap: 8px; padding: 4px 10px; border: 1px solid var(--ink); background: transparent; color: var(--ink); font: 700 .68rem var(--mono); letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
@@ -292,15 +299,30 @@ fieldset { border: 0; padding: 0; margin: 0; }
 
 /* ---------- Térkép + felcsúszó kártya ---------- */
 .map-wrap { position: relative; height: min(560px, 62vh); border: var(--b) solid var(--ink); overflow: hidden; isolation: isolate; } /* a Leaflet z-indexei (400+) ne lógjanak ki a lenyíló fölé */
-#map { position: absolute; inset: 0; }
-.sheet { position: absolute; left: 16px; right: 16px; bottom: 16px; z-index: 500; max-width: 460px; margin-inline: auto; transform: translateY(calc(100% + 32px)); transition: transform .45s var(--ease); }
+#map { position: absolute; inset: 0; z-index: 0; } /* saját rétegrend: a Leaflet gombjai (z-index 1000) a felcsúszó lap alatt maradnak */
+.sheet { position: absolute; left: 16px; right: 16px; bottom: 16px; z-index: 500; max-width: 460px; max-height: calc(100% - 32px); display: flex; flex-direction: column; margin-inline: auto; transform: translateY(calc(100% + 32px)); transition: transform .45s var(--ease); }
 .sheet.open { transform: none; }
-.sheet-close { position: absolute; top: 8px; right: 12px; z-index: 1; }
+/* bezáró gomb: 44×44, mint a képnézegetőé; a lap tartalma görög alatta, a gomb a helyén marad */
+.sheet-close { position: absolute; top: 0; right: 0; z-index: 1; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: var(--ink); color: var(--white); font-size: 1.1rem; line-height: 1; cursor: pointer; }
+.sheet-close:hover, .sheet-close:focus-visible { background: var(--lime); color: var(--ink); outline: none; }
+.sheet-body { overflow-y: auto; min-height: 0; }
+/* a lapon a lista elemének másolata (fixmyhome.js: initMap); a mester-sor a listában a .mlist fehérjét kapja, itt sajátot */
+.sheet-body > ul { list-style: none; margin: 0; padding: 0; }
+.sheet .mrow { background: var(--white); border: var(--b) solid var(--ink); }
+.sheet .mrow, .sheet .card { padding-right: 56px; } /* a bezáró gomb ne takarja a tartalmat */
 .map-pin { width: 30px; height: 30px; background: var(--ink); border: var(--b) solid var(--lime); display: grid; place-items: center; transition: transform .2s var(--ease), background .2s; }
 .map-pin span { color: var(--lime); font: 800 .65rem var(--mono); }
 .map-pin.active { background: var(--lime); border-color: var(--ink); transform: scale(1.35); } .map-pin.active span { color: var(--ink); }
 .map-me { width: 16px; height: 16px; background: var(--lime); border: 3px solid var(--ink); }
 .leaflet-container { font-family: var(--sans); }
+/* net nélkül: ha nem jönnek a csempék, a téma háttere + finom rács látszik (a jelölők a Leaflettől maradnak) */
+#map.leaflet-container, .map-wrap .leaflet-container {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1px),
+    linear-gradient(90deg, color-mix(in srgb, var(--ink) 9%, transparent) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
 /* nagyító gombok V2-ben, 44 px; a leaflet.css később töltődik, ezért kell az erősebb szelektor */
 .leaflet-container .leaflet-bar.leaflet-control { border: var(--b) solid var(--ink); border-radius: 0; box-shadow: none; }
 .leaflet-container .leaflet-bar.leaflet-control a { width: 44px; height: 44px; line-height: 44px; border-radius: 0; border-bottom: var(--b) solid var(--ink); background: var(--white); color: var(--ink); font: 700 1.3rem var(--mono); transition: background .15s, color .15s; }
@@ -382,6 +404,46 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .gallery > :nth-child(2n+4):last-child { grid-column: span 2; }
 .gallery > * { background: var(--soft); } /* betöltés közben szürke, nem fekete; a fekete csak a 2 px-es rés */
 .gallery img { width: 100%; height: 100%; object-fit: cover; }
+.gallery-item { position: relative; margin: 0; }
+.gallery-item > a:first-child { display: block; height: 100%; cursor: zoom-in; }
+.gallery-item img { transition: transform .25s var(--ease); }
+.gallery-item > a:first-child:hover img, .gallery-item > a:first-child:focus-visible img { transform: scale(1.04); }
+.gallery-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin-top: 16px; }
+.gallery-head .label { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; }
+.gallery-head + .gallery { margin-top: 8px; }
+.gallery-empty { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
+/* Jelentés: gomb a hirdetés alatt és a képek sarkában */
+.report-image { position: absolute; right: 6px; bottom: 6px; padding: 3px 8px; font-size: .72rem; font-weight: 700; text-decoration: none; background: var(--white); color: var(--ink); border: 1px solid var(--ink); }
+.report-image:hover, .report-image:focus-visible { background: var(--ink); color: var(--lime); }
+.report { margin-top: 16px; }
+.report > summary { list-style: none; width: fit-content; }
+.report > summary::-webkit-details-marker { display: none; }
+.report[open] > form { margin-top: 12px; padding: 16px; border: 1px solid var(--ink); background: var(--white); max-width: none; }
+.report [type="radio"] { accent-color: var(--ink); }
+.image-upload { margin-top: 24px; }
+.image-upload .form { max-width: none; }
+.wants-images { font-weight: 700; } /* sima szövegsor, hogy keskeny kártyán az ikon a szöveggel maradjon */
+.wants-images .icon { vertical-align: -3px; margin-right: 6px; }
+/* Képnézegető (fixmyhome.js: initGallery): teljes képernyő, lapozó gombok, húzás */
+dialog.lightbox { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--white); overflow: hidden; }
+dialog.lightbox::backdrop { background: var(--ink); }
+dialog.lightbox[open] { animation: fade .2s both; }
+.lightbox-figure { margin: 0; width: 100%; height: 100%; display: grid; place-items: center; grid-template-rows: 1fr auto; padding: 56px 72px 16px; box-sizing: border-box; }
+.lightbox-figure img { max-width: 100%; max-height: calc(100dvh - 110px); object-fit: contain; touch-action: pan-y pinch-zoom; user-select: none; cursor: grab; border: var(--b) solid var(--white); background: var(--white); }
+.lightbox-figure img:active { cursor: grabbing; }
+.lightbox-count { font: 700 .85rem var(--mono); letter-spacing: .1em; padding: 10px 0 0; }
+.lightbox-btn { position: absolute; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: var(--b) solid var(--white); background: var(--ink); color: var(--white); font-size: 1.6rem; line-height: 1; cursor: pointer; }
+.lightbox-btn:hover, .lightbox-btn:focus-visible { background: var(--lime); color: var(--ink); border-color: var(--lime); outline: none; }
+.lightbox-close { top: 12px; right: 12px; font-size: 1.1rem; }
+.lightbox-prev, .lightbox-next { top: 50%; translate: 0 -50%; }
+.lightbox-prev { left: 12px; }
+.lightbox-next { right: 12px; }
+@media (max-width: 640px) {
+  /* telefonon a kép kitölti a képernyőt; a lapozó gombok alul vannak, húzni is lehet */
+  .lightbox-figure { padding: 56px 8px 72px; }
+  .lightbox-figure img { max-height: calc(100dvh - 160px); }
+  .lightbox-prev, .lightbox-next { top: auto; bottom: 12px; translate: none; }
+}
 .ad-desc { font-size: 1.35rem; line-height: 1.45; letter-spacing: -.01em; margin: 28px 0 18px; max-width: 46ch; }
 .ad-meta { display: flex; flex-wrap: wrap; border-top: var(--b) solid var(--ink); margin: 0; }
 .ad-meta > div { padding: 14px 22px 0 0; margin-right: 22px; }
@@ -530,7 +592,8 @@ dialog.modal::backdrop { background: var(--backdrop); animation: fade .3s both; 
 }
 
 /* ---------- 900px alatt: az oldalsáv felső sáv, a menü gombbal nyílik ----------
-   Ideiglenes: a végleges mobil tervet az AGI/Frontend rajzolja a design-v2-ben, ahhoz igazítjuk. */
+   Csak az elrendezés változik (oszlopok, sorrend, méret, térköz), a színek, keretek és animációk ugyanazok, mint gépen.
+   Minden gomb és link legalább 44 px magas. */
 @media (max-width: 900px) {
   body { display: block; }
   html { scroll-padding-top: 80px; } /* a ragadós felső sáv ne takarja el a görgetett hibát */
@@ -581,9 +644,8 @@ dialog.modal::backdrop { background: var(--backdrop); animation: fade .3s both; 
   .cal-day + .cal-day { border-left: 0; border-top: var(--b) solid var(--ink); }
   .cal-title { flex-basis: 100%; }
   .svc-side { grid-column: 2; justify-items: start; }
-  .sheet { left: 8px; right: 8px; bottom: 8px; }
-  .sheet .card-desc, .sheet .rating-none { display: none; }
-  .sheet .card { padding-right: 44px; }
+  .sheet { left: 8px; right: 8px; bottom: 8px; max-height: calc(100% - 16px); }
+  .sheet .card-desc, .sheet .rating-none, .sheet .svc-desc { display: none; }
   .sheet .card-actions { padding-top: 12px; }
   dialog.modal { width: calc(100% - 24px); }
   #toasts { left: 16px; right: 16px; bottom: 24px; }

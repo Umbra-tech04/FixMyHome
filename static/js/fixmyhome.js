@@ -1,10 +1,11 @@
-/* FixMyHome – a Django-oldalak kliensoldali része (a design/app.js-ből átemelve, kamu adatok nélkül).
+/* FixMyHome – a Django-oldalak kliensoldali része (kamu adatok nélkül).
    defer-rel töltődik.
    Hookok a markupban:
      .sb-toggle                         mobilon nyitja/zárja az oldalsáv menüjét (Esc is bezárja)
      [data-geolocate]                   gomb egy formban, benne [name=latitude] / [name=longitude] rejtett mezőkkel;
                                         alapból beküldi a formot, data-geolocate="fill" esetén csak kitölti
-     #map[data-api][data-lat][data-lng][data-radius]  Leaflet-térkép a /api/ JSON-ból
+     #map[data-lat][data-lng][data-radius]  Leaflet-térkép a középponttal és a körzettel
+     [data-map-item][data-lat][data-lng][data-title][data-pin]  a lista eleme jelölőként; kattintásra a másolata a felcsúszó lapon
      select, input[list]                saját V2 lenyíló (combobox + listbox); a natív mező marad, az küldi az értéket
      input[type=file][data-preview]     nagy, lapozható képelőnézet (a .preview a mező után jön létre); a label.dropzone-ra húzható
      [data-gallery] a[data-gallery-item]  képnézegető: nagyítás, lapozás nyilakkal, billentyűvel és húzással
@@ -20,8 +21,6 @@
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const PIN = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg>';
-  const fmtKm = d => `${Number(d).toFixed(1).replace('.', ',')} km`;
   const initials = n => String(n).split(/\s+/).map(w => w[0] || '').join('').slice(0, 2);
 
   function toast(msg, level = 'success') {
@@ -80,177 +79,178 @@
     });
   }
 
-   function masterCard(m) {
-    const services = m.services.map(s =>
-      `<p><strong>${esc(s.title)}</strong> · ${esc(s.category)} · ${esc(s.area)} · <span class="price">${esc(s.price)}</span></p>`).join('');
-    return `<div class="card">
-      <div class="card-top">
-        <div><h3>${esc(m.name)}</h3><span class="chip chip-trade">${esc((m.professions || [m.profession]).join(' · '))}</span></div>
-        <span class="pill-distance">${Number(m.distance_km).toFixed(1).replace('.', ',')}<small>km</small></span>
-      </div>
-      ${services}
-      <div class="card-facts"><span>${PIN}${esc(m.city)}</span></div>
-      <p class="rating-none">${esc(gettext('Még nincs értékelés'))}</p>
-      ${m.request_url ? `<div class="card-actions"><a class="btn btn-secondary btn-sm" href="${esc(m.request_url)}">${esc(gettext('Ajánlatot kérek'))}</a></div>` : ''}
-    </div>`;
-  }
-
-  const slug = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  function adCard(a) { // a mester térképén (/api/hirdetesek/) a hirdetés kártyája
-    return `<div class="card cat-${esc(slug(a.category_key))}">
-      <div class="card-top">
-        <div><h3>${esc(a.title)}</h3><span class="trade-label">${esc(a.category)}</span></div>
-        <span class="pill-distance">${fmtKm(a.distance_km).replace(' km', '')}<small>km</small></span>
-      </div>
-      <p class="card-desc">${esc(a.description)}</p>
-      <div class="card-facts"><span>${PIN}${esc(a.city)}</span></div>
-      <div class="card-actions">${a.applied ? `<span class="badge badge-pending">${esc(gettext('Jelentkeztél'))}</span>` : ''}<a class="btn btn-secondary btn-sm" href="${esc(a.url)}">${esc(a.applied ? gettext('Megnézem') : gettext('Jelentkezem'))}</a></div>
-    </div>`;
-  }
-
+  // Térkép a lista mellett. A középpont és a körzet a #map data-lat/-lng/-radius attribútumaiból jön, a jelölők a lista
+  // [data-map-item] elemeiből (data-lat, data-lng, data-title, data-pin). Jelölőre kattintva a felcsúszó lapon a lista
+  // elemének másolata látszik: ugyanaz a kártya, ugyanazok a linkek és gombok.
   function initMap() {
-    const el = $('#map[data-api]');
-    if (!el || !window.L) return;
-    let wrap = el.closest('.map-wrap');
-    if (!wrap) { wrap = document.createElement('div'); wrap.className = 'map-wrap'; el.before(wrap); wrap.append(el); }
-    wrap.insertAdjacentHTML('beforeend', `<div class="sheet"><button type="button" class="btn btn-ghost btn-sm sheet-close" aria-label="${esc(gettext('Bezárás'))}">✕</button><div class="sheet-body"></div></div>`);
-    const sheet = $('.sheet', wrap);
+    const el = $('#map');
+    const wrap = el?.closest('.map-wrap');
+    if (!wrap || !window.L || !wrap.offsetParent) return; // rejtett panelben a Leaflet nem tud méretet számolni
+    wrap.insertAdjacentHTML('beforeend', `<div class="sheet"><button type="button" class="sheet-close" aria-label="${esc(gettext('Bezárás'))}">✕</button><div class="sheet-body"></div></div>`);
+    const sheet = $('.sheet', wrap), body = $('.sheet-body', sheet);
     $('.sheet-close', sheet).onclick = () => sheet.classList.remove('open');
-
-    const api = new URL(el.dataset.api, location.href);
-    // A data-lat/lng/radius az irányadó; ha a data-api-ban már benne vannak, azokat felülírjuk ugyanazzal.
-    if (el.dataset.lat) api.searchParams.set('lat', el.dataset.lat);
-    if (el.dataset.lng) api.searchParams.set('lng', el.dataset.lng);
-    if (el.dataset.radius) api.searchParams.set('r', el.dataset.radius);
-    const center = [parseFloat(api.searchParams.get('lat')), parseFloat(api.searchParams.get('lng'))];
-    let map = null;
-    const draw = () => {
-      if (map) return map.invalidateSize();
-      if (!wrap.offsetParent) return; // rejtett panelben a Leaflet nem tud méretet számolni
-      map = L.map(el).setView(Number.isFinite(center[0]) ? center : [46.1003, 19.6656], 12);
-      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' }).addTo(map);
-      map.on('click', () => sheet.classList.remove('open'));
-      fetch(api, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
-        .then(r => r.ok ? r.json() : Promise.reject(r.status))
-        .then(data => {
-          const color = getComputedStyle(document.body).getPropertyValue('--ink').trim();
-          // A mester térképén a középpont az API-ból jön (a profilja helye), ha a sablon nem adta meg.
-          if (!Number.isFinite(center[0]) && data.center) { center[0] = data.center.lat; center[1] = data.center.lng; }
-          if (Number.isFinite(center[0])) {
-            L.marker(center, { title: gettext('Itt vagy'), icon: L.divIcon({ className: '', html: '<div class="map-me"></div>', iconSize: [18, 18] }) }).addTo(map);
-            const circle = L.circle(center, { radius: data.radius_km * 1000, color, weight: 2, fillOpacity: .06 }).addTo(map);
-            map.fitBounds(circle.getBounds());
-          }
-          const isAds = 'ads' in data, items = isAds ? data.ads : data.masters;
-          items.forEach(m => {
-            if (m.lat == null || m.lng == null) return;
-            const name = isAds ? m.title : m.name, pin = initials(isAds ? m.category : m.name);
-            const mk = L.marker([m.lat, m.lng], { title: name, icon: L.divIcon({ className: '', html: `<div class="map-pin"><span>${esc(pin)}</span></div>`, iconSize: [38, 38], iconAnchor: [19, 38] }) }).addTo(map);
-            mk.on('click', ev => {
-              L.DomEvent.stopPropagation(ev);
-              $$('.map-pin.active', el).forEach(p => p.classList.remove('active'));
-              mk.getElement().firstChild.classList.add('active');
-              $('.sheet-body', sheet).innerHTML = isAds ? adCard(m) : masterCard(m);
-              sheet.classList.add('open');
-            });
-          });
-          if (!items.length && data.suggest_radius) toast(gettext('Ebben a körzetben nincs mester – próbáld %s km-rel.').replace('%s', data.suggest_radius), 'error');
-        })
-        .catch(() => toast(gettext('A térkép adatai most nem tölthetők be.'), 'error'));
+    const show = item => {
+      const copy = item.cloneNode(true);
+      copy.removeAttribute('data-map-item');
+      [copy, ...$$('[id]', copy)].forEach(e => e.removeAttribute('id')); // ne legyen kétszer ugyanaz az id az oldalon
+      const list = document.createElement('ul');
+      list.append(copy);
+      body.replaceChildren(list);
+      sheet.classList.add('open');
     };
 
-    draw();
+    const center = [parseFloat(el.dataset.lat), parseFloat(el.dataset.lng)];
+    const hasCenter = center.every(Number.isFinite);
+    const map = L.map(el).setView(hasCenter ? center : [46.1003, 19.6656], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' }).addTo(map);
+    map.on('click', () => sheet.classList.remove('open'));
+    if (hasCenter) {
+      const color = getComputedStyle(document.body).getPropertyValue('--ink').trim();
+      L.marker(center, { title: gettext('Itt vagy'), icon: L.divIcon({ className: '', html: '<div class="map-me"></div>', iconSize: [18, 18] }) }).addTo(map);
+      const circle = L.circle(center, { radius: parseFloat(el.dataset.radius) * 1000, color, weight: 2, fillOpacity: .06 }).addTo(map);
+      map.fitBounds(circle.getBounds());
+    }
+    $$('[data-map-item]').forEach(item => {
+      const pos = [parseFloat(item.dataset.lat), parseFloat(item.dataset.lng)];
+      if (!pos.every(Number.isFinite)) return;
+      const pin = document.createElement('div'), text = document.createElement('span');
+      pin.className = 'map-pin';
+      text.textContent = initials(item.dataset.pin || '');
+      pin.append(text);
+      const mk = L.marker(pos, { title: item.dataset.title, icon: L.divIcon({ className: '', html: pin, iconSize: [38, 38], iconAnchor: [19, 38] }) }).addTo(map);
+      mk.on('click', ev => {
+        L.DomEvent.stopPropagation(ev);
+        $$('.map-pin.active', el).forEach(p => p.classList.remove('active'));
+        pin.classList.add('active');
+        show(item);
+      });
+    });
   }
 
   // Saját lenyíló minden select-re és input[list]-re (APG combobox minta). A natív mező a formban marad és az
-  // küldi az értéket; a select rejtve, az input[list] maga lesz a combobox (a list attribútum nélkül, így nincs natív lista).
-  function initCombos() {
-    const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
-    $$('select:not([multiple]), input[list]').forEach((el, n) => {
-      const isSelect = el.tagName === 'SELECT', id = `cb${n}`;
-      const all = isSelect ? [...el.options].map((o, i) => ({ label: o.text, index: i, disabled: o.disabled }))
-        : [...(el.list?.options || [])].map(o => ({ label: o.value }));
-      const wrap = document.createElement('span'), pop = document.createElement('ul');
-      wrap.className = 'cb';
-      Object.assign(pop, { className: 'cb-pop', id: `${id}-list`, hidden: true });
-      pop.setAttribute('role', 'listbox');
-      const label = el.labels?.[0];
-      if (label) { label.id ||= `${id}-label`; pop.setAttribute('aria-labelledby', label.id); }
-      let ctrl;
-      if (isSelect) {
-        ctrl = document.createElement('button');
-        Object.assign(ctrl, { type: 'button', className: 'cb-btn', disabled: el.disabled });
-        if (label) { ctrl.setAttribute('aria-labelledby', label.id); label.addEventListener('click', e => { e.preventDefault(); ctrl.focus(); }); }
-        ['aria-invalid', 'aria-describedby'].forEach(a => el.hasAttribute(a) && ctrl.setAttribute(a, el.getAttribute(a)));
-        el.after(wrap); wrap.append(ctrl, pop);
-        el.hidden = true; el.tabIndex = -1;
-        const sync = () => { ctrl.textContent = el.selectedOptions[0]?.text || ''; ctrl.disabled = el.disabled; };
-        sync();
-        el.addEventListener('change', sync);
-        new MutationObserver(sync).observe(el, { attributes: true, attributeFilter: ['disabled'] }); // register.html tiltja/engedi
-      } else {
-        ctrl = el;
-        el.removeAttribute('list');
-        el.setAttribute('aria-autocomplete', 'list');
-        el.before(wrap); wrap.append(el, pop);
-      }
-      ctrl.setAttribute('role', 'combobox');
-      ctrl.setAttribute('aria-controls', pop.id);
-      ctrl.setAttribute('aria-expanded', 'false');
+  // küldi az értéket. Felépítés: egy közös listbox-mag (listbox) és két vékony adapter (selectCombo, inputCombo).
+  const openCombos = new Set(); // a nyitott lenyílók: egyetlen közös pointerdown zárja be őket, ha mellé kattintanak
 
-      let items = [], active = -1;
-      const isOpen = () => !pop.hidden;
-      const setActive = i => {
+  // A mag: lista, aktív sor, nyitás/zárás, nyilak/Enter/Esc/Tab, választás egérrel. Az adapter adja a vezérlőt (ctrl),
+  // a csomagolót (wrap) és a függvényeket: options() → [{ label, disabled }], selected(o) → aria-selected,
+  // start(items) → nyitáskor az aktív sor indexe, choose(o) → a választás beírása a natív mezőbe.
+  function listbox({ ctrl, wrap, id, label, options, selected, start, choose }) {
+    const pop = document.createElement('ul');
+    Object.assign(pop, { className: 'cb-pop', id: `${id}-list`, hidden: true });
+    pop.setAttribute('role', 'listbox');
+    if (label) pop.setAttribute('aria-labelledby', label.id);
+    wrap.append(pop);
+    ctrl.setAttribute('role', 'combobox');
+    ctrl.setAttribute('aria-controls', pop.id);
+    ctrl.setAttribute('aria-expanded', 'false');
+
+    let items = [], active = -1;
+    const cb = {
+      wrap,
+      get active() { return active; },
+      get last() { return items.length - 1; },
+      isOpen: () => !pop.hidden,
+      setActive(i) {
         active = i;
         $$('li', pop).forEach((li, j) => li.classList.toggle('active', j === i));
         const li = pop.children[i];
         if (li) { ctrl.setAttribute('aria-activedescendant', li.id); li.scrollIntoView({ block: 'nearest' }); }
         else ctrl.removeAttribute('aria-activedescendant');
-      };
-      const close = () => { pop.hidden = true; ctrl.setAttribute('aria-expanded', 'false'); setActive(-1); };
-      const open = () => {
-        if (isSelect) items = all;
-        else {
-          const q = norm(el.value.trim());
-          items = q ? [...all.filter(o => norm(o.label).startsWith(q)), ...all.filter(o => !norm(o.label).startsWith(q) && norm(o.label).includes(q))] : all;
-        }
-        if (!items.length) return close();
-        pop.innerHTML = items.map((o, i) => `<li role="option" id="${id}-o${i}" aria-selected="${isSelect ? o.index === el.selectedIndex : o.label === el.value}"${o.disabled ? ' aria-disabled="true"' : ''}>${esc(o.label)}</li>`).join('');
+      },
+      close() { pop.hidden = true; ctrl.setAttribute('aria-expanded', 'false'); cb.setActive(-1); openCombos.delete(cb); },
+      open() {
+        items = options();
+        if (!items.length) return cb.close();
+        pop.innerHTML = items.map((o, i) => `<li role="option" id="${id}-o${i}" aria-selected="${selected(o)}"${o.disabled ? ' aria-disabled="true"' : ''}>${esc(o.label)}</li>`).join('');
         pop.hidden = false;
         ctrl.setAttribute('aria-expanded', 'true');
-        setActive(isSelect ? items.findIndex(o => o.index === el.selectedIndex) : -1);
-      };
-      const pick = i => {
+        openCombos.add(cb);
+        cb.setActive(start(items));
+      },
+      pick(i) {
         const o = items[i];
         if (!o || o.disabled) return;
-        close();
-        if (isSelect) { el.selectedIndex = o.index; el.dispatchEvent(new Event('change', { bubbles: true })); }
-        else { el.value = o.label; el.dispatchEvent(new Event('input', { bubbles: true })); close(); } // az input újranyitná
+        cb.close();
+        choose(o);
+        cb.close(); // a választás input eseménye újranyitná a szűrt listát
         ctrl.focus();
-      };
-
-      ctrl.addEventListener('click', () => (isSelect && isOpen() ? close() : open()));
-      if (!isSelect) el.addEventListener('input', () => { if (document.activeElement === el) open(); });
-      ctrl.addEventListener('keydown', e => {
-        const last = items.length - 1;
-        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-          e.preventDefault();
-          if (e.altKey && e.key === 'ArrowUp') return close();
-          if (!isOpen()) return open();
-          const d = e.key === 'ArrowDown' ? 1 : -1;
-          setActive(active < 0 ? (d > 0 ? 0 : last) : Math.min(last, Math.max(0, active + d)));
-        } else if (isOpen() && isSelect && (e.key === 'Home' || e.key === 'End')) {
-          e.preventDefault(); setActive(e.key === 'Home' ? 0 : last);
-        } else if (isOpen() && active >= 0 && (e.key === 'Enter' || (isSelect && e.key === ' '))) {
-          e.preventDefault(); pick(active);
-        } else if (e.key === 'Escape' && isOpen()) {
-          e.preventDefault(); e.stopPropagation(); close();
-        } else if (e.key === 'Tab') close();
-      });
-      pop.addEventListener('mousedown', e => e.preventDefault()); // a fókusz a mezőn marad
-      pop.addEventListener('click', e => { const li = e.target.closest('li'); if (li) pick([...pop.children].indexOf(li)); });
-      document.addEventListener('pointerdown', e => { if (isOpen() && !wrap.contains(e.target)) close(); });
+      },
+    };
+    ctrl.addEventListener('keydown', e => {
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (e.altKey && e.key === 'ArrowUp') return cb.close();
+        if (!cb.isOpen()) return cb.open();
+        const d = e.key === 'ArrowDown' ? 1 : -1, last = cb.last;
+        cb.setActive(active < 0 ? (d > 0 ? 0 : last) : Math.min(last, Math.max(0, active + d)));
+      } else if (e.key === 'Enter' && cb.isOpen() && active >= 0) {
+        e.preventDefault(); cb.pick(active);
+      } else if (e.key === 'Escape' && cb.isOpen()) {
+        e.preventDefault(); e.stopPropagation(); cb.close();
+      } else if (e.key === 'Tab') cb.close();
     });
+    pop.addEventListener('mousedown', e => e.preventDefault()); // a fókusz a mezőn marad
+    pop.addEventListener('click', e => { const li = e.target.closest('li'); if (li) cb.pick([...pop.children].indexOf(li)); });
+    return cb;
+  }
+
+  const comboLabel = (el, id) => { const label = el.labels?.[0]; if (label) label.id ||= `${id}-label`; return label; };
+
+  // select → gomb + lista. A select rejtve marad a formban; a gomb felirata a kiválasztott opció.
+  function selectCombo(el, id) {
+    const label = comboLabel(el, id), wrap = document.createElement('span'), ctrl = document.createElement('button');
+    const all = [...el.options].map((o, i) => ({ label: o.text, index: i, disabled: o.disabled }));
+    wrap.className = 'cb';
+    Object.assign(ctrl, { type: 'button', className: 'cb-btn', disabled: el.disabled });
+    if (label) { ctrl.setAttribute('aria-labelledby', label.id); label.addEventListener('click', e => { e.preventDefault(); ctrl.focus(); }); }
+    ['aria-invalid', 'aria-describedby'].forEach(a => el.hasAttribute(a) && ctrl.setAttribute(a, el.getAttribute(a)));
+    el.after(wrap); wrap.append(ctrl);
+    el.hidden = true; el.tabIndex = -1;
+    const sync = () => { ctrl.textContent = el.selectedOptions[0]?.text || ''; ctrl.disabled = el.disabled; };
+    sync();
+    el.addEventListener('change', sync);
+    new MutationObserver(sync).observe(el, { attributes: true, attributeFilter: ['disabled'] }); // register.html tiltja/engedi
+    const isChosen = o => o.index === el.selectedIndex;
+    const cb = listbox({
+      ctrl, wrap, id, label, options: () => all, selected: isChosen, start: items => items.findIndex(isChosen),
+      choose: o => { el.selectedIndex = o.index; el.dispatchEvent(new Event('change', { bubbles: true })); },
+    });
+    ctrl.addEventListener('click', () => (cb.isOpen() ? cb.close() : cb.open()));
+    ctrl.addEventListener('keydown', e => { // a gombon a Home/End és a szóköz is működik
+      if (!cb.isOpen()) return;
+      if (e.key === 'Home' || e.key === 'End') { e.preventDefault(); cb.setActive(e.key === 'Home' ? 0 : cb.last); }
+      else if (e.key === ' ' && cb.active >= 0) { e.preventDefault(); cb.pick(cb.active); }
+    });
+  }
+
+  // input[list] → szövegmező automatikus kiegészítéssel: a beírt szöveggel kezdődők elöl, a tartalmazók utánuk.
+  // A list attribútum lekerül, így nincs natív lista; a mező maga a combobox.
+  function inputCombo(el, id) {
+    const label = comboLabel(el, id), wrap = document.createElement('span');
+    const all = [...(el.list?.options || [])].map(o => ({ label: o.value }));
+    const norm = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+    wrap.className = 'cb';
+    el.removeAttribute('list');
+    el.setAttribute('aria-autocomplete', 'list');
+    el.before(wrap); wrap.append(el);
+    const cb = listbox({
+      ctrl: el, wrap, id, label,
+      options: () => {
+        const q = norm(el.value.trim());
+        return q ? [...all.filter(o => norm(o.label).startsWith(q)), ...all.filter(o => !norm(o.label).startsWith(q) && norm(o.label).includes(q))] : all;
+      },
+      selected: o => o.label === el.value,
+      start: () => -1, // nincs előre kijelölt sor: az Enter a formot küldi, amíg nyíllal nem választ
+      choose: o => { el.value = o.label; el.dispatchEvent(new Event('input', { bubbles: true })); },
+    });
+    el.addEventListener('click', () => cb.open());
+    el.addEventListener('input', () => { if (document.activeElement === el) cb.open(); });
+  }
+
+  function initCombos() {
+    const els = $$('select:not([multiple]), input[list]');
+    els.forEach((el, n) => (el.tagName === 'SELECT' ? selectCombo : inputCombo)(el, `cb${n}`));
+    if (els.length) document.addEventListener('pointerdown', e => openCombos.forEach(cb => { if (!cb.wrap.contains(e.target)) cb.close(); }));
   }
 
   // Nagy, lapozható előnézet a kiválasztott képekről; × eltávolítja a képet a mezőből. A dropzone-ra húzott képek is ide kerülnek.

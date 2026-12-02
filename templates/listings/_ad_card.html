@@ -1,10 +1,10 @@
 {% load fmh i18n %}{% comment %}
 Közös hirdetéskártya minden hirdetéslistához (a szülő: <ul class="card-list">).
 Változók: ad. Opcionális: show_owner (a hirdető neve), applied (a mester már jelentkezett), action_label (alapból „Megnézem”),
-job (Munkáim: a munka állapota és időpontja a hirdetésé helyett, és a munka gombjai). A jelentkezők száma (ad.application_count) és a távolság (ad.distance) csak akkor
+job (Munkáim: a munka állapota és időpontja a hirdetésé helyett, és a munka gombjai), map_item (a kártya a térkép jelölője is: data-map-item). A jelentkezők száma (ad.application_count) és a távolság (ad.distance) csak akkor
 látszik, ha a nézet annotálta őket. A cím és a leírás sorszáma korlátozott, így a kártyák egyforma magasak.
 {% endcomment %}
-<li class="card hoverable ad-card cat-{{ ad.category.name|slugify }}">
+<li class="card hoverable ad-card cat-{{ ad.category.name|slugify }}"{% if map_item and ad.latitude is not None and ad.longitude is not None %} data-map-item data-lat="{{ ad.latitude|stringformat:'s' }}" data-lng="{{ ad.longitude|stringformat:'s' }}" data-title="{{ ad.title }}" data-pin="{{ ad.category }}"{% endif %}>
   <div class="ad-card-head">
     <span class="trade-icon" aria-hidden="true">{% icon ad.category.name %}</span>
     <div><span class="trade-label">{{ ad.category }}</span><h3 class="ad-card-title">{{ ad.title }}</h3></div>

@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 20:18+0100\n"
+"POT-Creation-Date: 2026-12-02 21:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,62 +18,33 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: static/js/fixmyhome.js:37 static/js/fixmyhome.js:367
+#: static/js/fixmyhome.js:36 static/js/fixmyhome.js:367
 msgid "Rendben"
 msgstr "U redu"
 
-#: static/js/fixmyhome.js:37
+#: static/js/fixmyhome.js:36
 msgid "Mégse"
 msgstr "Otkaži"
 
-#: static/js/fixmyhome.js:69
+#: static/js/fixmyhome.js:68
 msgid "A helymeghatározás nem elérhető – írd be a települést."
 msgstr "Određivanje lokacije nije dostupno – upiši mesto."
 
-#: static/js/fixmyhome.js:74
+#: static/js/fixmyhome.js:73
 msgid "Megvan a helyed – ne felejtsd el menteni."
 msgstr "Imamo tvoju lokaciju – ne zaboravi da sačuvaš."
 
-#: static/js/fixmyhome.js:77
+#: static/js/fixmyhome.js:76
 msgid "Nem kaptunk helyengedélyt – írd be a települést vagy irányítószámot."
 msgstr "Nismo dobili dozvolu za lokaciju – upiši mesto ili poštanski broj."
 
-#: static/js/fixmyhome.js:93
-msgid "Még nincs értékelés"
-msgstr "Još nema ocena"
-
-#: static/js/fixmyhome.js:94
-msgid "Ajánlatot kérek"
-msgstr "Tražim ponudu"
-
-#: static/js/fixmyhome.js:107
-msgid "Jelentkeztél"
-msgstr "Prijavio/la si se"
-
-#: static/js/fixmyhome.js:107
-msgid "Megnézem"
-msgstr "Pogledaj"
-
-#: static/js/fixmyhome.js:107
-msgid "Jelentkezem"
-msgstr "Prijavljujem se"
-
-#: static/js/fixmyhome.js:116 static/js/fixmyhome.js:314
+#: static/js/fixmyhome.js:89 static/js/fixmyhome.js:314
 msgid "Bezárás"
 msgstr "Zatvori"
 
-#: static/js/fixmyhome.js:140
+#: static/js/fixmyhome.js:109
 msgid "Itt vagy"
 msgstr "Ovde si"
-
-#: static/js/fixmyhome.js:157
-#, javascript-format
-msgid "Ebben a körzetben nincs mester – próbáld %s km-rel."
-msgstr "U ovom krugu nema majstora – probaj sa %s km."
-
-#: static/js/fixmyhome.js:159
-msgid "A térkép adatai most nem tölthetők be."
-msgstr "Podaci za mapu trenutno ne mogu da se učitaju."
 
 #: static/js/fixmyhome.js:267 static/js/fixmyhome.js:315
 msgid "Előző kép"
@@ -95,3 +66,25 @@ msgstr "Slika %s"
 #: static/js/fixmyhome.js:312
 msgid "Képnézegető"
 msgstr "Pregledač slika"
+
+#~ msgid "Még nincs értékelés"
+#~ msgstr "Još nema ocena"
+
+#~ msgid "Ajánlatot kérek"
+#~ msgstr "Tražim ponudu"
+
+#~ msgid "Jelentkeztél"
+#~ msgstr "Prijavio/la si se"
+
+#~ msgid "Megnézem"
+#~ msgstr "Pogledaj"
+
+#~ msgid "Jelentkezem"
+#~ msgstr "Prijavljujem se"
+
+#, javascript-format
+#~ msgid "Ebben a körzetben nincs mester – próbáld %s km-rel."
+#~ msgstr "U ovom krugu nema majstora – probaj sa %s km."
+
+#~ msgid "A térkép adatai most nem tölthetők be."
+#~ msgstr "Podaci za mapu trenutno ne mogu da se učitaju."

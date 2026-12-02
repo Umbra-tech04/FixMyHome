@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 20:37+0100\n"
+"POT-Creation-Date: 2026-12-02 21:17+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -71,7 +71,7 @@ msgid "Mesterként regisztrálok"
 msgstr "Registruj me kao majstora"
 
 #: templates/accounts/company_invitation_list.html:3
-#: templates/accounts/company_invitation_list.html:7 templates/base.html:37
+#: templates/accounts/company_invitation_list.html:7 templates/base.html:36
 msgid "Mestermeghívók"
 msgstr "Pozivnice za majstore"
 
@@ -129,7 +129,7 @@ msgstr "Link pozivnice važi 7 dana."
 msgid "Meghívó küldése"
 msgstr "Pošalji pozivnicu"
 
-#: templates/accounts/company_review_list.html:3 templates/base.html:35
+#: templates/accounts/company_review_list.html:3 templates/base.html:34
 msgid "Cégregisztrációk"
 msgstr "Registracije firmi"
 
@@ -467,7 +467,7 @@ msgid "Tovább a belépéshez"
 msgstr "Na prijavu"
 
 #: templates/accounts/register.html:3 templates/accounts/register.html:7
-#: templates/base.html:40 templates/home.html:14
+#: templates/base.html:39 templates/home.html:14
 #: templates/registration/login.html:16
 msgid "Regisztráció"
 msgstr "Registracija"
@@ -567,8 +567,8 @@ msgstr "Odobrenje"
 msgid "Az ügyfélszolgálat ellenőrzi a céget. Addig nem tudsz belépni."
 msgstr "Korisnička podrška proverava firmu. Do tada ne možeš da se prijaviš."
 
-#: templates/accounts/register_company.html:36 templates/base.html:23
-#: templates/base.html:33 templates/listings/nearby_masters.html:9
+#: templates/accounts/register_company.html:36 templates/base.html:22
+#: templates/base.html:32 templates/listings/nearby_masters.html:9
 msgid "Mesterek"
 msgstr "Majstori"
 
@@ -651,81 +651,81 @@ msgstr ""
 msgid "Kezdőlap"
 msgstr "Početna"
 
-#: templates/base.html:15
+#: templates/base.html:14
 msgid "Oldalsáv"
 msgstr "Bočna traka"
 
-#: templates/base.html:18
+#: templates/base.html:17
 msgid "Menü"
 msgstr "Meni"
 
-#: templates/base.html:21
+#: templates/base.html:20
 msgid "Főmenü"
 msgstr "Glavni meni"
 
-#: templates/base.html:24 templates/listings/ad_detail.html:6
+#: templates/base.html:23 templates/listings/ad_detail.html:6
 #: templates/listings/my_ads.html:3 templates/listings/my_ads.html:5
 msgid "Hirdetéseim"
 msgstr "Moji oglasi"
 
-#: templates/base.html:26 templates/base.html:32
+#: templates/base.html:25 templates/base.html:31
 #: templates/listings/ad_detail.html:6 templates/listings/all_ads.html:3
 #: templates/listings/all_ads.html:5
 msgid "Hirdetések"
 msgstr "Oglasi"
 
-#: templates/base.html:27 templates/listings/job_schedule.html:6
+#: templates/base.html:26 templates/listings/job_schedule.html:6
 #: templates/listings/my_jobs.html:3 templates/listings/my_jobs.html:5
 msgid "Munkáim"
 msgstr "Moji poslovi"
 
-#: templates/base.html:28 templates/listings/calendar.html:3
+#: templates/base.html:27 templates/listings/calendar.html:3
 #: templates/listings/calendar.html:7
 msgid "Naptár"
 msgstr "Kalendar"
 
-#: templates/base.html:29 templates/listings/service_confirm_delete.html:6
+#: templates/base.html:28 templates/listings/service_confirm_delete.html:6
 #: templates/listings/service_form.html:6
 #: templates/listings/service_list.html:3
 #: templates/listings/service_list.html:6
 msgid "Szolgáltatásaim"
 msgstr "Moje usluge"
 
-#: templates/base.html:31 templates/listings/report_list.html:3
+#: templates/base.html:30 templates/listings/report_list.html:3
 #: templates/listings/report_list.html:5
 msgid "Jelentések"
 msgstr "Prijave"
 
-#: templates/base.html:34 templates/listings/deletion_log.html:3
+#: templates/base.html:33 templates/listings/deletion_log.html:3
 #: templates/listings/deletion_log.html:5
 msgid "Törlési napló"
 msgstr "Dnevnik brisanja"
 
-#: templates/base.html:39 templates/home.html:13
+#: templates/base.html:38 templates/home.html:13
 #: templates/registration/login.html:3 templates/registration/login.html:7
 msgid "Belépés"
 msgstr "Prijava"
 
-#: templates/base.html:44 templates/listings/ad_form.html:3
+#: templates/base.html:43 templates/listings/ad_form.html:3
 #: templates/listings/ad_form.html:36 templates/listings/my_ads.html:15
 #: templates/listings/nearby_masters.html:72
 msgid "Hirdetés feladása"
 msgstr "Postavi oglas"
 
-#: templates/base.html:50 templates/listings/master_profile.html:3
+#: templates/base.html:49 templates/listings/master_profile.html:3
 #: templates/listings/master_profile.html:5
 msgid "Alapadatok"
 msgstr "Osnovni podaci"
 
-#: templates/base.html:51
+#: templates/base.html:50
 msgid "Kilépés"
 msgstr "Odjava"
 
-#: templates/base.html:54
+#: templates/base.html:53
 msgid "Nyelv"
 msgstr "Jezik"
 
-#: templates/base.html:73
+#: templates/base.html:72
 msgid "Vajdaság"
 msgstr "Vojvodina"
 

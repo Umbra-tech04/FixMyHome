@@ -100,7 +100,7 @@
         <div class="side-head"><h2 class="eyebrow">{% translate "Jelentkezők" %}</h2><span class="count">{{ applications|length|stringformat:"02d" }}</span></div>
         {% for application in applications %}
           {% with profile=application.master.master_profile %}
-          <div class="app{% if application.badge_class == 'badge-rejected' %} is-rejected{% endif %}{% if profile %} cat-{{ profile.profession.name|slugify }}{% endif %}" style="--i: {{ forloop.counter0 }}">
+          <div class="app{% if application.badge_class == 'badge-rejected' %} is-rejected{% endif %}{% if profile %}{% with first=profile.professions.all|first %} cat-{{ first.name|slugify }}{% endwith %}{% endif %}" style="--i: {{ forloop.counter0 }}">
             <span class="rank">{{ forloop.counter|stringformat:"02d" }}</span>
             <h3>{{ application.master.name }}<span class="badge {{ application.badge_class }}">{{ application.status_label }}</span></h3>
             <div>{% if profile %}<span class="trade-label">{{ profile.professions.all|join:" · " }}</span>{% endif %} <span class="rating-none">{% translate "Még nincs értékelés" %}</span></div>

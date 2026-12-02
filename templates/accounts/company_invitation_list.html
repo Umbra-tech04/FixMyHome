@@ -14,7 +14,7 @@
         {% if masters %}
           <ul class="svc-list">
             {% for master in masters %}
-              <li class="svc-row cat-{{ master.profession.name|slugify }}"><div><h3>{{ master.user.name }}</h3><p class="svc-meta">{{ master.professions.all|join:" · " }}</p></div></li>
+              <li class="svc-row{% with first=master.professions.all|first %} cat-{{ first.name|slugify }}{% endwith %}"><div><h3>{{ master.user.name }}</h3><p class="svc-meta">{{ master.professions.all|join:" · " }}</p></div></li>
             {% endfor %}
           </ul>
         {% else %}

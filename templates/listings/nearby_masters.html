@@ -46,7 +46,7 @@
         {% if masters %}
           <ul>
             {% for profile in masters %}
-              <li class="mrow cat-{{ profile.trade.name|slugify }}" style="--i: {{ forloop.counter0 }}">
+              <li class="mrow cat-{{ profile.trade.name|slugify }}" style="--i: {{ forloop.counter0 }}"{% if profile.place_lat is not None and profile.place_lng is not None %} data-map-item data-lat="{{ profile.place_lat|stringformat:'s' }}" data-lng="{{ profile.place_lng|stringformat:'s' }}" data-title="{{ profile.user.name }}" data-pin="{{ profile.user.name }}"{% endif %}>
                 <span class="sq" aria-hidden="true">{% icon profile.trade.name %}</span>
                 <div>
                   <h3>{{ profile.user.name }}</h3>
@@ -74,7 +74,7 @@
         {% endif %}
       </div>
       <div class="map-wrap">
-        <div id="map" aria-label="{% translate "Térkép" %}" data-api="{% url 'listings:api_masters' %}?lat={{ location.lat|stringformat:'s' }}&amp;lng={{ location.lng|stringformat:'s' }}&amp;r={{ radius|stringformat:'s' }}{% if category %}&amp;kat={{ category|urlencode }}{% endif %}" data-lat="{{ location.lat|stringformat:'s' }}" data-lng="{{ location.lng|stringformat:'s' }}" data-radius="{{ radius|stringformat:'s' }}"></div>
+        <div id="map" aria-label="{% translate "Térkép" %}" data-lat="{{ location.lat|stringformat:'s' }}" data-lng="{{ location.lng|stringformat:'s' }}" data-radius="{{ radius|floatformat:'0' }}"></div>
       </div>
     </div>
   {% else %}
