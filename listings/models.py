@@ -91,10 +91,17 @@ class Ad(models.Model):
             raise ValidationError(f"Ez az állapotváltás nem lehetséges: {self.get_status_display()} → {target}.")
         self.status = status
 
+    def _lock_and_refresh_status(self):
+        """Inside a transaction: lock the row and take the status from the database, so a change another request
+        committed after this ad was read (withdrawn, closed) is seen instead of overwritten. (SQLite has no row
+        locks; there the re-read narrows the window, PostgreSQL closes it.)"""
+        self.status = Ad.objects.select_for_update().values_list("status", flat=True).get(pk=self.pk)
+
     def choose(self, master):
         # One transaction: an ad "in progress" always has its Job (a second Job for the ad is refused by the
         # OneToOneField, and then the status change is rolled back too).
         with transaction.atomic():
+            self._lock_and_refresh_status()
             self.transition_to(self.Status.IN_PROGRESS)
             self.chosen_master = master
             self.save(update_fields=["status", "chosen_master"])
@@ -103,6 +110,7 @@ class Ad(models.Model):
     def close(self):
         """The owner closes the ad; its Job (if it has one) is closed in the same transaction."""
         with transaction.atomic():
+            self._lock_and_refresh_status()
             self.transition_to(self.Status.DONE)
             self.save(update_fields=["status"])
             # Locked, so a master starting the job at the same moment waits for this and then sees it done.

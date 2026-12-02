@@ -248,10 +248,13 @@ class OwnerViewTests(JobTestCase):
         job.refresh_from_db()
         self.assertEqual(job.status, Job.Status.DONE)
 
-    def test_withdrawing_does_not_touch_jobs(self):
-        ad = make_ad(self.owner, title="Nyitott")
+    def test_an_integrity_error_other_than_an_existing_job_is_not_reported_as_one(self):
+        # Here the master is the ad's owner: the database refuses it, and that must not read "already has a job".
+        ad = make_ad(self.owner, title="Új hirdetés")
+        application = Application.objects.create(ad=ad, master=self.owner)
         self.client.force_login(self.owner)
-        self.client.post(reverse("listings:ad_set_status", args=[ad.pk]), {"status": "withdrawn"})
+        with self.assertRaises(IntegrityError):
+            self.client.post(reverse("listings:choose_master", args=[ad.pk, application.pk]))
         self.assertFalse(Job.objects.filter(ad=ad).exists())
 
 
@@ -406,3 +409,54 @@ class JobAdminTests(JobTestCase):
         self.assertContains(response, "Csak lezárt munkának lehet lezárási ideje.")
         job.refresh_from_db()
         self.assertEqual((job.status, job.closed_at), (Job.Status.ASSIGNED, None))
+
+
+class StaleAdTests(TestCase):
+    """The ad was read, then changed by another request; the saved status must not be overwritten blindly."""
+
+    def setUp(self):
+        self.owner = make_user("anna@example.com")
+        self.master = make_user("mester@example.com", Role.MASTER)
+
+    def test_choosing_on_a_stale_open_ad_that_was_withdrawn_meanwhile_is_refused(self):
+        ad = make_ad(self.owner)
+        stale = Ad.objects.get(pk=ad.pk)
+        Ad.objects.filter(pk=ad.pk).update(status=Ad.Status.WITHDRAWN)
+        with self.assertRaises(ValidationError):
+            stale.choose(self.master)
+        ad.refresh_from_db()
+        self.assertEqual((ad.status, ad.chosen_master), (Ad.Status.WITHDRAWN, None))
+        self.assertFalse(Job.objects.exists())
+
+    def test_closing_a_stale_in_progress_ad_that_was_closed_meanwhile_is_refused(self):
+        ad = make_ad(self.owner)
+        ad.choose(self.master)
+        stale = Ad.objects.get(pk=ad.pk)
+        ad.close()
+        closed_at = Job.objects.get(ad=ad).closed_at
+        with self.assertRaises(ValidationError):
+            stale.close()
+        self.assertEqual(Job.objects.get(ad=ad).closed_at, closed_at)
+
+
+class JobFormAndTextTests(JobTestCase):
+    def test_start_needs_a_csrf_token(self):
+        from django.test import Client
+        job = self.make_job()
+        client = Client(enforce_csrf_checks=True)
+        client.force_login(self.master)
+        self.assertEqual(client.post(reverse("listings:job_start", args=[job.pk])).status_code, 403)
+        job.refresh_from_db()
+        self.assertEqual(job.status, Job.Status.ASSIGNED)
+        page = client.get(reverse("listings:my_jobs"))
+        self.assertContains(page, "csrfmiddlewaretoken")
+
+    def test_each_empty_tab_says_what_is_missing(self):
+        self.client.force_login(self.master)
+        texts = {
+            "assigned": "Nincs elvállalt, még meg nem kezdett munkád.",
+            "in_progress": "Most nincs folyamatban lévő munkád.",
+            "closed": "Még egy munkát sem zártak le.",
+        }
+        for tab, text in texts.items():
+            self.assertContains(self.client.get(reverse("listings:my_jobs"), {"allapot": tab}), text)

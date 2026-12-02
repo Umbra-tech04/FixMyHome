@@ -105,7 +105,10 @@ def choose_master(request, pk, application_pk):
         ad.choose(application.master)
     except ValidationError as error:
         messages.error(request, error.messages[0])
-    except IntegrityError:  # parallel double click: the ad already has its Job (the ad change was rolled back)
+    except IntegrityError:
+        if not Job.objects.filter(ad=ad).exists():
+            raise  # some other rule failed: not a double click, so do not report it as one
+        # Parallel double click: the ad already has its Job (the ad change was rolled back).
         messages.error(request, "Ehhez a hirdetéshez már van munka.")
     else:
         messages.success(request, f"Kiválasztottad: {application.master.name}.")

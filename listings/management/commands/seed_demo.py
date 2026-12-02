@@ -80,7 +80,8 @@ class Command(BaseCommand):
         for title, _, _, _, status, chosen in ADS:
             if not chosen:
                 continue
-            closed = {"closed_at": timezone.now(), "customer_confirmed_at": timezone.now()} if status == DONE else {}
+            now = timezone.now()
+            closed = {"closed_at": now, "customer_confirmed_at": now} if status == DONE else {}
             Job.objects.get_or_create(ad=ads[title], defaults={
                 "master": masters[chosen], "status": Job.Status.DONE if status == DONE else Job.Status.ASSIGNED,
                 **closed,
