@@ -40,12 +40,25 @@ class MultipleImageField(forms.ImageField):
     def __init__(self, *args, **kwargs):
         kwargs.setdefault("widget", MultipleImageInput(attrs={"accept": "image/*", "data-preview": "", "hidden": True}))
         super().__init__(*args, **kwargs)
+        # Ennyi kép tölthető még fel; meglévő hirdetésnél a form a már feltöltött képekkel csökkenti.
+        self.max_count = MAX_IMAGES
 
     def clean(self, data, initial=None):
         files = data if isinstance(data, (list, tuple)) else [data] if data else []
-        if len(files) > MAX_IMAGES:
-            raise forms.ValidationError(f"Legfeljebb {MAX_IMAGES} képet tölthetsz fel.")
+        if not files and self.required:
+            raise forms.ValidationError("Válassz ki legalább egy képet.", code="required")
+        if len(files) > self.max_count:
+            if self.max_count == MAX_IMAGES:
+                raise forms.ValidationError(f"Legfeljebb {MAX_IMAGES} képet tölthetsz fel.")
+            raise forms.ValidationError(
+                f"Egy hirdetéshez legfeljebb {MAX_IMAGES} kép tartozhat, ehhez még {self.max_count} tölthető fel."
+            )
         return [super(MultipleImageField, self).clean(f, initial) for f in files]
+
+
+def remaining_images(ad):
+    """Ennyi kép tölthető még fel a hirdetéshez (0, ha megvan a MAX_IMAGES)."""
+    return max(MAX_IMAGES - ad.images.count(), 0) if ad.pk else MAX_IMAGES
 
 
 class AdForm(forms.ModelForm):
@@ -65,6 +78,7 @@ class AdForm(forms.ModelForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["category"].empty_label = "Válassz…"
+        self.fields["images"].max_count = remaining_images(self.instance)
 
     def clean(self):
         cleaned = super().clean()
@@ -77,6 +91,21 @@ class AdForm(forms.ModelForm):
         for image in self.cleaned_data["images"]:
             AdImage.objects.create(ad=ad, image=image)
         return ad
+
+
+class AdImagesForm(forms.Form):
+    """Képek utólagos feltöltése a hirdetés oldaláról (pl. ha egy mester több képet kért)."""
+
+    images = MultipleImageField(label="Képek hozzáadása")
+
+    def __init__(self, *args, ad, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.ad = ad
+        self.fields["images"].max_count = remaining_images(ad)
+
+    @transaction.atomic
+    def save(self):
+        return [AdImage.objects.create(ad=self.ad, image=image) for image in self.cleaned_data["images"]]
 
 
 class MasterProfileForm(forms.ModelForm):
@@ -114,8 +143,9 @@ class LocationForm(forms.Form):
 class ApplicationForm(forms.ModelForm):
     class Meta:
         model = Application
-        fields = ["message"]
-        labels = {"message": "Rövid üzenet a hirdetőnek"}
+        fields = ["message", "wants_more_images"]
+        labels = {"message": "Rövid üzenet a hirdetőnek", "wants_more_images": "Kérek még képet a hirdetőtől"}
+        help_texts = {"wants_more_images": "A hirdető látja a kérésed, és a hirdetéséhez újabb képeket tölthet fel."}
         widgets = {"message": forms.Textarea(attrs={"rows": 3, "maxlength": 500})}
 
     def clean_message(self):
