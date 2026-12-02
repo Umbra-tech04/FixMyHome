@@ -421,7 +421,9 @@ def job_schedule(request, pk):
         conflicts, confirm_value = [], ""
         if request.method == "POST" and form.is_valid():
             new_time = form.cleaned_data["scheduled_at"]
-            conflicts = schedule.conflicting_jobs(job, new_time)
+            # Saving the time it already has changes nothing, so there is nothing to warn about (two jobs may
+            # already share the hour from an earlier, confirmed move).
+            conflicts = [] if new_time == job.scheduled_at else schedule.conflicting_jobs(job, new_time)
             # A conflict is only a warning: the second button ("Mentés mégis") sends the exact time it warned about
             # in confirm_conflict, and that saves. A master who changes the time after the warning is warned again.
             confirm_value = new_time.isoformat()

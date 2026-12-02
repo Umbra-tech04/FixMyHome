@@ -6,8 +6,10 @@
 #     shows or edits it. Dropping the column is a separate, later team decision.
 #   - the old rows get NULL in the three new columns: they have no exact price, the pages say "Ár egyeztetés
 #     alapján", and the form asks for the price the next time the service is edited.
-#   - the rules are listed once (CHECKS) and all let NULL through; the data check runs before they are added, so
-#     if any row broke one, the migration stops with a readable message and changes nothing.
+#   - the rules are listed once (CHECKS) and all let NULL through. The data check runs before they are added, as in
+#     the other rule migrations, so a row that breaks one stops the migration with a readable message and changes
+#     nothing. Today it is a safety net rather than a filter: the three new columns are empty on every existing
+#     row, and the old price_category rule (strict, no NULL) already held, so no existing row can break the new ones.
 #
 # REVERSING (migrate listings 0008): the new columns are dropped, so the EXACT PRICES ARE LOST, and price_category
 # becomes required again. Services created after this migration have no price_category (NULL), so the reverse

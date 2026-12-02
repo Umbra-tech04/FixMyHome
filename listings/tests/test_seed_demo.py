@@ -10,7 +10,7 @@ from pathlib import Path
 from zoneinfo import ZoneInfo
 
 from django.conf import settings
-from django.core.management import call_command
+from django.core.management import CommandError, call_command
 from django.test import TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
@@ -32,13 +32,14 @@ def noon(day):
     return datetime(day.year, day.month, day.day, 12, 0, tzinfo=BELGRADE)
 
 
-# A fast password hasher (the seed sets seven passwords per run) and a throw-away MEDIA_ROOT (it saves images).
+# DEBUG on (the command refuses to run otherwise), a fast password hasher (the seed sets seven passwords per run)
+# and a throw-away MEDIA_ROOT (it saves images).
 class SeedTestCase(TestCase):
     @classmethod
     def setUpClass(cls):
         cls._media = tempfile.mkdtemp(prefix="fmh-seed-media-")
         cls._override = override_settings(
-            MEDIA_ROOT=cls._media, PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"],
+            MEDIA_ROOT=cls._media, PASSWORD_HASHERS=["django.contrib.auth.hashers.MD5PasswordHasher"], DEBUG=True,
         )
         cls._override.enable()
         super().setUpClass()
@@ -58,6 +59,23 @@ class SeedTestCase(TestCase):
 
     def counts(self):
         return [model.objects.count() for model in MODELS]
+
+
+class SeedOnlyLocallyTests(SeedTestCase):
+    """The demo accounts all share one known password, so the command must not run where DEBUG is off (a tunnel or
+    a live site: README "Alagút és éles futtatás" needs DEBUG=0 there)."""
+
+    def test_it_refuses_to_run_with_debug_off_and_changes_nothing(self):
+        with override_settings(DEBUG=False):
+            with self.assertRaises(CommandError) as ctx:
+                self.seed()
+        self.assertIn("DEBUG", str(ctx.exception))
+        self.assertEqual(self.counts(), [0] * len(MODELS))
+        self.assertFalse(User.objects.filter(email__endswith="@fixmyhome.test").exists())
+
+    def test_it_runs_with_debug_on(self):
+        self.seed()
+        self.assertTrue(User.objects.filter(email=MASTER).exists())
 
 
 class SeedDemoTests(SeedTestCase):

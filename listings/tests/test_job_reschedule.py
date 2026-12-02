@@ -5,6 +5,8 @@ from datetime import datetime, timezone as dt_timezone
 from unittest import mock
 
 from django.core import mail
+from django.core.exceptions import ImproperlyConfigured
+from django.core.mail import BadHeaderError
 from django.urls import reverse
 
 from accounts.models import Role
@@ -174,6 +176,18 @@ class RescheduleFormTests(RescheduleTestCase):
         self.assertRedirects(self.post(hour="14"), reverse("listings:my_jobs"))
         self.assertEqual(self.saved_time(), FOURTEEN)
 
+    def test_saving_the_unchanged_time_does_not_warn_about_a_job_that_shares_its_hour(self):
+        # Two jobs already share 14:00 (saved earlier, e.g. after a confirmed warning). Pressing save again
+        # without changing anything changes nothing, so there is nothing to warn about.
+        self.make_other(scheduled_at=FOURTEEN)
+        self.assertRedirects(self.post(hour="14"), reverse("listings:my_jobs"))
+        self.assertEqual(self.saved_time(), FOURTEEN)
+
+    def test_moving_onto_the_hour_of_a_job_still_warns_when_the_old_time_was_in_a_shared_hour(self):
+        self.make_other(scheduled_at=FOURTEEN)
+        self.make_other("Harmadik", scheduled_at=TEN)
+        self.assertEqual(self.post(hour="10").status_code, 200)
+
     def test_a_second_job_in_the_hour_of_a_job_that_became_done_is_fine(self):
         other = self.make_other(scheduled_at=TEN)
         Job.objects.filter(pk=other.pk).update(status=Job.Status.DONE)
@@ -269,6 +283,21 @@ class RescheduleEmailTests(RescheduleTestCase):
         self.assertEqual(self.move().status_code, 302)
         self.assertEqual(len(mail.outbox), 1)
         self.assertNotIn("\n", mail.outbox[0].subject)
+
+    def test_any_other_delivery_error_after_the_commit_does_not_break_the_page_either(self):
+        # on_commit runs after the save: whatever the mail backend raises (a bad configuration, a header error),
+        # the move stays saved and the master gets the normal redirect, not a 500.
+        for error in (ImproperlyConfigured("secret setting"), ValueError("secret text"), BadHeaderError("x")):
+            with self.subTest(error=type(error).__name__):
+                Job.objects.filter(pk=self.job.pk).update(scheduled_at=FOURTEEN)
+                with mock.patch("listings.emails.send_mail", side_effect=error):
+                    with self.assertLogs("listings.emails", level="ERROR") as logs:
+                        response = self.move()
+                self.assertRedirects(response, reverse("listings:my_jobs"))
+                self.job.refresh_from_db()
+                self.assertEqual(self.job.scheduled_at, datetime(2026, 12, 9, 9, 0, tzinfo=dt_timezone.utc))
+                self.assertIn(type(error).__name__, " ".join(logs.output))
+                self.assertNotIn("secret", " ".join(logs.output))
 
     def test_a_failing_delivery_keeps_the_move_and_logs_only_the_exception_type(self):
         error = smtplib.SMTPRecipientsRefused({self.owner.email: (550, b"no such user")})

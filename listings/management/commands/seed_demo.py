@@ -2,7 +2,8 @@ from datetime import datetime, time, timedelta
 from io import BytesIO
 
 from django.core.files.base import ContentFile
-from django.core.management.base import BaseCommand
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 from PIL import Image, ImageDraw
@@ -119,6 +120,13 @@ class Command(BaseCommand):
 
     @transaction.atomic
     def handle(self, *args, **options):
+        # Every demo account gets the same, public password: never on a tunnel or a live site, which run with
+        # DEBUG=0 (README "Alagút és éles futtatás"). Nothing is created or changed when this stops the command.
+        if not settings.DEBUG:
+            raise CommandError(
+                "A seed_demo csak helyi gépen, DEBUG=1 mellett futhat: minden bemutató fiók jelszava ismert (test1234). "
+                "Éles vagy alagutas (DEBUG=0) környezetben tilos futtatni."
+            )
         categories = {name: Category.objects.get_or_create(name=name)[0] for name in CATEGORIES}
 
         customer = self.account(CUSTOMER, "Teszt Felhasználó", Role.USER, "+381 60 100 0001")

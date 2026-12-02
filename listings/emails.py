@@ -2,7 +2,6 @@
 accounts/emails.py)."""
 
 import logging
-import smtplib
 
 from django.conf import settings
 from django.core.mail import send_mail
@@ -25,8 +24,10 @@ def _deliver(template, user, subject, body):
     """Send one e-mail; a delivery failure is logged (without address or text) instead of breaking the page."""
     try:
         send_mail(subject, body, None, [user.email])
-    except (smtplib.SMTPException, OSError, UnicodeError) as error:
-        # Only the exception type is logged: e.g. SMTPRecipientsRefused would print the address.
+    except Exception as error:  # noqa: BLE001 - runs in on_commit, after the move is saved: nothing may become a 500
+        # Not only SMTP errors: a bad mail configuration or a header error would otherwise surface as a 500 for a
+        # move that is already saved. Only the exception type is logged: e.g. SMTPRecipientsRefused would print the
+        # address.
         logger.error("Could not send the %s e-mail (user id %s): %s", template, user.pk, type(error).__name__)
 
 

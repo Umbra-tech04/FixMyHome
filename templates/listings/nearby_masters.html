@@ -61,7 +61,7 @@
                   {% endfor %}
                   <div class="card-facts">
                     <span>{% icon "pin" %} {{ profile.area }}</span>
-                                        {% if not profile.services %}<span class="price">Ár megegyezés szerint</span>{% endif %}
+                                        {% if not profile.services %}<span class="price">{{ None|service_price }}</span>{% endif %}
                     {% if profile.is_available %}<span class="avail">Most elérhető</span>{% else %}<span class="avail avail-off">Most nem elérhető</span>{% endif %}
                   </div>
                   <p class="rating-none">Még nincs értékelés</p>

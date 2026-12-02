@@ -70,6 +70,11 @@ class ServicePriceFilterTests(SimpleTestCase):
             with self.subTest(expected=expected):
                 self.assertEqual(self.render(service), expected)
 
+    def test_no_service_at_all_is_also_just_the_no_price_text(self):
+        self.assertEqual(self.render(None), "Ár egyeztetés alapján")
+        self.assertEqual(self.render(""), "Ár egyeztetés alapján")
+        self.assertEqual(self.render(SimpleNamespace()), "Ár egyeztetés alapján")  # no price attributes at all
+
     def test_a_service_object_works_and_the_model_property_gives_the_same_text(self):
         service = ServiceListing(price_amount=3000, price_unit="hour", price_from=True)
         self.assertEqual(self.render(service), service.price_text)
@@ -318,8 +323,10 @@ class NearbyMastersPriceTests(TestCase):
             "Régi": "Ár egyeztetés alapján",
         })
 
-    def test_a_master_without_a_service_still_says_price_by_agreement_on_the_card(self):
-        self.assertContains(self.client.get(reverse("listings:nearby_masters")), "Ár megegyezés szerint")
+    def test_a_master_without_a_service_says_price_by_agreement_on_the_card(self):
+        response = self.client.get(reverse("listings:nearby_masters"))
+        self.assertContains(response, "Ár egyeztetés alapján")  # the same words as everywhere else
+        self.assertNotContains(response, "Ár megegyezés szerint")
 
     def test_the_map_script_renders_the_price_text_escaped(self):
         # The price text goes through esc() like every other text of the popup, never raw into innerHTML.
