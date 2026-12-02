@@ -109,9 +109,9 @@
 
   /* ---------- Oldalsáv ---------- */
   const ROLE_KEY = 'fmh2-role';
-  // Az oldal dönti el a szerepet (mester-* = mester, ceg-* = cég, a 3 felhasználói oldal = felhasználó); máshol (profil) a tárolt érték.
+  // Az oldal dönti el a szerepet (mester-* = mester, ceg-* = cég, a 3 felhasználói oldal = felhasználó); máshol (profil, mester-adatlap) a tárolt érték.
   const stored = localStorage.getItem(ROLE_KEY);
-  const role = page.startsWith('mester-') ? 'mester' : page.startsWith('ceg-') ? 'ceg' : ['mesterek', 'hirdetes-uj', 'hirdetes-sajat'].includes(page) ? 'user'
+  const role = page.startsWith('mester-') && page !== 'mester-adatlap' ? 'mester' : page.startsWith('ceg-') ? 'ceg' : ['mesterek', 'hirdetes-uj', 'hirdetes-sajat'].includes(page) ? 'user'
     : ['mester', 'ceg'].includes(stored) ? stored : 'user';
   localStorage.setItem(ROLE_KEY, role);
   const MENU = {
@@ -141,7 +141,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && sb.classList.contains('open')) { sbOpen(false); sbBtn.focus(); } });
   $$('.sb-role [data-role]').forEach(b => b.addEventListener('click', () => {
     localStorage.setItem(ROLE_KEY, b.dataset.role);
-    const own = [...MENU[b.dataset.role].map(m => m[0]), 'profil.html', ...(b.dataset.role === 'user' ? ['hirdetes-uj.html'] : [])];
+    const own = [...MENU[b.dataset.role].map(m => m[0]), 'profil.html', 'mester-adatlap.html', ...(b.dataset.role === 'user' ? ['hirdetes-uj.html'] : [])];
     location.href = own.includes(file) ? location.href : MENU[b.dataset.role][0][0];
   }));
   const flash = sessionStorage.getItem('fmh2-flash');
@@ -180,7 +180,7 @@
       const rows = MESTEREK.map(m => ({ m, d: km(center, [m.lat, m.lng]) })).filter(x => x.d <= 20 && (!trade || x.m.trade === trade)).sort((a, b) => a.d - b.d);
       count.textContent = `${rows.length} mester · 20 km · ${Object.keys(TOWNS).find(k => TOWNS[k] === center)}`;
       list.innerHTML = rows.length ? rows.map(({ m, d }, i) => `
-        <a class="mrow cat-${slug(m.trade)}" style="--i:${i}" data-id="${m.id}" href="hirdetes-uj.html?kat=${encodeURIComponent(m.trade)}" title="Ajánlatot kérek tőle">
+        <a class="mrow cat-${slug(m.trade)}" style="--i:${i}" data-id="${m.id}" href="mester-adatlap.html" title="Adatlap megnyitása">
           <span class="sq">${icon(m.trade)}</span>
           <span><h3>${esc(m.name)}</h3><span class="meta">${esc(m.trade)} · ${esc(m.town)}</span><span class="meta">${esc(m.price)} · <span class="rating">Még nincs értékelés</span></span></span>
           <span class="dist">${fmt(d)}<small>KM</small></span><span class="go" aria-hidden="true">→</span>
@@ -191,7 +191,7 @@
       L.marker(center.slice(0, 2), { icon: L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [16, 16] }), title: 'Itt vagy' }).addTo(layer);
       rows.forEach(({ m }) => {
         const mk = L.marker([m.lat, m.lng], { title: m.name, icon: L.divIcon({ className: '', html: `<div class="pin">${initials(m.name)}</div>`, iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(layer);
-        mk.on('mouseover', () => hot(m.id, true, true)).on('mouseout', () => hot(m.id, false)).on('click', () => location.href = `hirdetes-uj.html?kat=${encodeURIComponent(m.trade)}`);
+        mk.on('mouseover', () => hot(m.id, true, true)).on('mouseout', () => hot(m.id, false)).on('click', () => location.href = 'mester-adatlap.html');
         markers[m.id] = mk;
       });
       const pts = rows.map(({ m }) => [m.lat, m.lng]).concat([center.slice(0, 2)]);
