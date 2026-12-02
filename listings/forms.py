@@ -2,7 +2,7 @@ from django import forms
 from django.db import transaction
 
 from accounts.models import MasterProfile
-from listings.geo import city_coords
+from listings.geo import GeocodingError, resolve_coords
 from listings.models import Ad, AdImage, Application, ReportReason, ServiceListing
 
 CITY_INPUT = forms.TextInput(attrs={"list": "cities", "autocomplete": "off"})
@@ -10,7 +10,7 @@ MAX_IMAGES = 10
 
 
 def fill_coords(form, text_field):
-    """A böngészőből jövő rejtett lat/lng nyer; ha nincs, a település koordinátája a CITIES-táblából."""
+    """A böngészőből jövő rejtett lat/lng nyer; ha nincs, a beírt címből számolunk (helyi tábla, majd OpenStreetMap)."""
     data = form.cleaned_data
     lat, lng = data.get("latitude"), data.get("longitude")
     coords_given = lat is not None and lng is not None
@@ -21,11 +21,20 @@ def fill_coords(form, text_field):
         if not (-90 <= lat <= 90 and -180 <= lng <= 180):
             form.add_error(text_field, "Érvénytelen koordináták.")
         return
-    coords = city_coords(data.get(text_field))
+    if text_field in form.errors:
+        return
+    try:
+        coords = resolve_coords(data.get(text_field))
+    except GeocodingError:
+        form.add_error(text_field, "A címkereső most nem érhető el. Válassz a listából, vagy próbáld újra később.")
+        return
     if coords:
         data["latitude"], data["longitude"] = coords
-    elif text_field not in form.errors:
-        form.add_error(text_field, "Ismeretlen település: válassz a listából, vagy engedélyezd a helymeghatározást.")
+    else:
+        form.add_error(
+            text_field,
+            "Ismeretlen település vagy cím. Írd be pontosabban (utca, házszám, település), vagy engedélyezd a helymeghatározást.",
+        )
 
 
 class MultipleImageInput(forms.ClearableFileInput):

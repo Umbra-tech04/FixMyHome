@@ -27,8 +27,16 @@ def _radius(request, default):
 
 
 def _session_location(request):
-    """A felhasználó helye a sessionben: {"lat", "lng", "text"} vagy None."""
-    return request.session.get("location")
+    """A felhasználó helye: {"lat", "lng", "text"} vagy None.
+
+    Előbb a session (ez a legfrissebb), ha ott nincs (pl. kilépés után), akkor a fiókban mentett hely.
+    """
+    if location := request.session.get("location"):
+        return location
+    user = request.user
+    if user.is_authenticated and user.latitude is not None and user.longitude is not None:
+        return {"lat": user.latitude, "lng": user.longitude, "text": user.location_text}
+    return None
 
 
 def home(request):
@@ -247,6 +255,10 @@ def save_location(request):
     request.session["location"] = {
         "lat": data["latitude"], "lng": data["longitude"], "text": data["location_text"].strip(),
     }
+        # A fiókba is mentjük, hogy kilépés és újabb belépés után is meglegyen.
+    user = request.user
+    user.latitude, user.longitude, user.location_text = data["latitude"], data["longitude"], data["location_text"].strip()
+    user.save(update_fields=["latitude", "longitude", "location_text"])
     next_url = request.POST.get("next")
     if next_url and url_has_allowed_host_and_scheme(next_url, {request.get_host()}, request.is_secure()):
         return redirect(next_url)
