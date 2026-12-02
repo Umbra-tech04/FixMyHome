@@ -1,0 +1,49 @@
+"""E-mails of the listings app: plain text, Hungarian, rendered from templates/listings/email/ (same shape as
+accounts/emails.py)."""
+
+import logging
+import smtplib
+
+from django.conf import settings
+from django.core.mail import send_mail
+from django.db import transaction
+from django.template.loader import render_to_string
+from django.urls import reverse
+
+logger = logging.getLogger(__name__)
+
+
+def _render(template, **context):
+    """The (subject, body) of one e-mail. The subject is collapsed to one line, so a new line in an ad title cannot
+    become a second header."""
+    context["site_name"] = settings.SITE_NAME
+    subject = " ".join(render_to_string(f"listings/email/{template}_subject.txt", context).split())
+    return subject, render_to_string(f"listings/email/{template}_body.txt", context)
+
+
+def _deliver(template, user, subject, body):
+    """Send one e-mail; a delivery failure is logged (without address or text) instead of breaking the page."""
+    try:
+        send_mail(subject, body, None, [user.email])
+    except (smtplib.SMTPException, OSError, UnicodeError) as error:
+        # Only the exception type is logged: e.g. SMTPRecipientsRefused would print the address.
+        logger.error("Could not send the %s e-mail (user id %s): %s", template, user.pk, type(error).__name__)
+
+
+def send_job_rescheduled_email(request, job, old_time):
+    """Tell the ad's owner that the master moved the job from `old_time` to job.scheduled_at.
+
+    Only the title, the master's name, the two times and a link go in: no phone number or other contact data.
+    Nothing goes to an inactive account. The e-mail is built now (the request is at hand for the absolute link)
+    and sent when the surrounding transaction commits, so a rolled-back move tells nobody.
+    """
+    owner = job.ad.owner
+    if not owner.is_active:
+        return
+    subject, body = _render(
+        "job_rescheduled", user=owner, ad=job.ad, master_name=job.master.name, old_time=old_time,
+        new_time=job.scheduled_at,
+        # Same as the verification link: built from the (ALLOWED_HOSTS-checked) host of the request.
+        ad_url=request.build_absolute_uri(reverse("listings:ad_detail", args=[job.ad_id])),
+    )
+    transaction.on_commit(lambda: _deliver("job_rescheduled", owner, subject, body))

@@ -16,7 +16,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import MasterProfile, Role
 from accounts.permissions import role_required
-from listings import audit, geo, schedule
+from listings import audit, emails, geo, schedule
 from listings.forms import (
     AdForm, AdImagesForm, ApplicationForm, JobScheduleForm, LocationForm, MasterProfileForm, ReportForm,
     ServiceListingForm,
@@ -426,9 +426,12 @@ def job_schedule(request, pk):
             # in confirm_conflict, and that saves. A master who changes the time after the warning is warned again.
             confirm_value = new_time.isoformat()
             if not conflicts or request.POST.get("confirm_conflict") == confirm_value:
-                if job.scheduled_at != new_time:
+                old_time = job.scheduled_at
+                if old_time != new_time:
                     job.scheduled_at = new_time
                     job.save(update_fields=["scheduled_at"])
+                    if old_time is not None:  # the first time is not a move: nobody is told
+                        emails.send_job_rescheduled_email(request, job, old_time)
                 messages.success(request, "Az időpont elmentve.")
                 return redirect("listings:my_jobs")
     status = 400 if request.method == "POST" and not conflicts else 200

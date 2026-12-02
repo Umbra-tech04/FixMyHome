@@ -1,7 +1,10 @@
 """Moving a job's time: the conflict warning (with a second, confirming button) and the e-mail to the owner."""
 
+import smtplib
 from datetime import datetime, timezone as dt_timezone
+from unittest import mock
 
+from django.core import mail
 from django.urls import reverse
 
 from accounts.models import Role
@@ -175,3 +178,107 @@ class RescheduleFormTests(RescheduleTestCase):
         other = self.make_other(scheduled_at=TEN)
         Job.objects.filter(pk=other.pk).update(status=Job.Status.DONE)
         self.assertRedirects(self.post(), reverse("listings:my_jobs"))
+
+
+class RescheduleEmailTests(RescheduleTestCase):
+    """The owner is told about a move, once the transaction is committed (captureOnCommitCallbacks runs those)."""
+
+    def setUp(self):
+        super().setUp()
+        self.master.name, self.master.phone = "Mester Mihály", "+381 60 111 2222"
+        self.master.save()
+        self.owner.phone = "+381 60 333 4444"
+        self.owner.save()
+        self.client.force_login(self.master)
+        self.url = reverse("listings:job_schedule", args=[self.job.pk])
+
+    def move(self, day="2026-12-09", hour="10", **extra):
+        with self.captureOnCommitCallbacks(execute=True):
+            with at_now(NOW):
+                return self.client.post(self.url, {"date": day, "hour": hour, **extra}, secure=True)
+
+    def test_a_move_sends_exactly_one_mail_to_the_owner(self):
+        self.assertEqual(self.move().status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(mail.outbox[0].to, [self.owner.email])
+
+    def test_the_mail_has_the_title_the_master_both_times_and_a_full_link_to_the_ad(self):
+        self.move()
+        message = mail.outbox[0]
+        self.assertIn("Csöpög a csap", message.subject)
+        self.assertIn("FixMyHome", message.subject)
+        body = message.body
+        self.assertIn("Szia, Teszt Elek!", body)
+        self.assertIn("Csöpög a csap", body)
+        self.assertIn("Mester Mihály", body)
+        self.assertIn("2026. december 8. 14:00", body)  # the old time, Belgrade wall clock (stored 13:00 UTC)
+        self.assertIn("2026. december 9. 10:00", body)  # the new one
+        self.assertIn(f"https://testserver{reverse('listings:ad_detail', args=[self.ad.pk])}", body)
+
+    def test_the_mail_has_no_phone_number_or_other_personal_data(self):
+        self.move()
+        message = mail.outbox[0]
+        text = message.subject + message.body
+        for private in (self.master.phone, self.owner.phone, self.master.email, "111 2222"):
+            self.assertNotIn(private, text)
+        self.assertEqual(message.cc + message.bcc, [])
+
+    def test_the_mail_goes_out_only_after_the_commit(self):
+        with self.captureOnCommitCallbacks(execute=False) as callbacks:
+            with at_now(NOW):
+                self.client.post(self.url, {"date": "2026-12-09", "hour": "10"})
+        self.assertEqual(len(callbacks), 1)
+        self.assertEqual(mail.outbox, [])
+        callbacks[0]()
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_no_mail_when_the_time_is_set_for_the_first_time(self):
+        Job.objects.filter(pk=self.job.pk).update(scheduled_at=None)
+        self.assertEqual(self.move().status_code, 302)
+        self.assertEqual(mail.outbox, [])
+
+    def test_no_mail_when_the_time_does_not_change(self):
+        self.assertEqual(self.move(day="2026-12-08", hour="14").status_code, 302)
+        self.assertEqual(mail.outbox, [])
+
+    def test_no_mail_for_an_inactive_owner_but_the_move_is_saved(self):
+        self.owner.is_active = False
+        self.owner.save()
+        self.assertEqual(self.move().status_code, 302)
+        self.assertEqual(mail.outbox, [])
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.scheduled_at, datetime(2026, 12, 9, 9, 0, tzinfo=dt_timezone.utc))
+
+    def test_no_mail_while_only_the_conflict_warning_is_shown(self):
+        self.make_other(scheduled_at=datetime(2026, 12, 9, 9, 0, tzinfo=dt_timezone.utc))
+        response = self.move()
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(mail.outbox, [])
+
+    def test_a_confirmed_move_over_a_conflict_sends_one_mail(self):
+        self.make_other(scheduled_at=datetime(2026, 12, 9, 9, 0, tzinfo=dt_timezone.utc))
+        self.assertEqual(self.move(confirm_conflict="2026-12-09T10:00:00+01:00").status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+
+    def test_a_refused_time_sends_no_mail(self):
+        self.assertEqual(self.move(day="2026-12-06").status_code, 400)
+        self.assertEqual(mail.outbox, [])
+
+    def test_a_new_line_in_the_title_cannot_break_the_subject(self):
+        Ad.objects.filter(pk=self.ad.pk).update(title="Csap\nBcc: x@example.com")
+        self.assertEqual(self.move().status_code, 302)
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertNotIn("\n", mail.outbox[0].subject)
+
+    def test_a_failing_delivery_keeps_the_move_and_logs_only_the_exception_type(self):
+        error = smtplib.SMTPRecipientsRefused({self.owner.email: (550, b"no such user")})
+        with mock.patch("listings.emails.send_mail", side_effect=error):
+            with self.assertLogs("listings.emails", level="ERROR") as logs:
+                response = self.move()
+        self.assertRedirects(response, reverse("listings:my_jobs"))
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.scheduled_at, datetime(2026, 12, 9, 9, 0, tzinfo=dt_timezone.utc))
+        text = " ".join(logs.output)
+        self.assertIn("SMTPRecipientsRefused", text)
+        self.assertNotIn(self.owner.email, text)
+        self.assertNotIn("no such user", text)
