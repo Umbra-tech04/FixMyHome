@@ -6,91 +6,80 @@
   <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
 {% endblock %}
 {% block content %}
-  <div class="page-head"><div><h1 class="page-title">Mesterek a közelben</h1><p class="page-lead">Add meg, hol vagy, és válaszd ki, milyen szakember kell.</p></div></div>
+  <div class="page-head"><div><p class="eyebrow">01 / Mesterek</p><h1 class="page-title">Mesterek a közelben</h1></div></div>
 
-  <div class="toolbar">
-    <form method="post" action="{% url 'listings:save_location' %}" class="row" id="location-form" role="search">
-      {% csrf_token %}
-      <input type="hidden" name="next" value="{{ request.get_full_path }}">
-      {% include "listings/_hidden_errors.html" with form=location_form %}
-      <button type="button" class="btn btn-primary" data-geolocate>{% icon "locate" %}Hol vagyok?</button>
-      <div class="form-field{% if location_form.location_text.errors %} has-error{% endif %}">
-        <label for="{{ location_form.location_text.id_for_label }}" class="sr-only">Település vagy irányítószám</label>
+  {# A szakma-választó a mentés utáni címet (next) adja, így a szakma és a hely egy gombbal keres, a nézet változatlan. #}
+  <form method="post" action="{% url 'listings:save_location' %}" class="search" id="location-form" role="search">
+    {% csrf_token %}
+    <div class="form-field">
+      <label for="q-trade">Milyen mester kell?</label>
+      <select id="q-trade" name="next">
+        <option value="{% url 'listings:nearby_masters' %}?r={{ radius|floatformat:'0' }}">Bármilyen</option>
+        {% for cat in categories %}<option value="{% url 'listings:nearby_masters' %}?r={{ radius|floatformat:'0' }}&amp;kat={{ cat.name|urlencode }}"{% if cat.name == category %} selected{% endif %}>{{ cat.name }}</option>{% endfor %}
+      </select>
+    </div>
+    <div class="form-field{% if location_form.location_text.errors %} has-error{% endif %}">
+      <label for="{{ location_form.location_text.id_for_label }}">Hol?</label>
+      <div class="search-where">
         {{ location_form.location_text }}
-        {% for error in location_form.location_text.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+        <button type="button" class="btn btn-sm" data-geolocate aria-label="Hol vagyok? (helymeghatározás)">{% icon "locate" %}</button>
       </div>
-      {% include "listings/_cities_datalist.html" %}
-      <button type="submit" class="btn btn-secondary">Keresés</button>
-    </form>
-    {% if location %}
-      <span class="divider" aria-hidden="true"></span>
-      <div class="row" role="group" aria-label="Körzet" style="gap:0">
-        {% for r in radius_choices %}<a class="chip" href="?r={{ r }}{% if category %}&amp;kat={{ category|urlencode }}{% endif %}"{% if r == radius %} aria-current="true"{% endif %}>{{ r }} km</a>{% endfor %}
-      </div>
-      <span class="spacer"></span>
-      <div class="row" role="group" aria-label="Nézet" style="gap:0">
-        <button type="button" class="chip" data-view="list" aria-pressed="true">Lista</button><button type="button" class="chip" data-view="map" aria-pressed="false">Térkép</button>
-      </div>
+      {% for error in location_form.location_text.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+    </div>
+    {% if location and not location.text and not location_form.is_bound %}
+      {# GPS-ből jött hely, település nélkül: a koordináta menjen tovább, ha csak a szakmát cseréli #}
+      <input type="hidden" name="latitude" value="{{ location.lat|stringformat:'s' }}"><input type="hidden" name="longitude" value="{{ location.lng|stringformat:'s' }}">
+    {% else %}
+      {% include "listings/_hidden_errors.html" with form=location_form %}
     {% endif %}
-  </div>
+    {% include "listings/_cities_datalist.html" %}
+    <button type="submit" class="btn btn-primary">Keresés</button>
+  </form>
 
   {% if location %}
-    <div class="tabs" role="group" aria-label="Szakma">
-      <a href="?r={{ radius|floatformat:'0' }}"{% if not category %} aria-current="true"{% endif %}>Mind</a>
-      {% for cat in categories %}<a href="?r={{ radius|floatformat:'0' }}&amp;kat={{ cat.name|urlencode }}"{% if cat.name == category %} aria-current="true"{% endif %}>{{ cat.name }}</a>{% endfor %}
-    </div>
-    <p class="muted" id="result-count" aria-live="polite">{{ masters|length }} mester {{ radius|floatformat:"0" }} km-en belül{% if location.text %} · {{ location.text }} körül{% endif %}{% if category %} · {{ category }}{% endif %}</p>
-
-    <div data-view-panel="list">
-      {% if masters %}
-        <ul class="card-list">
-          {% for profile in masters %}
-            <li class="card hoverable cat-{{ profile.profession.name|slugify }}">
-              <div class="card-main">
-                <span class="trade-icon" aria-hidden="true">{% icon profile.profession.name %}</span>
-                <div>
-                  <div class="card-top">
-                    <div><h3>{{ profile.user.name }}</h3><span class="trade-label">{{ profile.profession }}</span></div>
-                    <span class="pill-distance">{{ profile.distance|floatformat:1 }}<small>km</small></span>
-                  </div>
-                                    {% for service in profile.services %}
-                    <p><strong>{{ service.title }}</strong> · {{ service.category }} · {{ service.service_area }} · <span class="price">{{ service.get_price_category_display }}</span></p>
-                    <p class="card-desc">{{ service.description }}</p>
-                  {% empty %}
-                    <p class="card-desc">{{ profile.profession }} – munkák {{ profile.area }} környékén.</p>
-                  {% endfor %}
-                  <div class="card-facts">
-                    <span>{% icon "pin" %} {{ profile.area }}</span>
-                                        {% if not profile.services %}<span class="price">Ár megegyezés szerint</span>{% endif %}
-                    {% if profile.is_available %}<span class="avail">Most elérhető</span>{% else %}<span class="avail avail-off">Most nem elérhető</span>{% endif %}
-                  </div>
-                  <p class="rating-none">Még nincs értékelés</p>
-                </div>
-              </div>
-              <div class="card-actions"><a class="btn btn-secondary btn-sm" href="{% url 'listings:ad_create' %}?kat={% if selected_category %}{{ selected_category.pk }}{% else %}{{ profile.profession_id }}{% endif %}">Ajánlatot kérek</a></div>
-            </li>
-          {% endfor %}
-        </ul>
-      {% else %}
-        <div class="empty-state">
-          {% icon "search" %}
-          <h3>Nincs mester ebben a körzetben</h3>
-          <p>{{ radius|floatformat:"0" }} km-en belül most nincs elérhető mester{% if category %} ebben a szakmában{% endif %}.</p>
-          {% if suggestion %}<a class="btn btn-secondary" href="?r={{ suggestion }}{% if category %}&amp;kat={{ category|urlencode }}{% endif %}">Próbáld {{ suggestion }} km-rel</a>
-          {% else %}<a class="btn btn-secondary" href="{% url 'listings:ad_create' %}">Hirdetés feladása</a>{% endif %}
+    <div class="split">
+      <div class="mlist">
+        <div class="mlist-head">
+          <span id="result-count" aria-live="polite">{{ masters|length }} mester{% if location.text %} · {{ location.text }}{% endif %}</span>
+          <span role="group" aria-label="Körzet">{% for r in radius_choices %}<a href="?r={{ r }}{% if category %}&amp;kat={{ category|urlencode }}{% endif %}"{% if r == radius %} aria-current="true"{% endif %}>{{ r }} km</a>{% endfor %}</span>
         </div>
-      {% endif %}
-    </div>
-    <div data-view-panel="map" hidden>
+        {% if masters %}
+          <ul>
+            {% for profile in masters %}
+              <li class="mrow cat-{{ profile.profession.name|slugify }}" style="--i: {{ forloop.counter0 }}">
+                <span class="sq" aria-hidden="true">{% icon profile.profession.name %}</span>
+                <div>
+                  <h3>{{ profile.user.name }}</h3>
+                  <span class="meta">{{ profile.profession }} · {{ profile.area }} · {% if profile.is_available %}Most elérhető{% else %}Most nem elérhető{% endif %}</span>
+                  {% for service in profile.services %}
+                    <span class="meta" title="{{ service.description }}"><b>{{ service.title }}</b> · {{ service.category }} · {{ service.service_area }} · {{ service.get_price_category_display }}</span>
+                  {% empty %}
+                    <span class="meta">Ár megegyezés szerint · Még nincs értékelés</span>
+                  {% endfor %}
+                  <a class="btn btn-ghost btn-sm" href="{% url 'listings:ad_create' %}?kat={% if selected_category %}{{ selected_category.pk }}{% else %}{{ profile.profession_id }}{% endif %}">Ajánlatot kérek</a>
+                </div>
+                <span class="dist">{{ profile.distance|floatformat:1 }}<small>km</small></span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="mempty">
+            <h3>Nincs mester ebben a körzetben</h3>
+            <p class="muted">{{ radius|floatformat:"0" }} km-en belül most nincs elérhető mester{% if category %} ebben a szakmában{% endif %}.</p>
+            {% if suggestion %}<a class="btn btn-secondary" href="?r={{ suggestion }}{% if category %}&amp;kat={{ category|urlencode }}{% endif %}">Próbáld {{ suggestion }} km-rel</a>
+            {% else %}<a class="btn btn-secondary" href="{% url 'listings:ad_create' %}">Hirdetés feladása</a>{% endif %}
+          </div>
+        {% endif %}
+      </div>
       <div class="map-wrap">
-        <div id="map" data-api="{% url 'listings:api_masters' %}?lat={{ location.lat|stringformat:'s' }}&amp;lng={{ location.lng|stringformat:'s' }}&amp;r={{ radius|stringformat:'s' }}{% if category %}&amp;kat={{ category|urlencode }}{% endif %}" data-lat="{{ location.lat|stringformat:'s' }}" data-lng="{{ location.lng|stringformat:'s' }}" data-radius="{{ radius|stringformat:'s' }}"></div>
+        <div id="map" aria-label="Térkép" data-api="{% url 'listings:api_masters' %}?lat={{ location.lat|stringformat:'s' }}&amp;lng={{ location.lng|stringformat:'s' }}&amp;r={{ radius|stringformat:'s' }}{% if category %}&amp;kat={{ category|urlencode }}{% endif %}" data-lat="{{ location.lat|stringformat:'s' }}" data-lng="{{ location.lng|stringformat:'s' }}" data-radius="{{ radius|stringformat:'s' }}"></div>
       </div>
     </div>
   {% else %}
     <div class="empty-state">
       {% icon "pin" %}
       <h3>Hol keresel mestert?</h3>
-      <p>Nyomd meg a „Hol vagyok?” gombot, vagy írd be a települést vagy az irányítószámot.</p>
+      <p>Írd be a települést vagy az irányítószámot, vagy nyomd meg a helymeghatározás gombot.</p>
     </div>
   {% endif %}
 {% endblock %}

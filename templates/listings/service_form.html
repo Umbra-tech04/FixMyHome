@@ -2,11 +2,11 @@
 {% block title %}{% if service.pk %}Szolgáltatás szerkesztése{% else %}Új szolgáltatás{% endif %}{% endblock %}
 {% block content %}
   <div class="page-head"><div>
-    <p class="eyebrow"><a href="{% url 'listings:service_list' %}">← Szolgáltatásaim</a></p>
+    <p class="eyebrow"><a href="{% url 'listings:service_list' %}">← Szolgáltatásaim</a> · Mester</p>
     <h1 class="page-title">{% if service.pk %}Szolgáltatás szerkesztése{% else %}Új szolgáltatás{% endif %}</h1>
     <p class="page-lead">Írd le, mit vállalsz és mennyiért. Minden mező kötelező.</p>
   </div></div>
-  <form method="post" class="form" novalidate>
+  <form method="post" class="form card" novalidate>
     {% csrf_token %}
     {% include "listings/_hidden_errors.html" %}
     {% include "listings/_field.html" with field=form.title %}

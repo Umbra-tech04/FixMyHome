@@ -57,6 +57,22 @@ class NearbyMastersTests(TestCase):
         self.assertEqual(data["masters"], [])
         self.assertEqual(data["suggest_radius"], 50)
 
+    def test_search_bar_keeps_trade_and_gps_location(self):
+        # A keresősor szakma-mezője a mentés utáni cím (next); GPS-helynél település nélkül a koordináta megy tovább.
+        self.client.force_login(make_user("anna@example.com"))
+        session = self.client.session
+        session["location"] = {"lat": 46.1, "lng": 19.66, "text": ""}
+        session.save()
+        page = self.client.get(reverse("listings:nearby_masters"), {"r": 10})
+        trade_url = f'{reverse("listings:nearby_masters")}?r=10&kat=Fest%C5%91'
+        self.assertContains(page, f'value="{trade_url.replace("&", "&amp;")}"')
+        self.assertContains(page, '<input type="hidden" name="latitude" value="46.1">', html=True)
+        response = self.client.post(reverse("listings:save_location"), {
+            "next": trade_url, "location_text": "", "latitude": "46.1", "longitude": "19.66",
+        })
+        self.assertRedirects(response, trade_url, fetch_redirect_response=False)
+        self.assertEqual(self.client.session["location"]["lat"], 46.1)
+
 
 class ApplicationFlowTests(TestCase):
     def setUp(self):

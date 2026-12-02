@@ -1,11 +1,10 @@
 /* FixMyHome – a Django-oldalak kliensoldali része (a design/app.js-ből átemelve, kamu adatok nélkül).
    defer-rel töltődik.
    Hookok a markupban:
-     .sb-toggle                         mobilon nyitja/zárja az oldalsáv menüjét
+     .sb-toggle                         mobilon nyitja/zárja az oldalsáv menüjét (Esc is bezárja)
      [data-geolocate]                   gomb egy formban, benne [name=latitude] / [name=longitude] rejtett mezőkkel;
                                         alapból beküldi a formot, data-geolocate="fill" esetén csak kitölti
      #map[data-api][data-lat][data-lng][data-radius]  Leaflet-térkép a /api/ JSON-ból
-     [data-view="list|map"]             nézetváltó gombok; panelek: [data-view-panel="list|map"]
      input[type=file][data-preview]     képelőnézet (a .thumbs a mező után jön létre)
      form[data-confirm="Kérdés?"]       megerősítő modal; opcionális: data-confirm-body, data-confirm-ok
      .messages li                       Django messages → toast (li class = message.tags)
@@ -139,16 +138,7 @@
         .catch(() => toast('A térkép adatai most nem tölthetők be.', 'error'));
     };
 
-    const buttons = $$('[data-view]');
-    const show = view => {
-      buttons.forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
-      $$('[data-view-panel]').forEach(p => { p.hidden = p.dataset.viewPanel !== view; });
-      localStorage.setItem('fmh-view', view);
-      if (view === 'map') draw();
-    };
-    buttons.forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
-    if (buttons.length) show(localStorage.getItem('fmh-view') === 'map' ? 'map' : 'list');
-    else draw();
+    draw();
   }
 
   function initPreview() {
@@ -193,7 +183,10 @@
 
   function initMenu() { // 900px alatt a „Menü” gomb nyitja az oldalsáv menüjét
     const btn = $('.sb-toggle');
-    btn?.addEventListener('click', () => btn.setAttribute('aria-expanded', btn.closest('.sb').classList.toggle('open')));
+    if (!btn) return;
+    const sb = btn.closest('.sb'), open = on => btn.setAttribute('aria-expanded', sb.classList.toggle('open', on));
+    btn.addEventListener('click', () => open(!sb.classList.contains('open')));
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && sb.classList.contains('open')) { open(false); btn.focus(); } });
   }
 
   document.addEventListener('DOMContentLoaded', () => {

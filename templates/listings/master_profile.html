@@ -2,8 +2,8 @@
 {% load fmh %}
 {% block title %}Alapadatok{% endblock %}
 {% block content %}
-  <div class="page-head"><div><h1 class="page-title">Alapadatok</h1><p class="page-lead">Ezek alapján látod a környékbeli hirdetéseket, és így találnak meg az ügyfelek.</p></div></div>
-  <form method="post" class="form" novalidate>
+  <div class="page-head"><div><p class="eyebrow">Mester · Profil</p><h1 class="page-title">Alapadatok</h1><p class="page-lead">Ezek alapján látod a környékbeli hirdetéseket, és így találnak meg az ügyfelek.</p></div></div>
+  <form method="post" class="form card" novalidate>
     {% csrf_token %}
     {% include "listings/_hidden_errors.html" %}
     <div class="form-field">
@@ -12,9 +12,9 @@
     </div>
     <fieldset class="form-field{% if form.profession.errors %} has-error{% endif %}">
       <legend>Szakma</legend>
-      <div class="row" style="gap:8px">
+      <div class="tiles">
         {% for category in form.fields.profession.queryset %}
-          <label class="chip"><input type="radio" name="{{ form.profession.html_name }}" value="{{ category.pk }}"{% if category.pk|stringformat:"s" == form.profession.value|stringformat:"s" %} checked{% endif %}>{% icon category.name %}{{ category.name }}</label>
+          <label class="cat-{{ category.name|slugify }}"><input type="radio" name="{{ form.profession.html_name }}" value="{{ category.pk }}"{% if category.pk|stringformat:"s" == form.profession.value|stringformat:"s" %} checked{% endif %}><span>{% icon category.name %}{{ category.name }}</span></label>
         {% endfor %}
       </div>
       <span class="hint">Egy szakmát választhatsz.</span>

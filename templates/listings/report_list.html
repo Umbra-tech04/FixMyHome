@@ -2,7 +2,7 @@
 {% load fmh %}
 {% block title %}Jelentések{% endblock %}
 {% block content %}
-  <div class="page-head"><div><h1 class="page-title">Jelentések</h1><p class="page-lead">A felhasználók által jelentett hirdetések és képek, a legfrissebb elöl.</p></div></div>
+  <div class="page-head"><div><p class="eyebrow">Ügyfélszolgálat · Moderálás</p><h1 class="page-title">Jelentések</h1><p class="page-lead">A felhasználók által jelentett hirdetések és képek, a legfrissebb elöl.</p></div></div>
   {% if reports %}
     <ul class="card-list one-col">
       {% for report in reports %}
@@ -14,7 +14,7 @@
             </div>
           </div>
           {% if report.image %}
-            <p><img src="{{ report.image.image.url }}" alt="A jelentett kép" style="max-width: 200px; border-radius: 8px;"></p>
+            <p><img src="{{ report.image.image.url }}" alt="A jelentett kép" class="report-thumb"></p>
           {% endif %}
           <p><strong>Ok:</strong> {{ report.get_reason_display }}</p>
           <div class="card-facts">

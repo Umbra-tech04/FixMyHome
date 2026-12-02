@@ -3,35 +3,29 @@
 {% block title %}Szolgáltatásaim{% endblock %}
 {% block content %}
   <div class="page-head">
-    <div><h1 class="page-title">Szolgáltatásaim</h1><p class="page-lead">Amit itt meghirdetsz, azt látják az ügyfelek. Szüneteltetni és törölni is tudod.</p></div>
+    <div><p class="eyebrow">Mester · Amit meghirdetsz</p><h1 class="page-title">Szolgáltatásaim</h1><p class="page-lead">Amit itt meghirdetsz, azt látják az ügyfelek. Szüneteltetni és törölni is tudod.</p></div>
     <a class="btn btn-primary" href="{% url 'listings:service_create' %}">Új szolgáltatás</a>
   </div>
   {% if services %}
-    <ul class="card-list">
+    <ul class="svc-list">
       {% for service in services %}
-        <li class="card hoverable cat-{{ service.category.name|slugify }}">
-          <div class="card-main">
-            <span class="trade-icon" aria-hidden="true">{% icon service.category.name %}</span>
-            <div>
-              <div class="card-top">
-                <div><h3>{{ service.title }}</h3><span class="trade-label">{{ service.category }}</span></div>
-                {% if service.is_active %}<span class="badge badge-open">Közzétéve</span>{% else %}<span class="badge badge-closed">Szüneteltetve</span>{% endif %}
-              </div>
-              <p class="card-desc">{{ service.description }}</p>
-              <div class="card-facts">
-                <span class="price">{{ service.get_price_category_display }}</span>
-                <span>{% icon "pin" %} {{ service.service_area }}</span>
-              </div>
-            </div>
+        <li class="svc-row cat-{{ service.category.name|slugify }}{% if not service.is_active %} paused{% endif %}" style="--i: {{ forloop.counter0 }}">
+          <div>
+            <span class="row-trade">{{ service.category }}</span>
+            <h3>{{ service.title }}</h3>
+            <p class="svc-meta"><b>{{ service.get_price_category_display }}</b> · {{ service.service_area }}</p>
+            <p class="card-desc">{{ service.description }}</p>
           </div>
-          <div class="card-actions">
-            <a class="btn btn-secondary btn-sm" href="{% url 'listings:service_edit' service.pk %}">Szerkesztés</a>
+          <div class="svc-side">
             <form method="post" action="{% url 'listings:service_toggle' service.pk %}">
-              {% csrf_token %}<button type="submit" class="btn btn-secondary btn-sm">{% if service.is_active %}Szüneteltetés{% else %}Közzététel{% endif %}</button>
+              {% csrf_token %}<button type="submit" class="switch" aria-pressed="{% if service.is_active %}true{% else %}false{% endif %}"><span class="knob" aria-hidden="true"></span>{% if service.is_active %}Közzétéve<span class="sr-only"> – szüneteltetés</span>{% else %}Szünetel<span class="sr-only"> – közzététel</span>{% endif %}</button>
             </form>
-            <form method="post" action="{% url 'listings:service_delete' service.pk %}" data-confirm="Biztosan törlöd?" data-confirm-body="A(z) „{{ service.title }}” szolgáltatás végleg törlődik." data-confirm-ok="Törlés">
-              {% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm">Törlés</button>
-            </form>
+            <div class="svc-actions">
+              <a class="btn btn-ghost btn-sm" href="{% url 'listings:service_edit' service.pk %}">Szerkesztés<span class="sr-only">: {{ service.title }}</span></a>
+              <form method="post" action="{% url 'listings:service_delete' service.pk %}" data-confirm="Biztosan törlöd?" data-confirm-body="A(z) „{{ service.title }}” szolgáltatás végleg törlődik." data-confirm-ok="Törlés">
+                {% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm svc-del">Törlés<span class="sr-only">: {{ service.title }}</span></button>
+              </form>
+            </div>
           </div>
         </li>
       {% endfor %}

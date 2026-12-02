@@ -2,7 +2,7 @@
 {% load fmh %}
 {% block title %}Törlési napló{% endblock %}
 {% block content %}
-  <div class="page-head"><div><h1 class="page-title">Törlési napló</h1><p class="page-lead">Ki, mikor, miért és mit törölt. A bejegyzések nem módosíthatók.</p></div></div>
+  <div class="page-head"><div><p class="eyebrow">Ügyfélszolgálat · Napló</p><h1 class="page-title">Törlési napló</h1><p class="page-lead">Ki, mikor, miért és mit törölt. A bejegyzések nem módosíthatók.</p></div></div>
   {% if entries %}
     <ul class="card-list one-col">
       {% for entry in entries %}
