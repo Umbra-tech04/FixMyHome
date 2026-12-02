@@ -1,4 +1,6 @@
+from datetime import timedelta
 from math import isfinite
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -14,7 +16,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import MasterProfile, Role
 from accounts.permissions import role_required
-from listings import audit, geo
+from listings import audit, geo, schedule
 from listings.forms import (
     AdForm, ApplicationForm, JobScheduleForm, LocationForm, MasterProfileForm, ReportForm, ServiceListingForm,
 )
@@ -389,6 +391,36 @@ def job_schedule(request, pk):
             return redirect("listings:my_jobs")
     return render(request, "listings/job_schedule.html", {"job": job, "form": form},
                   status=400 if request.method == "POST" else 200)
+
+
+def _calendar_url(view, day):
+    return f"{reverse('listings:calendar')}?{urlencode({'nezet': view, 'datum': day.isoformat()})}"
+
+
+@role_required(Role.MASTER)
+@require_GET
+def calendar(request):
+    """The master's own calendar: a week (Monday first, the default) or a day with its hourly free/busy slots."""
+    today = timezone.localdate()
+    view = schedule.parse_view(request.GET.get("nezet"))
+    day = schedule.parse_day(request.GET.get("datum"), today)
+    first_day, length = (schedule.week_start(day), 7) if view == "het" else (day, 1)
+    events = schedule.events_between(request.user, *schedule.bounds(first_day, length))
+    before, after = schedule.neighbours(view, day)
+    context = {
+        "view": view, "day": day, "first_day": first_day, "last_day": first_day + timedelta(days=length - 1),
+        "prev_url": _calendar_url(view, before) if before else None,
+        "next_url": _calendar_url(view, after) if after else None,
+        "today_url": _calendar_url(view, today),
+        "tabs": [(key, label, _calendar_url(key, day)) for key, label in (("het", "Hét"), ("nap", "Nap"))],
+    }
+    if view == "het":
+        context["days"] = schedule.build_week(events, first_day, today)
+        for item in context["days"]:
+            item.url = _calendar_url("nap", item.date)  # the header of a day opens the day view
+    else:
+        context["slots"], context["outside"] = schedule.build_day(events)
+    return render(request, "listings/calendar.html", context)
 
 
 @role_required(Role.MASTER)

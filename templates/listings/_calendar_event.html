@@ -1,0 +1,5 @@
+<li class="cal-event{% if not event.blocks_slot %} is-done{% endif %}">
+  <a href="{{ event.url }}"><time datetime="{{ event.start|date:'c' }}">{{ event.start|time:"H:i" }}</time> <strong>{{ event.title }}</strong></a>
+  <small>{{ event.detail }}</small>
+  <span class="badge {{ event.badge_class }}">{{ event.badge_label }}</span>
+</li>

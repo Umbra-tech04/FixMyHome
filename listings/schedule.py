@@ -42,6 +42,7 @@ class Day:
     date: date
     events: list = field(default_factory=list)
     is_today: bool = False
+    url: str = ""  # of the day view, set by the page
 
 
 @dataclass
