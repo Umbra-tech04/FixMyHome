@@ -1,4 +1,4 @@
-"""seed_demo fits the database rules (accounts 0006, listings 0004/0009), can run more than once, and loads what the
+"""seed_demo fits the database rules (accounts 0006, listings 0004/0010), can run more than once, and loads what the
 sprint 2 demo needs (jobs in every state with times in the current week, a conflicting pair, exact prices, images)."""
 
 import re

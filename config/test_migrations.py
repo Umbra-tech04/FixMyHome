@@ -1,5 +1,5 @@
 """The database-rule migrations (accounts 0006, listings 0004), the Job backfill (listings 0008) and the exact service
-price (listings 0009) on existing data.
+price (listings 0010) on existing data.
 
 Each test steps the schema back to the state before them, writes rows with the historical models (no save()
 normalisation, no validation, as old data or a raw import would be), then migrates forward.
@@ -19,8 +19,8 @@ BEFORE = [("accounts", "0005_user_email_verified"), ("listings", "0003_applicati
 # match the real table. Stopping at listings 0006 (not 0004) keeps the rollback to the Job table alone: the
 # deletion log and the reports of 0005 and 0006 stay.
 BEFORE_JOBS = [("accounts", "0006_db_constraints"), ("listings", "0006_report")]
-# Just before the exact service price (listings 0009): every service has a price_category and nothing else.
-BEFORE_PRICES = [("accounts", "0006_db_constraints"), ("listings", "0008_backfill_jobs")]
+# Just before the exact service price (listings 0010): every service has a price_category and nothing else.
+BEFORE_PRICES = [("accounts", "0006_db_constraints"), ("listings", "0009_application_wants_more_images")]
 
 
 def migrate(targets):
@@ -220,7 +220,7 @@ class JobBackfillTests(ConstraintMigrationTestCase):
 
 
 class ServiceExactPriceTests(ConstraintMigrationTestCase):
-    """listings 0009: the exact price columns; the old price_category stays (and may be NULL), no service is lost."""
+    """listings 0010: the exact price columns; the old price_category stays (and may be NULL), no service is lost."""
 
     before = BEFORE_PRICES
 

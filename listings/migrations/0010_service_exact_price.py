@@ -11,7 +11,7 @@
 #     nothing. Today it is a safety net rather than a filter: the three new columns are empty on every existing
 #     row, and the old price_category rule (strict, no NULL) already held, so no existing row can break the new ones.
 #
-# REVERSING (migrate listings 0008): the new columns are dropped, so the EXACT PRICES ARE LOST, and price_category
+# REVERSING (migrate listings 0009): the new columns are dropped, so the EXACT PRICES ARE LOST, and price_category
 # becomes required again. Services created after this migration have no price_category (NULL), so the reverse
 # first sets every NULL to "medium", the middle category, only to make the old schema valid again; it is not the
 # service's real price level. Rows that still have their old category keep it. Going forward again leaves the
@@ -46,7 +46,7 @@ def fill_empty_price_category(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('listings', '0008_backfill_jobs'),
+        ('listings', '0009_application_wants_more_images'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
