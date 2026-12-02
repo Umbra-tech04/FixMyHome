@@ -1,5 +1,7 @@
 """A design/app.js segédei Django-sablonokhoz: ikonok, avatar-monogram és -szín."""
 from django import template
+from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 
@@ -33,6 +35,12 @@ ICONS = {
     "ok": '<path d="m5 12 5 5L20 7"/>',
 }
 AV_COLORS = ["#1F6F5C", "#D9622B", "#1F2A44", "#7B3FA0", "#C62828", "#1565C0", "#8A5A00"]
+
+
+@register.filter
+def job_time(value):
+    """An aware datetime as wall-clock time in the current time zone (Europe/Belgrade): 2026. december 8. 10:00."""
+    return date_format(timezone.localtime(value), "Y. F j. H:i")
 
 
 @register.simple_tag
