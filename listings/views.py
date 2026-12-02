@@ -1,4 +1,6 @@
+from datetime import timedelta
 from math import isfinite
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -8,14 +10,18 @@ from django.db.models import Count
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import MasterProfile, Role
 from accounts.permissions import role_required
-from listings import audit, geo
-from listings.forms import AdForm, ApplicationForm, LocationForm, MasterProfileForm, ReportForm, ServiceListingForm
-from listings.models import Ad, Application, Category, DeletionLog, Report, ServiceListing
+from listings import audit, geo, schedule
+from listings.forms import (
+    AdForm, AdImagesForm, ApplicationForm, JobScheduleForm, LocationForm, MasterProfileForm, ReportForm,
+    ServiceListingForm,
+)
+from listings.models import Ad, Application, Category, DeletionLog, Job, Report, ServiceListing
 
 
 def _radius(request, default):
@@ -92,11 +98,14 @@ def ad_set_status(request, pk):
         messages.error(request, "Ismeretlen állapot.")
         return redirect("listings:ad_detail", pk=ad.pk)
     try:
-        ad.transition_to(target)
+        if target == Ad.Status.DONE:
+            ad.close()  # closes the Job too, in the same transaction
+        else:
+            ad.transition_to(target)
+            ad.save(update_fields=["status"])
     except ValidationError as error:
         messages.error(request, error.messages[0])
     else:
-        ad.save(update_fields=["status"])
         messages.success(request, f"A hirdetés állapota: {ad.get_status_display()}.")
     return redirect("listings:ad_detail", pk=ad.pk)
 
@@ -110,6 +119,11 @@ def choose_master(request, pk, application_pk):
         ad.choose(application.master)
     except ValidationError as error:
         messages.error(request, error.messages[0])
+    except IntegrityError:
+        if not Job.objects.filter(ad=ad).exists():
+            raise  # some other rule failed: not a double click, so do not report it as one
+        # Parallel double click: the ad already has its Job (the ad change was rolled back).
+        messages.error(request, "Ehhez a hirdetéshez már van munka.")
     else:
         messages.success(request, f"Kiválasztottad: {application.master.name}.")
     return redirect("listings:ad_detail", pk=ad.pk)
@@ -126,7 +140,7 @@ def _can_report(user, ad):
     return _can_view_ad(user, ad) and user != ad.owner and user.role != Role.SUPPORT
 
 
-def _render_ad_detail(request, ad, application_form=None, report_form=None, status=200):
+def _render_ad_detail(request, ad, application_form=None, report_form=None, image_form=None, status=200):
     user = request.user
     context = {"ad": ad, "images": ad.images.all()}
     if _can_report(user, ad):
@@ -134,11 +148,16 @@ def _render_ad_detail(request, ad, application_form=None, report_form=None, stat
         context["report_open"] = report_form is not None or "jelentes" in request.GET
         context["report_form"] = report_form or ReportForm(ad=ad, initial={"target": request.GET.get("jelentes", "ad")})
     if user == ad.owner:
+        context["job"] = Job.objects.filter(ad=ad).first()
         context.update(
             applications=ad.applications.select_related("master__master_profile__profession"),
             can_withdraw=ad.can_transition_to(Ad.Status.WITHDRAWN),
             can_close=ad.can_transition_to(Ad.Status.DONE),
         )
+        if ad.is_editable:
+            # Képek utólagos feltöltése a hirdetés oldaláról (pl. ha egy mester több képet kért).
+            context["image_form"] = image_form or AdImagesForm(ad=ad)
+            context["remaining_images"] = context["image_form"].fields["images"].max_count
     elif user.role == Role.MASTER:
         profile = MasterProfile.objects.filter(user=user).first()
         if profile and None not in (ad.latitude, ad.longitude):
@@ -148,6 +167,8 @@ def _render_ad_detail(request, ad, application_form=None, report_form=None, stat
                 distance = geo.distance_km(*coords, ad.latitude, ad.longitude)
             if distance is not None:
                 context["distance"] = distance
+        # Only the master the job belongs to sees its time, not the other masters looking at the ad.
+        context["job"] = Job.objects.filter(ad=ad, master=user).first()
         context.update(
             my_application=ad.applications.filter(master=user).first(),
             application_form=application_form or ApplicationForm(),
@@ -161,6 +182,21 @@ def ad_detail(request, pk):
     if not _can_view_ad(request.user, ad):
         raise PermissionDenied
     return _render_ad_detail(request, ad)
+
+
+@role_required(Role.USER)
+@require_POST
+def ad_add_images(request, pk):
+    ad = get_object_or_404(Ad, pk=pk, owner=request.user)
+    if not ad.is_editable:
+        messages.error(request, "Lezárt vagy visszavont hirdetéshez nem tölthetsz fel képet.")
+        return redirect("listings:ad_detail", pk=ad.pk)
+    form = AdImagesForm(request.POST, request.FILES, ad=ad)
+    if not form.is_valid():
+        return _render_ad_detail(request, ad, image_form=form, status=400)
+    count = len(form.save())
+    messages.success(request, f"{count} kép feltöltve." if count > 1 else "A kép feltöltve.")
+    return redirect(reverse("listings:ad_detail", args=[ad.pk]) + "#kepek")
 
 
 @login_required
@@ -198,7 +234,8 @@ def apply(request, pk):
         return _render_ad_detail(request, ad, application_form=form, status=400)
     try:
         with transaction.atomic():
-            Application.objects.create(ad=ad, master=request.user, message=form.cleaned_data["message"])
+            Application.objects.create(ad=ad, master=request.user, message=form.cleaned_data["message"],
+                                       wants_more_images=form.cleaned_data["wants_more_images"])
     except IntegrityError:  # párhuzamos dupla kattintás
         messages.error(request, "Erre a hirdetésre már jelentkeztél.")
     else:
@@ -329,23 +366,95 @@ def master_ads(request):
 
 
 JOB_FILTERS = {
-    "in_progress": ("Folyamatban", [Ad.Status.IN_PROGRESS]),
-    "closed": ("Lezárva", [Ad.Status.DONE]),
+    "assigned": ("Elvállalva", Job.Status.ASSIGNED),
+    "in_progress": ("Folyamatban", Job.Status.IN_PROGRESS),
+    "closed": ("Lezárva", Job.Status.DONE),
     "all": ("Mind", None),
 }
 
 
 @role_required(Role.MASTER)
 def my_jobs(request):
-    selected = request.GET.get("allapot", "in_progress")
+    selected = request.GET.get("allapot", "all")
     if selected not in JOB_FILTERS:
-        selected = "in_progress"
-    jobs = Ad.objects.filter(chosen_master=request.user).select_related("owner", "category")
-    statuses = JOB_FILTERS[selected][1]
-    if statuses:
-        jobs = jobs.filter(status__in=statuses)
+        selected = "all"
+    jobs = Job.objects.filter(master=request.user).select_related("ad__owner", "ad__category")
+    status = JOB_FILTERS[selected][1]
+    if status:
+        jobs = jobs.filter(status=status)
     filters = [(key, label) for key, (label, _) in JOB_FILTERS.items()]
     return render(request, "listings/my_jobs.html", {"jobs": jobs, "selected": selected, "filters": filters})
+
+
+@role_required(Role.MASTER)
+@require_POST
+def job_start(request, pk):
+    with transaction.atomic():
+        # Locked: the owner closing the ad at the same moment cannot be overwritten by this save.
+        job = get_object_or_404(Job.objects.select_for_update(), pk=pk, master=request.user)
+        try:
+            job.start()
+        except ValidationError as error:
+            messages.error(request, error.messages[0])
+        else:
+            messages.success(request, "A munka megkezdődött.")
+    return redirect("listings:my_jobs")
+
+
+@role_required(Role.MASTER)
+def job_schedule(request, pk):
+    with transaction.atomic():
+        jobs = Job.objects.select_related("ad")
+        if request.method == "POST":
+            # Locked, so the can_schedule check below sees the job as the owner's concurrent close left it.
+            # Only the job row ("self"): ad.close() locks the ad first, so locking the ad here could deadlock.
+            jobs = jobs.select_for_update(of=("self",))
+        job = get_object_or_404(jobs, pk=pk, master=request.user)
+        if not job.can_schedule:
+            messages.error(request, "Lezárt munkához már nem adható meg időpont.")
+            return redirect("listings:my_jobs")
+        initial = {}
+        if job.scheduled_at:
+            local = timezone.localtime(job.scheduled_at)
+            initial = {"date": local.date(), "hour": local.hour}
+        form = JobScheduleForm(request.POST if request.method == "POST" else None, initial=initial)
+        if request.method == "POST" and form.is_valid():
+            job.scheduled_at = form.cleaned_data["scheduled_at"]
+            job.save(update_fields=["scheduled_at"])
+            messages.success(request, "Az időpont elmentve.")
+            return redirect("listings:my_jobs")
+    return render(request, "listings/job_schedule.html", {"job": job, "form": form},
+                  status=400 if request.method == "POST" else 200)
+
+
+def _calendar_url(view, day):
+    return f"{reverse('listings:calendar')}?{urlencode({'nezet': view, 'datum': day.isoformat()})}"
+
+
+@role_required(Role.MASTER)
+@require_GET
+def calendar(request):
+    """The master's own calendar: a week (Monday first, the default) or a day with its hourly free/busy slots."""
+    today = timezone.localdate()
+    view = schedule.parse_view(request.GET.get("nezet"))
+    day = schedule.parse_day(request.GET.get("datum"), today)
+    first_day, length = (schedule.week_start(day), 7) if view == "het" else (day, 1)
+    events = schedule.events_between(request.user, *schedule.bounds(first_day, length))
+    before, after = schedule.neighbours(view, day)
+    context = {
+        "view": view, "day": day, "first_day": first_day, "last_day": first_day + timedelta(days=length - 1),
+        "prev_url": _calendar_url(view, before) if before else None,
+        "next_url": _calendar_url(view, after) if after else None,
+        "today_url": _calendar_url(view, today),
+        "tabs": [(key, label, _calendar_url(key, day)) for key, label in (("het", "Hét"), ("nap", "Nap"))],
+    }
+    if view == "het":
+        context["days"] = schedule.build_week(events, first_day, today)
+        for item in context["days"]:
+            item.url = _calendar_url("nap", item.date)  # the header of a day opens the day view
+    else:
+        context["slots"], context["outside"] = schedule.build_day(events)
+    return render(request, "listings/calendar.html", context)
 
 
 @role_required(Role.MASTER)

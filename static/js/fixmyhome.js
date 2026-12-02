@@ -7,6 +7,7 @@
      #map[data-api][data-lat][data-lng][data-radius]  Leaflet-térkép a /api/ JSON-ból
      [data-view="list|map"]             nézetváltó gombok; panelek: [data-view-panel="list|map"]
      input[type=file][data-preview]     képelőnézet (a .thumbs a mező után jön létre)
+     [data-gallery] a[data-gallery-item]  képnézegető: nagyítás, lapozás nyilakkal, billentyűvel és húzással
      form[data-confirm="Kérdés?"]       megerősítő modal; opcionális: data-confirm-body, data-confirm-ok
      .messages li                       Django messages → toast (li class = message.tags)
      .card-list > *                     lépcsőzetes megjelenés */
@@ -174,6 +175,60 @@
     });
   }
 
+  function initGallery() {
+    $$('[data-gallery]').forEach(gallery => {
+      const links = $$('a[data-gallery-item]', gallery);
+      if (!links.length || !window.HTMLDialogElement) return; // JS/dialog nélkül a link a teljes képet nyitja meg
+      const many = links.length > 1;
+      const d = document.createElement('dialog');
+      d.className = 'lightbox';
+      d.setAttribute('aria-label', 'Képnézegető');
+      d.innerHTML = `<figure class="lightbox-figure"><img alt=""><figcaption class="lightbox-count" aria-live="polite"></figcaption></figure>
+        <button type="button" class="lightbox-btn lightbox-close" aria-label="Bezárás">✕</button>
+        ${many ? `<button type="button" class="lightbox-btn lightbox-prev" aria-label="Előző kép">‹</button>
+        <button type="button" class="lightbox-btn lightbox-next" aria-label="Következő kép">›</button>` : ''}`;
+      document.body.append(d);
+      const img = $('img', d), count = $('.lightbox-count', d);
+      let current = 0;
+      const show = n => {
+        current = (n + links.length) % links.length; // körbe lapoz: az utolsó után az első jön
+        img.src = links[current].href;
+        img.alt = $('img', links[current])?.alt || '';
+        count.textContent = `${current + 1} / ${links.length}`;
+        // a szomszédos képek előre betöltődnek, így lapozáskor nem kell várni
+        [current - 1, current + 1].forEach(i => { new Image().src = links[(i + links.length) % links.length].href; });
+      };
+      const step = delta => { if (many) show(current + delta); };
+
+      links.forEach((a, i) => a.addEventListener('click', e => {
+        if (e.button || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return; // új lapon megnyitás maradjon
+        e.preventDefault();
+        show(i);
+        d.showModal();
+      }));
+      $('.lightbox-close', d).addEventListener('click', () => d.close());
+      $('.lightbox-prev', d)?.addEventListener('click', () => step(-1));
+      $('.lightbox-next', d)?.addEventListener('click', () => step(1));
+      d.addEventListener('click', e => { if (e.target === d || e.target.classList.contains('lightbox-figure')) d.close(); });
+      d.addEventListener('keydown', e => { // az Escape-et a <dialog> magától kezeli
+        if (e.key === 'ArrowLeft') { e.preventDefault(); step(-1); }
+        else if (e.key === 'ArrowRight') { e.preventDefault(); step(1); }
+      });
+
+      // Húzás (telefonon ujjal, gépen egérrel): balra a következő, jobbra az előző kép.
+      let startX = null, startY = null;
+      img.addEventListener('pointerdown', e => { if (e.isPrimary) { startX = e.clientX; startY = e.clientY; } });
+      img.addEventListener('pointerup', e => {
+        if (startX === null) return;
+        const dx = e.clientX - startX, dy = e.clientY - startY;
+        startX = null;
+        if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) step(dx < 0 ? 1 : -1);
+      });
+      img.addEventListener('pointercancel', () => { startX = null; });
+      img.addEventListener('dragstart', e => e.preventDefault()); // egérrel húzva ne a képet fogja meg a böngésző
+    });
+  }
+
   function initConfirm() {
     $$('form[data-confirm]').forEach(form => form.addEventListener('submit', async e => {
       if (form.dataset.confirmed) { delete form.dataset.confirmed; return; }
@@ -212,7 +267,7 @@
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    initNav(); initProfile(); initMessages(); initGeolocate(); initMap(); initPreview(); initConfirm(); stagger();
+    initNav(); initProfile(); initMessages(); initGeolocate(); initMap(); initPreview(); initGallery(); initConfirm(); stagger();
   });
   window.FixMyHome = { toast, modal };
 })();

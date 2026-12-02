@@ -1,8 +1,10 @@
-"""The database-rule migrations (accounts 0006, listings 0004) on existing data.
+"""The database-rule migrations (accounts 0006, listings 0004) and the Job backfill (listings 0008) on existing data.
 
 Each test steps the schema back to the state before them, writes rows with the historical models (no save()
 normalisation, no validation, as old data or a raw import would be), then migrates forward.
 """
+
+from importlib import import_module
 
 from django.core.management import call_command
 from django.db import connection
@@ -12,6 +14,10 @@ from django.test import TransactionTestCase
 from config.migration_checks import DataCheckError
 
 BEFORE = [("accounts", "0005_user_email_verified"), ("listings", "0003_application_message_alter_ad_status")]
+# The state just before the Job table; accounts must be at its latest too, or the historical User would not
+# match the real table. Stopping at listings 0006 (not 0004) keeps the rollback to the Job table alone: the
+# deletion log and the reports of 0005 and 0006 stay.
+BEFORE_JOBS = [("accounts", "0006_db_constraints"), ("listings", "0006_report")]
 
 
 def migrate(targets):
@@ -27,12 +33,13 @@ def latest():
 class ConstraintMigrationTestCase(TransactionTestCase):
     # The data migration listings 0002 (categories) is restored for later TransactionTestCases.
     serialized_rollback = True
+    before = BEFORE
 
     def setUp(self):
         # Registered first, so it runs even if a test (or the rest of setUp) fails: the other tests need the
         # latest schema. Rows left behind could break the forward migration, so they go first.
         self.addCleanup(self._back_to_latest)
-        self.old = migrate(BEFORE)
+        self.old = migrate(self.before)
 
     def _back_to_latest(self):
         call_command("flush", verbosity=0, interactive=False, inhibit_post_migrate=True)
@@ -126,3 +133,84 @@ class BrokenValueRuleTests(ConstraintMigrationTestCase):
         self.assertIn(f"listings_servicelisting_price_category_valid): Érvénytelen árkategória. "
                       f"Sorok: #{service.pk}", message)
         self.assertEqual(Ad.objects.filter(chosen_master=owner, owner=owner).count(), 1)
+
+
+class JobBackfillTests(ConstraintMigrationTestCase):
+    before = BEFORE_JOBS
+
+    def setUp(self):
+        super().setUp()
+        self.owner = self.make_user("anna@example.com")
+        self.master = self.make_user("mester@example.com", role="master")
+        self.category = self.old.get_model("listings", "Category").objects.get(name="Vízszerelő")
+        self.Ad = self.old.get_model("listings", "Ad")
+
+    def make_ad(self, title, status, chosen_master=None):
+        return self.Ad.objects.create(
+            owner=self.owner, title=title, description="-", category=self.category, location_text="Szabadka",
+            status=status, chosen_master=chosen_master,
+        )
+
+    def make_old_ads(self):
+        return {
+            "started": self.make_ad("Folyamatban", "in_progress", self.master),
+            "closed": self.make_ad("Lezárt", "done", self.master),
+            "open": self.make_ad("Nyitott", "open"),
+            "withdrawn": self.make_ad("Visszavont", "withdrawn"),
+            "orphan_started": self.make_ad("Mester nélkül folyamatban", "in_progress"),
+            "orphan_closed": self.make_ad("Mester nélkül lezárt", "done"),
+        }
+
+    def test_ads_with_a_chosen_master_get_a_job_and_the_others_do_not(self):
+        ads = self.make_old_ads()
+
+        Job = self.migrate_forward().get_model("listings", "Job")
+
+        jobs = {job.ad_id: job for job in Job.objects.all()}
+        self.assertEqual(set(jobs), {ads["started"].pk, ads["closed"].pk})
+        started, closed = jobs[ads["started"].pk], jobs[ads["closed"].pk]
+        self.assertEqual((started.status, started.master_id), ("assigned", self.master.pk))
+        self.assertEqual((closed.status, closed.master_id), ("done", self.master.pk))
+        for job in jobs.values():
+            self.assertEqual((job.scheduled_at, job.closed_at, job.customer_confirmed_at, job.master_confirmed_at),
+                             (None, None, None, None))
+
+    def test_the_ads_themselves_are_not_changed(self):
+        ads = self.make_old_ads()
+        before = list(self.Ad.objects.order_by("pk").values_list("pk", "status", "chosen_master_id"))
+
+        new = self.migrate_forward()
+
+        self.assertEqual(list(new.get_model("listings", "Ad").objects.order_by("pk")
+                              .values_list("pk", "status", "chosen_master_id")), before)
+        self.assertEqual(len(before), len(ads))
+
+    def test_running_the_backfill_again_does_not_duplicate_jobs(self):
+        self.make_old_ads()
+        new = self.migrate_forward()
+        backfill = import_module("listings.migrations.0008_backfill_jobs").backfill_jobs
+
+        backfill(new, None)
+
+        self.assertEqual(new.get_model("listings", "Job").objects.count(), 2)
+
+    def test_forward_back_and_forward_again(self):
+        self.make_old_ads()
+        self.migrate_forward()
+
+        back = migrate(BEFORE_JOBS)  # drops the Job table
+        self.assertEqual(self.Ad.objects.count(), 6)
+        with self.assertRaises(LookupError):
+            back.get_model("listings", "Job")
+
+        Job = self.migrate_forward().get_model("listings", "Job")
+        self.assertEqual(Job.objects.count(), 2)
+
+    def test_undoing_only_the_backfill_keeps_the_jobs(self):
+        # The backfill's reverse does nothing: a job made after the migration must not be deleted by it.
+        self.make_old_ads()
+        self.migrate_forward()
+
+        after_schema = migrate([("listings", "0007_job")])
+
+        self.assertEqual(after_schema.get_model("listings", "Job").objects.count(), 2)

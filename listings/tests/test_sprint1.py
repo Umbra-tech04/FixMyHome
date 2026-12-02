@@ -103,7 +103,9 @@ class ApplicationFlowTests(TestCase):
     def test_my_jobs_lists_accepted_ads_with_filter(self):
         self.ad.choose(self.master)
         self.client.force_login(self.master)
-        self.assertContains(self.client.get(reverse("listings:my_jobs"), {"allapot": "in_progress"}), self.ad.title)
+        self.assertContains(self.client.get(reverse("listings:my_jobs")), self.ad.title)
+        self.assertContains(self.client.get(reverse("listings:my_jobs"), {"allapot": "assigned"}), self.ad.title)
+        self.assertNotContains(self.client.get(reverse("listings:my_jobs"), {"allapot": "in_progress"}), self.ad.title)
         self.assertNotContains(self.client.get(reverse("listings:my_jobs"), {"allapot": "closed"}), self.ad.title)
 
 
