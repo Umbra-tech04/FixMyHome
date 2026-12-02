@@ -63,7 +63,7 @@ class CategoryTests(TestCase):
 
 
 class ServiceListingTests(TestCase):
-    def test_service_listing_requires_area_and_price_category(self):
+    def test_service_listing_requires_an_area_but_the_old_price_category_is_optional(self):
         listing = ServiceListing(
             master=make_user("bela@example.com", Role.MASTER), title="Vízszerelés",
             description="Javítás, csere.", category=Category.objects.get(name="Vízszerelő"),
@@ -71,7 +71,9 @@ class ServiceListingTests(TestCase):
         with self.assertRaises(ValidationError) as ctx:
             listing.full_clean()
         self.assertIn("service_area", ctx.exception.message_dict)
-        self.assertIn("price_category", ctx.exception.message_dict)
+        # The exact price is required by the form, not the model (the old rows have none), and the old column is optional.
+        self.assertNotIn("price_category", ctx.exception.message_dict)
+        self.assertNotIn("price_amount", ctx.exception.message_dict)
 
 
 class AdminTests(TestCase):
