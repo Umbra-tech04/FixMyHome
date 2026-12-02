@@ -30,11 +30,12 @@ Helyi PostgreSQL (opcionális): `docker compose up -d db`, majd a `.env`-be: `DA
 A fontos szabályokat az adatbázis is kikényszeríti (`accounts/0006_db_constraints`, `listings/0004_db_constraints`, a munkáké a `listings/0007_job`), nem csak a Python kód. Így a `queryset.update()`, a `bulk_create()`, a shell, a nyers SQL vagy egy import sem vihet be rossz adatot (`IntegrityError` jön). Az admin és a modellűrlapok ugyanezt magyar hibaüzenettel mutatják (`violation_error_message`).
 
 - **E-mail:** kis- és nagybetűtől függetlenül egyedi (`UniqueConstraint(Lower("email"))`, a `unique=True` mellett), és nem lehet üres.
-- **Értékkészlet:** `User.role`, `Ad.status`, `Job.status`, `ServiceListing.price_category` csak a kódban felsorolt értékek egyike lehet. Új érték felvételekor a `makemigrations` új migrációt készít a szabályhoz; a `makemigrations --check` jelzi, ha ez elmaradt.
+- **Értékkészlet:** `User.role`, `Ad.status`, `Job.status`, `ServiceListing.price_unit` (és a régi `price_category`, NULL is lehet) csak a kódban felsorolt értékek egyike lehet. Új érték felvételekor a `makemigrations` új migrációt készít a szabályhoz; a `makemigrations --check` jelzi, ha ez elmaradt.
 - **Koordináták** (`Ad`, `MasterProfile`): szélesség -90..90, hosszúság -180..180, és vagy mindkettő meg van adva, vagy egyik sem.
 - **Hirdetés:** a gazdája nem lehet a kiválasztott mester.
 - **Munka:** a lezárási idő (`Job.closed_at`) csak lezárt munkánál lehet kitöltve. Fordítva nem kötelező: egy lezárt munkának lehet üres a lezárási ideje (a migrált munkáké üres). Egy hirdetéshez legfeljebb egy munka tartozik (`OneToOneField`).
 - **Időpont** (`Job.scheduled_at`): nincs rá adatbázis-szabály. A „nem lehet múltbeli” az időtől függ (ami ma jó, holnap múltbeli), ezért CHECK-ként nem fogalmazható meg, az űrlap (`JobScheduleForm`) ellenőrzi. Lezárt munkánál az időpont megmarad (a naptár múltja), csak módosítani nem lehet. A mező nem változott, ezért nincs hozzá migráció.
+- **Szolgáltatás ára** (`ServiceListing`): az összeg (`price_amount`) 1 és 10 000 000 din közötti egész szám, az egység (`price_unit`) óra / alkalom / m² / darab, és az összeget és az egységet együtt kell megadni (vagy egyiket sem). Mindegyik szabály átengedi a NULL-t, mert a régi szolgáltatásoknak nincs pontos áruk.
 - **Üres szöveg:** az `Ad` és a `ServiceListing` címe, valamint a `Category` neve nem lehet üres (`""`). A csak szóközből álló szöveget az adatbázis nem tiltja; az űrlapok levágják a szóközöket.
 - **Index:** `Ad(category, status)` a mester kezdőoldalának lekérdezéséhez (`listings.geo.nearby_open_ads`: nyitott hirdetések a szakmájában). Más index nem került be: a többi lekérdezést a meglévő indexek kiszolgálják (idegen kulcsok, egyedi megszorítások).
 - **Szándékosan nincs szabály** az `Ad.status` és az `Ad.chosen_master` kapcsolatára (pl. „folyamatban lévőnek kell mester”), az `Ad.chosen_master` és a `Job.master` egyezésére sem, és az `Ad.on_delete` sem változott: a mester fiókjának törlése (`SET_NULL`) a folyamatban lévő munkáin nullázza a `chosen_master`-t. A szerepkör- és törlési szabályok csapatdöntések (5. PR).
@@ -43,6 +44,10 @@ A fontos szabályokat az adatbázis is kikényszeríti (`accounts/0006_db_constr
 **Migráláskor:** a migráció előbb ellenőrzi a meglévő adatokat. Ha valamelyik sor sérti az új szabályokat (pl. két fiók e-mail-címe csak kis/nagybetűben különbözik), érthető hibaüzenettel megáll, felsorolja a sorokat, és **semmit nem változtat** (nem töröl, nem egyesít). Ilyenkor kézzel (pl. az adminban) kell javítani, majd újra futtatni a `python manage.py migrate`-et. A migráció visszafordítható (`migrate accounts 0005`, `migrate listings 0003`). A `seed_demo` adatai megfelelnek a szabályoknak.
 
 **A munkák migrálása (`listings/0007_job`, `0008_backfill_jobs`):** a `0007` csak egy új, üres táblát hoz létre, ezért nincs mit előre ellenőrizni (nem is kerül bele adat-előellenőrzés). A `0008` adat-migráció a már kiválasztott mesterek munkáihoz Jobot készít: a Folyamatban lévő hirdetéshez **Elvállalva**, a Lezárthoz **Lezárva** állapotút, üres `closed_at`-tal (a lezárás idejét korábban senki nem tárolta). Nyitott és visszavont hirdetéshez, valamint olyan Folyamatban/Lezárt hirdetéshez, amelynek már nincs `chosen_master`-e (a mester fiókját törölték), **nem** készül Job. Csak olvas és sort ad hozzá, a hirdetésekhez nem nyúl, és újrafuttatható (amelyiknek van Jobja, azt kihagyja). Visszafordítható: `migrate listings 0006` eldobja a Job táblát (a munkák elvesznek, a hirdetések, a jelentések és a törlési napló megmaradnak, és újra előremigrálva a `0008` újra létrehozza a munkákat a hirdetésekből, de az azóta történt állapotváltások nélkül). A `0008` külön visszavonása (`migrate listings 0007`) szándékosan nem töröl semmit.
+
+**A pontos ár migrálása (`listings/0009_service_exact_price`):** három új, NULL-ozható oszlop kerül a szolgáltatásokhoz (`price_amount`, `price_unit`, `price_from`), és a régi `price_category` NULL-ozhatóvá válik. Semmi nem vész el: a régi sorok megtartják a `price_category`-jukat, az új oszlopaik üresek, ezért a felület „Ár egyeztetés alapján” feliratot mutat, és az űrlap a következő szerkesztéskor kötelezően kéri a pontos árat. A régi `price_category` oszlop nem jelenik meg és nem szerkeszthető; **a törlése külön, későbbi csapatdöntés.** A migráció a szabályok felvétele előtt ellenőrzi a meglévő adatokat (érthető hibaüzenettel megáll, és semmit nem változtat).
+
+**Visszafordítás (`migrate listings 0008`):** az új oszlopok eldobásakor **a pontos árak elvesznek**, és a `price_category` újra kötelező lesz. A `0009` után létrehozott szolgáltatásoknak nincs `price_category`-juk, ezért a visszafordítás az üreseket `medium` (Közepes) értékre állítja, **csak azért, hogy a régi séma érvényes legyen**; ez nem a szolgáltatás valódi árszintje. A régi sorok a saját kategóriájukat tartják meg. Újra előre migrálva a szolgáltatások „Ár egyeztetés alapján” állapotban lesznek.
 
 **Ismert korlátok:**
 
@@ -70,7 +75,7 @@ Ha már fut egy PostgreSQL, elég a `DATABASE_URL`-t beállítani. A tesztekhez 
 `python manage.py seed_demo` (többször is futtatható). Minden fiók jelszava: `test1234`, ezért **éles vagy alagutas környezetben tilos futtatni**.
 
 - `felhasznalo@fixmyhome.test`: felhasználó (Szabadka), 8 hirdetéssel (nyitott, folyamatban, lezárt; a „Csöpög a konyhai csap” hirdetésre függő jelentkezés vár)
-- `villanyszerelo@` (Szabadka; 1 elvállalt (Elvállalva) és 1 lezárt munka a Munkáim oldalon, 1 szolgáltatás), `vizszerelo@` (Palics), `festo@` (Topolya), `asztalos@` (Zenta, nem elérhető): mesterek, mind `@fixmyhome.test`
+- `villanyszerelo@` (Szabadka; 1 elvállalt (Elvállalva) és 1 lezárt munka a Munkáim oldalon, 1 szolgáltatás pontos árral: 3 000 din/óra), `vizszerelo@` (Palics), `festo@` (Topolya), `asztalos@` (Zenta, nem elérhető): mesterek, mind `@fixmyhome.test`
 - `ugyfelszolgalat@fixmyhome.test`: ügyfélszolgálat
 
 ## Alagút és éles futtatás
@@ -189,6 +194,15 @@ A belépés oldalon (és a tiltás oldalán) az „Elfelejtetted a jelszavad?”
 - `listings/` – kategóriák, hirdetések, jelentkezések, munkák (`Job`), szolgáltatás-hirdetések
 - `templates/` – közös sablonok
 - `docs/superpowers/` – terv és megvalósítási terv
+
+## Szolgáltatás ára
+
+A mester pontos árat ad meg dinárban egy szolgáltatásnál (Szolgáltatásaim → Új szolgáltatás / Szerkesztés): összeg, egység (óra, alkalom, m², darab), és a „Kiinduló ár” jelölő („-tól”). Minden ármező kötelező, szerkesztéskor is.
+
+- **Összeg:** egész szám, legalább 1 és legfeljebb 10 000 000 din (`listings.pricing.MAX_PRICE`: az elgépelt nullák ellen). Ezres tagolással is beírható (`3000`, `3 000`, nem törhető szóközzel is); tizedes, előjel, betű és más írásrendszer számjegyei nem fogadhatók el.
+- **Megjelenítés:** „3 000 din/óra”, kiinduló ár esetén „3 000 din/óra-tól”, ár nélküli (régi) sornál „Ár egyeztetés alapján”. Egyetlen függvény írja (`listings.pricing.format_price`), ezt hívja a `ServiceListing.price_text` és a `{{ szolgaltatas|service_price }}` sablonszűrő (`{% load fmh %}`; bármilyen objektummal működik, amelynek van `price_amount`, `price_unit` és `price_from` mezője). Ezt használja a Szolgáltatásaim lista és a közeli mesterek kártyája; a térkép felugró ablakába az `api_masters` JSON `price` kulcsa viszi a szöveget, amit a térkép JS `esc()`-pel escape-elve ír ki (nem nyers HTML-ként). Az ezres tagolás nem törhető szóköz, hogy az ár ne törjön két sorba.
+- **Régi szolgáltatások:** nem vesznek el, lásd a migrálás leírását fent. A mester- és cégadatlap (másik kolléga kártyája) még nincs a mainben, ezért az ott megjelenő ár nem készült el; a szűrő ott is használható lesz.
+- **Törlési napló:** a szolgáltatás törlésekor a pontos ár is bekerül a naplóba; az üres érték „–”.
 
 ## Munkák (`Job`)
 

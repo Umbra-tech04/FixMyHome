@@ -54,7 +54,7 @@
                     <span class="pill-distance">{{ profile.distance|floatformat:1 }}<small>km</small></span>
                   </div>
                                     {% for service in profile.services %}
-                    <p><strong>{{ service.title }}</strong> · {{ service.category }} · {{ service.service_area }} · <span class="price">{{ service.get_price_category_display }}</span></p>
+                    <p><strong>{{ service.title }}</strong> · {{ service.category }} · {{ service.service_area }} · <span class="price">{{ service|service_price }}</span></p>
                     <p class="card-desc">{{ service.description }}</p>
                   {% empty %}
                     <p class="card-desc">{{ profile.profession }} – munkák {{ profile.area }} környékén.</p>

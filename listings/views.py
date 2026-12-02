@@ -324,7 +324,7 @@ def api_masters(request):
             "request_url": f"{reverse('listings:ad_create')}?kat={selected.pk if selected else p.profession_id}",
             "services": [{
                 "title": s.title, "category": s.category.name, "area": s.service_area,
-                "price": s.get_price_category_display(),
+                "price": s.price_text,
             } for s in p.services],
         } for p in masters],
         "suggest_radius": None if masters else geo.suggest_radius(lat, lng, radius, category),

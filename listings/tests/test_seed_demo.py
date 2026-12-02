@@ -55,3 +55,17 @@ class SeedDemoTests(TestCase):
         self.seed()
         job.refresh_from_db()
         self.assertEqual(job.status, Job.Status.IN_PROGRESS)
+
+    def test_the_seeded_service_has_an_exact_price(self):
+        self.seed()
+        service = ServiceListing.objects.get()
+        self.assertEqual(service.price_text, "3 000 din/óra")
+        self.assertIsNone(service.price_category)
+
+    def test_a_service_seeded_with_only_the_old_category_gets_the_exact_price_and_keeps_the_category(self):
+        self.seed()
+        ServiceListing.objects.update(price_amount=None, price_unit=None, price_category="medium")
+        self.seed()
+        service = ServiceListing.objects.get()
+        self.assertEqual((service.price_amount, service.price_unit, service.price_category), (3000, "hour", "medium"))
+        self.assertEqual(ServiceListing.objects.count(), 1)

@@ -90,10 +90,11 @@ class Command(BaseCommand):
         for title, profession, message in APPLICATIONS:
             Application.objects.get_or_create(ad=ads[title], master=masters[profession], defaults={"message": message})
 
-        ServiceListing.objects.get_or_create(master=masters["Villanyszerelő"], title="Villanyszerelés, hibaelhárítás", defaults={
+        # update_or_create: a service seeded earlier (with the old price category only) gets its exact price.
+        ServiceListing.objects.update_or_create(master=masters["Villanyszerelő"], title="Villanyszerelés, hibaelhárítás", defaults={
             "description": "Konnektorok, kapcsolók, lámpák szerelése; hibakeresés 24 órán belül.",
             "category": categories["Villanyszerelő"], "service_area": "Szabadka és környéke",
-            "price_category": ServiceListing.PriceCategory.MEDIUM,
+            "price_amount": 3000, "price_unit": ServiceListing.PriceUnit.HOUR,
         })
 
         self.stdout.write(self.style.SUCCESS(f"Kész. Tesztfiókok jelszava: {PASSWORD}"))
