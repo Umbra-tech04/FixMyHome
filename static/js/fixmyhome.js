@@ -373,6 +373,20 @@
     }));
   }
 
+  // Az auth-kártyák címe (pl. MESTERMEGHÍVÓ, MESTERREGISZTRÁCIÓ) egyetlen hosszú szó is lehet, ami nem fér ki a kártyába;
+  // ilyenkor csak annak a címnek a betűmérete csökken, amíg elfér. A többi cím mérete nem változik.
+  function fitTitles() {
+    $$('.auth .page-title').forEach(h => {
+      // a cím szülője flex-elem, ami a hosszú szóval együtt nő, ezért a kártya belső szélességéhez (.page-head) mérünk
+      const room = h.closest('.page-head')?.clientWidth || h.clientWidth;
+      h.style.fontSize = '';
+      if (h.scrollWidth <= room) return;
+      let size = Math.floor(parseFloat(getComputedStyle(h).fontSize) * room / h.scrollWidth);
+      h.style.fontSize = `${size}px`;
+      while (h.scrollWidth > room && size > 12) h.style.fontSize = `${--size}px`;
+    });
+  }
+
   function initMenu() { // 900px alatt a „Menü” gomb nyitja az oldalsáv menüjét
     const btn = $('.sb-toggle');
     if (!btn) return;
@@ -384,6 +398,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     // initCombos az initGeolocate után: az még az input[list=cities]-t keresi, amit a combobox átalakít.
     initMenu(); initMessages(); initGeolocate(); initCombos(); initMap(); initPreview(); initGallery(); initConfirm(); stagger();
+    if ($('.auth .page-title')) { fitTitles(); document.fonts?.ready.then(fitTitles); addEventListener('resize', fitTitles); }
   });
   window.FixMyHome = { toast, modal };
 })();

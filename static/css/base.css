@@ -572,7 +572,7 @@ dialog.modal::backdrop { background: var(--backdrop); animation: fade .3s both; 
 .toast.out { animation: slide-out .3s var(--ease) both; }
 
 /* ---------- Auth oldalak ---------- */
-.auth { display: grid; place-items: center; align-content: center; }
+.auth { display: grid; grid-template-columns: minmax(0, 1fr); place-items: center; align-content: center; } /* az oszlop ne nőjön egy hosszú cím-szóval a képernyőn túl */
 .auth > .card { width: min(540px, 100%); padding: 36px; }
 .auth .page-head { margin-bottom: 24px; }
 .auth .page-title { font-size: clamp(2.6rem, 5vw, 4rem); }
