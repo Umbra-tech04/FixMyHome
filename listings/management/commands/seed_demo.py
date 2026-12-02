@@ -1,31 +1,45 @@
 from datetime import datetime, time, timedelta
-from io import BytesIO
+from pathlib import Path
+from secrets import token_urlsafe
 
-from django.core.files.base import ContentFile
 from django.conf import settings
+from django.core.files import File
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
-from PIL import Image, ImageDraw
 
-from accounts.models import MasterProfile, Role, User
+from accounts.invitations import INVITATION_LIFETIME
+from accounts.models import Company, CompanyStatus, MasterProfile, Role, User
+from accounts.tokens import company_invitation_token_digest
+from listings.audit import delete_with_log
 from listings.geo import CITIES
-from listings.models import Ad, AdImage, Application, Category, Job, ServiceListing
+from listings.models import Ad, AdImage, Application, Category, DeletionLog, Job, Report, ServiceListing
 
 PASSWORD = "test1234"
 CATEGORIES = ["Villanyszerelő", "Vízszerelő", "Festő", "Asztalos", "Burkoló", "Lakatos"]
 
-# (e-mail, név, szakma, település, elérhető)
+# (e-mail, név, szakmák (az első a kulcsa a lenti táblákban), település, elérhető)
 MASTERS = [
-    ("villanyszerelo@fixmyhome.test", "Kovács Péter", "Villanyszerelő", "Szabadka", True),
-    ("vizszerelo@fixmyhome.test", "Nagy István", "Vízszerelő", "Palics", True),
-    ("festo@fixmyhome.test", "Szabó Anna", "Festő", "Topolya", True),
-    ("asztalos@fixmyhome.test", "Tóth Gábor", "Asztalos", "Zenta", False),
+    ("villanyszerelo@fixmyhome.test", "Kovács Péter", ["Villanyszerelő"], "Szabadka", True),
+    ("vizszerelo@fixmyhome.test", "Nagy István", ["Vízszerelő", "Burkoló"], "Palics", True),
+    ("festo@fixmyhome.test", "Szabó Anna", ["Festő"], "Topolya", True),
+    ("asztalos@fixmyhome.test", "Tóth Gábor", ["Asztalos", "Lakatos"], "Zenta", False),
 ]
 
-OPEN, IN_PROGRESS, DONE = Ad.Status.OPEN, Ad.Status.IN_PROGRESS, Ad.Status.DONE
+OPEN, IN_PROGRESS, DONE, WITHDRAWN = Ad.Status.OPEN, Ad.Status.IN_PROGRESS, Ad.Status.DONE, Ad.Status.WITHDRAWN
 CUSTOMER = "felhasznalo@fixmyhome.test"
 SECOND_CUSTOMER = "felhasznalo2@fixmyhome.test"
+SUPPORT = "ugyfelszolgalat@fixmyhome.test"
+
+# (e-mail, cégnév, adószám, székhely, kapcsolattartó, állapot, a cég mesterei)
+COMPANIES = [
+    ("ceg@fixmyhome.test", "Bácskai Felújító Kft.", "101234567", "Szabadka, Korzó 1.", "Horváth Márta",
+     CompanyStatus.APPROVED, ["festo@fixmyhome.test"]),
+    ("ceg2@fixmyhome.test", "Tisza Szerviz Kft.", "107654321", "Zenta, Fő utca 5.", "Kiss László",
+     CompanyStatus.PENDING, []),
+]
+# A jóváhagyott cég függő meghívója (a Meghívók oldal ne legyen üres); a link tokenjét senki nem kapja meg.
+INVITED_EMAIL = "meghivott.mester@example.com"
 
 # (cím, leírás, kategória, település, állapot, kiválasztott mester szakmája)
 ADS = [
@@ -37,16 +51,21 @@ ADS = [
     ("Zárcsere a bejárati ajtón", "Akad a zár, új hengerbetét kellene, lehetőleg még a héten.", "Lakatos", "Palics", OPEN, None),
     ("Kiégett a konyhai biztosíték", "Tegnap óta a konyhában egyik konnektor sem működik, a biztosíték mindig lecsap.", "Villanyszerelő", "Szabadka", IN_PROGRESS, "Villanyszerelő"),
     ("Villanyóra-szekrény cseréje", "Régi, rozsdás mérőszekrény cseréje az előírások szerint.", "Villanyszerelő", "Szabadka", DONE, "Villanyszerelő"),
+    ("Radiátor cseréje a hálószobában", "A régi radiátor szivárog, újra cserélném. Közben megoldódott, nem aktuális.", "Vízszerelő", "Szabadka", WITHDRAWN, None),
 ]
 
 # (hirdetés címe, mester szakmája, üzenet): a Hirdetéseim és a Munkáim ne legyen üres
 APPLICATIONS = [
     ("Csöpög a konyhai csap", "Vízszerelő", "Holnap délelőtt ki tudok menni, a tömítés nálam van."),
+    ("Fürdőszoba csempézése", "Vízszerelő", "Burkolást is vállalok; küldene képet a falról, ahol a csempe lesz?"),
     ("Kiégett a konyhai biztosíték", "Villanyszerelő", "Ma délután ráérek, hozom a műszert is."),
     ("Villanyóra-szekrény cseréje", "Villanyszerelő", "Vállalom, az anyagot is beszerzem."),
     ("Lámpák cseréje az irodában", "Villanyszerelő", "Ma reggel kezdek, LED panelekre cserélem."),
     ("Kábelezés a garázsban", "Villanyszerelő", "Holnap délután ráérek."),
 ]
+
+# Ezekben a jelentkezésekben a mester több képet kér a hirdetőtől.
+WANTS_MORE_IMAGES = {"Fürdőszoba csempézése"}
 
 # A második hirdető hirdetései (ugyanolyan szerkezet, mint az ADS): a munkák két hirdetőhöz tartozzanak.
 SECOND_CUSTOMER_ADS = [
@@ -91,32 +110,50 @@ SERVICES = [
      "Festő", "Topolya", None, None, False),
 ]
 
-# (hirdetés címe, szín): kódból generált apró képek a hirdetésekhez (nem kerülnek a repóba, a MEDIA_ROOT-ba mennek)
+# (hirdetés címe, képfájlok a listings/demo_images/ mappából; forrás és licenc: KREDITEK.md). A MEDIA_ROOT-ba másolódnak.
+DEMO_IMAGE_DIR = Path(__file__).resolve().parents[2] / "demo_images"
 DEMO_IMAGES = [
-    ("Csöpög a konyhai csap", (31, 111, 92)),
-    ("Szobafestés, 2 szoba", (217, 98, 43)),
+    ("Csöpög a konyhai csap", ["csap.jpg", "konyha.jpg"]),
+    ("Nem működik a konnektor", ["konnektor.jpg"]),
+    ("Szobafestés, 2 szoba", ["festes.jpg", "repedes.jpg"]),
+    ("Csillár felszerelése a nappaliba", ["csillar.jpg"]),
+    ("Fürdőszoba csempézése", ["csempe.jpg"]),
+    ("Zárcsere a bejárati ajtón", ["zar.jpg", "zsaner.jpg"]),
+    ("Kiégett a konyhai biztosíték", ["biztositek.jpg"]),
+    ("Villanyóra-szekrény cseréje", ["villanyora.jpg"]),
+    ("Radiátor cseréje a hálószobában", ["radiator.jpg"]),
 ]
+
+# (jelentő, hirdetés címe, a kép sorszáma a hirdetésen (None: maga a hirdetés), ok): az ügyfélszolgálat listájához
+REPORTS = [
+    (SECOND_CUSTOMER, "Zárcsere a bejárati ajtón", None, Report.Reason.SPAM),
+    ("vizszerelo@fixmyhome.test", "Szobafestés, 2 szoba", 1, Report.Reason.INAPPROPRIATE),
+]
+
+# Egy hirdetés, amelyet az ügyfélszolgálat a futtatáskor naplózva töröl (a törlési napló ne legyen üres)
+DELETED_AD = ("Olcsó tetőjavítás, hívjon most!", "Akciós tetőjavítás, csak most! Hívjon a +381 60 999 9999-es számon.",
+              "Burkoló", "Szabadka")
+DELETION_REASON = "Reklám, nem valódi munka (bemutató adat)."
 
 
 class Command(BaseCommand):
-    help = "Bemutató adatok (csak helyi gépen!): tesztfiókok (jelszó: test1234), mesterek, hirdetések, jelentkezések, munkák időponttal, szolgáltatások pontos árral, apró képek. Többször futtatható."
+    help = ("Bemutató adatok (csak helyi gépen!): tesztfiókok (jelszó: test1234), mesterek több szakmával, cégek, "
+            "hirdetések minden állapotban képekkel, jelentkezések, munkák időponttal, szolgáltatások pontos árral, "
+            "jelentések, törlési napló. Többször futtatható.")
 
-    def account(self, email, name, role, phone=""):
-        user, _ = User.objects.update_or_create(email=email, defaults={"name": name, "role": role, "phone": phone})
+    def account(self, email, name, role, phone="", **fields):
+        user, _ = User.objects.update_or_create(email=email, defaults={"name": name, "role": role, "phone": phone, **fields})
         user.set_password(PASSWORD)
         user.save()
         return user
 
-    def add_image(self, ad, color):
-        """A tiny generated picture, only for an ad that has none yet (a second run adds nothing)."""
+    def add_images(self, ad, names):
+        """The demo photos, only for an ad that has none yet (a second run adds nothing). AdImage.save shrinks them."""
         if ad.images.exists():
             return
-        picture = Image.new("RGB", (160, 110), color)
-        ImageDraw.Draw(picture).text((10, 10), "FixMyHome demo", fill="white")
-        buffer = BytesIO()
-        picture.save(buffer, format="PNG", optimize=True)
-        image = AdImage(ad=ad)
-        image.image.save(f"demo-{ad.pk}.png", ContentFile(buffer.getvalue()), save=True)
+        for name in names:
+            with (DEMO_IMAGE_DIR / name).open("rb") as source:
+                AdImage.objects.create(ad=ad, image=File(source, name=name))
 
     @transaction.atomic
     def handle(self, *args, **options):
@@ -129,19 +166,40 @@ class Command(BaseCommand):
             )
         categories = {name: Category.objects.get_or_create(name=name)[0] for name in CATEGORIES}
 
-        customer = self.account(CUSTOMER, "Teszt Felhasználó", Role.USER, "+381 60 100 0001")
-        self.account("ugyfelszolgalat@fixmyhome.test", "Ügyfélszolgálat", Role.SUPPORT)
+        # The saved place of the customer (Mesterek a közelben loads it after login).
+        lat, lng = CITIES["Szabadka"]
+        customer = self.account(CUSTOMER, "Teszt Felhasználó", Role.USER, "+381 60 100 0001",
+                                location_text="Szabadka", latitude=lat, longitude=lng)
+        support = self.account(SUPPORT, "Ügyfélszolgálat", Role.SUPPORT)
 
         masters = {}
-        for i, (email, name, profession, city, available) in enumerate(MASTERS, start=1):
+        profiles = {}
+        for i, (email, name, professions, city, available) in enumerate(MASTERS, start=1):
             phone = f"+381 60 200 000{i}"
             user = self.account(email, name, Role.MASTER, phone)
             lat, lng = CITIES[city]
-            MasterProfile.objects.update_or_create(user=user, defaults={
-                "profession": categories[profession], "service_area": city, "contact": phone,
-                "latitude": lat, "longitude": lng, "is_available": available,
+            profiles[email], _ = MasterProfile.objects.update_or_create(user=user, defaults={
+                "service_area": city, "contact": phone, "latitude": lat, "longitude": lng, "is_available": available,
             })
-            masters[profession] = user
+            profiles[email].professions.add(*(categories[profession] for profession in professions))
+            masters[professions[0]] = user
+
+        for email, name, tax_number, office, contact, status, company_masters in COMPANIES:
+            user = self.account(email, contact, Role.COMPANY)
+            company, _ = Company.objects.update_or_create(user=user, defaults={
+                "name": name, "tax_number": tax_number, "registered_office": office, "contact_person": contact,
+                "status": status,
+            })
+            for master_email in company_masters:
+                profiles[master_email].company = company
+                profiles[master_email].save(update_fields=["company"])
+            if status == CompanyStatus.APPROVED:
+                # Valid again for a week from every run (an expired one would drop off the list).
+                company.invitations.pending().update_or_create(
+                    email=INVITED_EMAIL, defaults={"expires_at": timezone.now() + INVITATION_LIFETIME},
+                    create_defaults={"company": company, "token_digest": company_invitation_token_digest(token_urlsafe(32)),
+                                     "expires_at": timezone.now() + INVITATION_LIFETIME},
+                )
 
         second_customer = self.account(SECOND_CUSTOMER, "Második Felhasználó", Role.USER, "+381 60 100 0002")
 
@@ -178,7 +236,9 @@ class Command(BaseCommand):
                     job.save(update_fields=["scheduled_at"])
 
         for title, profession, message in APPLICATIONS:
-            Application.objects.get_or_create(ad=ads[title], master=masters[profession], defaults={"message": message})
+            Application.objects.get_or_create(ad=ads[title], master=masters[profession], defaults={
+                "message": message, "wants_more_images": title in WANTS_MORE_IMAGES,
+            })
 
         for profession, title, description, category, area, amount, unit, price_from in SERVICES:
             fields = {"description": description, "category": categories[category], "service_area": area}
@@ -194,7 +254,20 @@ class Command(BaseCommand):
                     **fields, "price_amount": amount, "price_unit": unit, "price_from": price_from,
                 })
 
-        for title, color in DEMO_IMAGES:
-            self.add_image(ads[title], color)
+        for title, names in DEMO_IMAGES:
+            self.add_images(ads[title], names)
+
+        for reporter, title, image_index, reason in REPORTS:
+            image = ads[title].images.all()[image_index] if image_index is not None else None
+            Report.objects.get_or_create(reporter=User.objects.get(email=reporter), ad=ads[title], image=image,
+                                         defaults={"reason": reason})
+
+        # The log is append-only, so this runs once: only while the support account has no entry yet.
+        if not DeletionLog.objects.filter(deleted_by=support).exists():
+            title, description, category, city = DELETED_AD
+            lat, lng = CITIES[city]
+            spam = Ad.objects.create(owner=second_customer, title=title, description=description,
+                                     category=categories[category], location_text=city, latitude=lat, longitude=lng)
+            delete_with_log(support, spam, DELETION_REASON)
 
         self.stdout.write(self.style.SUCCESS(f"Kész. Tesztfiókok jelszava: {PASSWORD}"))

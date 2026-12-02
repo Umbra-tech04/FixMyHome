@@ -16,7 +16,5 @@ A CC BY / CC BY-SA képeknél a szerző és a licenc feltüntetése kötelező: 
 | `villanyora.jpg` | [Open electricity meter box with dirty doors (51149147280).jpg](https://commons.wikimedia.org/wiki/File:Open_electricity_meter_box_with_dirty_doors_(51149147280).jpg) | Ivan Radic | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
 | `radiator.jpg` | [Heat radiator.jpg](https://commons.wikimedia.org/wiki/File:Heat_radiator.jpg) | Tiia Monto | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | `repedes.jpg` | [Cracked plaster on a wall of the Mosteiro da Luz, São Paulo.jpg](https://commons.wikimedia.org/wiki/File:Cracked_plaster_on_a_wall_of_the_Mosteiro_da_Luz,_S%C3%A3o_Paulo.jpg) | Wilfredor | [CC0](http://creativecommons.org/publicdomain/zero/1.0/deed.en) |
-| `teto.jpg` | [Red tile roof repair.jpg](https://commons.wikimedia.org/wiki/File:Red_tile_roof_repair.jpg) | Downtowngal | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
 | `konyha.jpg` | [Brown wood kitchen in attic.jpg](https://commons.wikimedia.org/wiki/File:Brown_wood_kitchen_in_attic.jpg) | Kotivalo | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0) |
-| `kapu.jpg` | [Gate welding.jpg](https://commons.wikimedia.org/wiki/File:Gate_welding.jpg) | Korbla Johnny | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0) |
 | `zsaner.jpg` | [Close-up of a hinge on a wooden door.jpg](https://commons.wikimedia.org/wiki/File:Close-up_of_a_hinge_on_a_wooden_door.jpg) | Shixart1985 | [CC BY 2.0](https://creativecommons.org/licenses/by/2.0) |
