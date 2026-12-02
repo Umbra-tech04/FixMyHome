@@ -8,18 +8,18 @@
     <p class="page-lead">{{ job.ad.title }} · {{ job.ad.location_text }}.
       {% if job.scheduled_at %}{% blocktranslate with time=job.scheduled_at|job_time %}Jelenlegi időpont: <strong>{{ time }}</strong>. Válaszd ki az új napot és órát.{% endblocktranslate %}{% else %}{% translate "Add meg a napot és az órát, amikor megkezded a munkát." %}{% endif %}</p>
   </div></div>
-  {% if conflicts %}
-    <div class="form-alert" role="alert">
-      <p><strong>{% translate "Ebben az órában már van másik munkád:" %}</strong></p>
-      <ul>
-        {% for other in conflicts %}<li>{{ other.ad.title }} · {{ other.scheduled_at|job_time }}</li>{% endfor %}
-      </ul>
-      <p>{% translate "Ha így is ide teszed, a két munka ugyanarra az órára kerül. Módosíthatod az időpontot, vagy megerősítheted a mentést." %}</p>
-    </div>
-  {% endif %}
   <form method="post" class="form card" novalidate>
     {% csrf_token %}
     {% include "listings/_hidden_errors.html" %}
+    {% if conflicts %}
+      <div class="form-alert" role="alert">
+        <p><strong>{% translate "Ebben az órában már van másik munkád:" %}</strong></p>
+        <ul>
+          {% for other in conflicts %}<li>{{ other.ad.title }} · {{ other.scheduled_at|job_time }}</li>{% endfor %}
+        </ul>
+        <p>{% translate "Ha így is ide teszed, a két munka ugyanarra az órára kerül. Módosíthatod az időpontot, vagy megerősítheted a mentést." %}</p>
+      </div>
+    {% endif %}
     <div class="form-row">
       {% include "listings/_field.html" with field=form.date %}
       {% include "listings/_field.html" with field=form.hour %}

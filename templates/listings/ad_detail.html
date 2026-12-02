@@ -11,6 +11,7 @@
         {% elif ad.status == "in_progress" %}{% blocktranslate with name=ad.chosen_master.name %}Kiválasztottad: {{ name }}. Ha elkészült a munka, zárd le.{% endblocktranslate %}
         {% elif ad.status == "done" %}{% translate "A munka lezárva. Köszönjük, hogy a FixMyHome-ot választottad!" %}
         {% else %}{% translate "A hirdetést visszavontad." %}{% endif %}
+      {% elif user.role == "support" %}{% translate "Ügyfélszolgálati nézet: a sértő tartalmat lent törölheted, a törlés naplózva van." %}
       {% elif ad.accepts_applications %}{% translate "Ha elvállalnád, jelentkezz egy rövid üzenettel." %}
       {% else %}{% blocktranslate with status=ad.get_status_display|lower %}Ez a hirdetés már {{ status }}, nem lehet rá jelentkezni.{% endblocktranslate %}{% endif %}
     </p>

@@ -40,10 +40,11 @@
 .gallery-empty { display: flex; align-items: center; gap: 8px; margin-top: 12px; }
 .image-upload { margin-top: 24px; }
 .image-upload .form { max-width: none; }
-.wants-images { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-weight: 700; }
+.wants-images { font-weight: 700; } /* sima szövegsor, hogy keskeny kártyán az ikon a szöveggel maradjon */
+.wants-images .icon { vertical-align: -3px; margin-right: 6px; }
 
 dialog.lightbox { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--surface); overflow: hidden; }
-dialog.lightbox::backdrop { background: color-mix(in srgb, var(--ink) 92%, transparent); }
+dialog.lightbox::backdrop { background: var(--ink); }
 dialog.lightbox[open] { animation: fade .2s both; }
 .lightbox-figure { margin: 0; width: 100%; height: 100%; display: grid; place-items: center; grid-template-rows: 1fr auto; padding: 56px 72px 16px; box-sizing: border-box; }
 .lightbox-figure img { max-width: 100%; max-height: calc(100dvh - 110px); object-fit: contain; touch-action: pan-y pinch-zoom; user-select: none; cursor: grab; border: var(--b) solid var(--surface); background: var(--surface); }
