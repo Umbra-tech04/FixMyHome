@@ -1,6 +1,7 @@
 from urllib.parse import urlsplit
 from unittest.mock import patch
 
+from axes.models import AccessAttempt
 from django.contrib.auth import SESSION_KEY
 from django.core import mail
 from django.core.cache import cache
@@ -129,6 +130,19 @@ class CompanyRegistrationTests(TestCase):
         self.assertEqual(user.company.status, CompanyStatus.PENDING)
         self.assertEqual(self.login_as_company(new_password).status_code, 200)
         self.assertNotIn(SESSION_KEY, self.client.session)
+
+    def test_pending_sign_in_attempts_do_not_lock_out_company_after_approval(self):
+        self.register_company()
+        self.client.get(self.email_link())
+        self.login_as_company("wrong-password")
+        for _ in range(5):
+            response = self.login_as_company()
+            self.assertContains(response, "A cég fiókja jóváhagyás nélkül nem használható.")
+        self.assertNotIn(SESSION_KEY, self.client.session)
+        self.assertEqual(AccessAttempt.objects.get().failures_since_start, 1)
+
+        Company.objects.update(status=CompanyStatus.APPROVED)
+        self.assertRedirects(self.login_as_company(), reverse("home"))
 
     def test_only_an_approved_and_verified_company_can_log_in(self):
         self.register_company()

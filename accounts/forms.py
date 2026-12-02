@@ -8,6 +8,7 @@ from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils.html import format_html
 
+from accounts.backends import company_login_allowed
 from accounts.models import Company, MasterProfile, Role, User
 from accounts.validators import (
     normalize_name,
@@ -196,6 +197,11 @@ def ensure_email_verified(user: User, resend_url=None) -> None:
         raise ValidationError(message, code="email_unverified")
 
 
+def ensure_company_approved(user: User) -> None:
+    if not company_login_allowed(user):
+        raise ValidationError("A cég fiókja jóváhagyás nélkül nem használható.", code="company_not_approved")
+
+
 class EmailAddressForm(forms.Form):
     """One e-mail field with the account address normalization rule."""
 
@@ -224,6 +230,7 @@ class EmailAuthenticationForm(AuthenticationForm):
 
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
+        ensure_company_approved(user)
         ensure_email_verified(user, self.resend_url)
 
 
@@ -232,6 +239,7 @@ class AdminEmailAuthenticationForm(AdminAuthenticationForm):
 
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
+        ensure_company_approved(user)
         ensure_email_verified(user)
 
 

@@ -4,15 +4,17 @@ from django.contrib.auth.backends import ModelBackend
 from accounts.models import Company, CompanyStatus, Role
 
 
-class CompanyApprovalBackend(ModelBackend):
-    def user_can_authenticate(self, user):
-        return super().user_can_authenticate(user) and (
-            user.role != Role.COMPANY
-            or Company.objects.filter(user_id=user.pk, status=CompanyStatus.APPROVED).exists()
-        )
+def company_login_allowed(user):
+    return user.role != Role.COMPANY or Company.objects.filter(
+        user_id=user.pk, status=CompanyStatus.APPROVED,
+    ).exists()
 
-    async def aauthenticate(self, request, username=None, password=None, **kwargs):
-        return await sync_to_async(self.authenticate)(request, username, password, **kwargs)
+
+class CompanyApprovalBackend(ModelBackend):
+    def get_user(self, user_id):
+        user = super().get_user(user_id)
+        if user is not None and company_login_allowed(user):
+            return user
 
     async def aget_user(self, user_id):
         return await sync_to_async(self.get_user)(user_id)
