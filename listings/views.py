@@ -12,7 +12,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
-from django.utils.translation import gettext as _, gettext_lazy
+from django.utils.translation import gettext as _, gettext_lazy, ngettext
 from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import MasterProfile, Role
@@ -199,13 +199,13 @@ def ad_detail(request, pk):
 def ad_add_images(request, pk):
     ad = get_object_or_404(Ad, pk=pk, owner=request.user)
     if not ad.is_editable:
-        messages.error(request, "Lezárt vagy visszavont hirdetéshez nem tölthetsz fel képet.")
+        messages.error(request, _("Lezárt vagy visszavont hirdetéshez nem tölthetsz fel képet."))
         return redirect("listings:ad_detail", pk=ad.pk)
     form = AdImagesForm(request.POST, request.FILES, ad=ad)
     if not form.is_valid():
         return _render_ad_detail(request, ad, image_form=form, status=400)
     count = len(form.save())
-    messages.success(request, f"{count} kép feltöltve." if count > 1 else "A kép feltöltve.")
+    messages.success(request, ngettext("A kép feltöltve.", "%(count)d kép feltöltve.", count) % {"count": count})
     return redirect(reverse("listings:ad_detail", args=[ad.pk]) + "#kepek")
 
 
@@ -466,7 +466,7 @@ def job_start(request, pk):
         except ValidationError as error:
             messages.error(request, error.messages[0])
         else:
-            messages.success(request, "A munka megkezdődött.")
+            messages.success(request, _("A munka megkezdődött."))
     return redirect("listings:my_jobs")
 
 

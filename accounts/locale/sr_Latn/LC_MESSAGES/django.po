@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 14:47+0100\n"
+"POT-Creation-Date: 2026-12-02 20:22+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -15,18 +15,16 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
-#: forms.py:28
-msgid "Név"
-msgstr "Ime"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: forms.py:29 forms.py:147
+#: admin.py:51 models.py:180 models.py:206
+msgid "szakmák"
+msgstr "zanimanja"
+
+#: forms.py:30 forms.py:212
 msgid "E-mail"
 msgstr "E-pošta"
-
-#: forms.py:30
-msgid "Telefon"
-msgstr "Telefon"
 
 #: forms.py:31
 msgid "Jelszó"
@@ -36,152 +34,406 @@ msgstr "Lozinka"
 msgid "Jelszó újra"
 msgstr "Ponovite lozinku"
 
-#: forms.py:34
-msgid "Szerepkör"
-msgstr "Uloga"
-
-#: forms.py:35
-msgid "Szakma (csak mestereknek)"
-msgstr "Zanimanje (samo za majstore)"
-
-#: forms.py:39
-msgid "Működési terület (csak mestereknek)"
-msgstr "Područje rada (samo za majstore)"
-
-#: forms.py:43
-msgid "Elérhetőség (csak mestereknek)"
-msgstr "Kontakt (samo za majstore)"
-
-#: forms.py:69 forms.py:178
+#: forms.py:48 forms.py:255
 msgid "A két jelszó nem egyezik."
 msgstr "Lozinke se ne podudaraju."
 
-#: forms.py:82
+#: forms.py:89
+msgid "Név"
+msgstr "Ime"
+
+#: forms.py:90
+msgid "Telefon"
+msgstr "Telefon"
+
+#: forms.py:92
+msgid "Szerepkör"
+msgstr "Uloga"
+
+#: forms.py:94
+msgid "Szakmák (csak mestereknek)"
+msgstr "Zanimanja (samo za majstore)"
+
+#: forms.py:100
+msgid "Működési terület (csak mestereknek)"
+msgstr "Područje rada (samo za majstore)"
+
+#: forms.py:104
+msgid "Elérhetőség (csak mestereknek)"
+msgstr "Kontakt (samo za majstore)"
+
+#: forms.py:129
 msgid "Mestereknél ez a mező kötelező."
 msgstr "Za majstore je ovo polje obavezno."
 
-#: forms.py:84
+#: forms.py:131
 msgid "Ez a mező csak mester szerepkörnél adható meg."
 msgstr "Ovo polje se popunjava samo uz ulogu majstora."
 
-#: forms.py:129
+#: forms.py:155
+msgid "Cégnév"
+msgstr "Naziv firme"
+
+#: forms.py:157
+msgid "Adószám (PIB)"
+msgstr "Poreski broj (PIB)"
+
+#: forms.py:158
+msgid "Add meg a szerb adószámot 9 számjeggyel."
+msgstr "Unesi srpski PIB sa 9 cifara."
+
+#: forms.py:161
+msgid "Székhely"
+msgstr "Sedište"
+
+#: forms.py:162
+msgid "Kapcsolattartó"
+msgstr "Kontakt osoba"
+
+#: forms.py:183
+msgid "Elutasítás indoklása"
+msgstr "Razlog odbijanja"
+
+#: forms.py:185
+msgid "Add meg az elutasítás indoklását."
+msgstr "Unesi razlog odbijanja."
+
+#: forms.py:190
 #, python-brace-format
 msgid ""
 "Még nem erősítetted meg az e-mail-címedet. Nyisd meg a levelünkben kapott "
 "linket, vagy <a href=\"{url}\">kérj új levelet</a>."
-msgstr "Još nisi potvrdio/la adresu e-pošte. Otvori link iz našeg mejla ili <a href=\"{url}\">zatraži novi mejl</a>."
+msgstr ""
+"Još nisi potvrdio/la adresu e-pošte. Otvori link iz našeg mejla ili <a "
+"href=\"{url}\">zatraži novi mejl</a>."
 
-#: forms.py:182
+#: forms.py:206
+msgid "A cég fiókja jóváhagyás nélkül nem használható."
+msgstr "Nalog firme ne može da se koristi bez odobrenja."
+
+#: forms.py:224
+msgid "A mester e-mail-címe"
+msgstr "Adresa e-pošte majstora"
+
+#: forms.py:259
 msgid "Új jelszó"
 msgstr "Nova lozinka"
 
-#: forms.py:183
+#: forms.py:260
 msgid "Új jelszó újra"
 msgstr "Ponovite novu lozinku"
 
-#: models.py:12
+#: invitation_acceptance.py:12
+msgid "Ez a meghívó lejárt. Kérj új meghívót a cégtől."
+msgstr "Ova pozivnica je istekla. Zatraži novu od firme."
+
+#: invitation_acceptance.py:13
+msgid "A cég visszavonta ezt a meghívót."
+msgstr "Firma je povukla ovu pozivnicu."
+
+#: invitation_acceptance.py:14
+msgid "Ezt a meghívót már felhasználták."
+msgstr "Ova pozivnica je već iskorišćena."
+
+#: invitation_acceptance.py:16
+msgid "Add meg a mesterprofilod alapadatait, majd nyisd meg újra a meghívót."
+msgstr ""
+"Unesi osnovne podatke svog majstorskog profila, pa ponovo otvori pozivnicu."
+
+#: invitation_acceptance.py:17
+msgid "A meghívó cég jelenleg nem aktív."
+msgstr "Firma koja je poslala pozivnicu trenutno nije aktivna."
+
+#: invitation_acceptance.py:26
+msgid "Érvénytelen meghívólink."
+msgstr "Nevažeći link pozivnice."
+
+#: invitation_acceptance.py:40
+msgid "Ezt a meghívót csak mesterfiókkal fogadhatod el."
+msgstr "Ovu pozivnicu možeš da prihvatiš samo nalogom majstora."
+
+#: invitation_acceptance.py:42
+msgid "A meghívót másik e-mail-címre küldték. Lépj be a meghívott címmel."
+msgstr ""
+"Pozivnica je poslata na drugu adresu e-pošte. Prijavi se pozvanom adresom."
+
+#: invitation_acceptance.py:44
+msgid ""
+"A meghívó elfogadásához aktív fiók és megerősített e-mail-cím szükséges."
+msgstr ""
+"Za prihvatanje pozivnice potrebni su aktivan nalog i potvrđena adresa e-"
+"pošte."
+
+#: invitation_acceptance.py:64
+msgid "Ez a meghívó jelenleg nem használható."
+msgstr "Ova pozivnica trenutno ne može da se koristi."
+
+#: invitation_acceptance.py:69
+msgid "A meghívó elfogadásához lépj be mesterfiókkal."
+msgstr "Da bi prihvatio/la pozivnicu, prijavi se nalogom majstora."
+
+#: invitation_acceptance.py:83
+msgid "Már ehhez a céghez tartozol."
+msgstr "Već pripadaš ovoj firmi."
+
+#: invitation_acceptance.py:85
+msgid ""
+"Már egy másik céghez tartozol. Egy mester egyszerre egy céghez tartozhat."
+msgstr ""
+"Već pripadaš drugoj firmi. Majstor istovremeno može da pripada samo jednoj "
+"firmi."
+
+#: models.py:15
 msgid "Felhasználó"
 msgstr "Korisnik"
 
-#: models.py:13
+#: models.py:16
 msgid "Mester"
 msgstr "Majstor"
 
-#: models.py:14
+#: models.py:17
 msgid "Ügyfélszolgálat"
 msgstr "Korisnička podrška"
 
-#: models.py:15
+#: models.py:18
 msgid "Cég"
 msgstr "Firma"
 
-#: models.py:45
+#: models.py:48 models.py:144
 msgid "e-mail"
 msgstr "e-pošta"
 
-#: models.py:46
+#: models.py:49
 msgid "név"
 msgstr "ime"
 
-#: models.py:48
+#: models.py:51
 msgid "telefon"
 msgstr "telefon"
 
-#: models.py:49
+#: models.py:52
 msgid "szerepkör"
 msgstr "uloga"
 
-#: models.py:52
+#: models.py:55
 msgid "e-mail megerősítve"
 msgstr "e-pošta potvrđena"
 
-#: models.py:65
-msgid "Ezzel az e-mail-címmel már van fiók."
-msgstr "Nalog sa ovom adresom e-pošte već postoji."
+#: models.py:57
+msgid "hely"
+msgstr "mesto"
 
-#: models.py:67
-msgid "Az e-mail-cím nem lehet üres."
-msgstr "Adresa e-pošte ne može biti prazna."
-
-#: models.py:68
-msgid "Érvénytelen szerepkör."
-msgstr "Nevažeća uloga."
-
-#: models.py:91
-msgid "szakma"
-msgstr "zanimanje"
-
-#: models.py:92
-msgid "működési terület"
-msgstr "područje rada"
-
-#: models.py:93
-msgid "elérhetőség"
-msgstr "kontakt"
-
-#: models.py:94
+#: models.py:58 models.py:183
 msgid "szélesség"
 msgstr "geografska širina"
 
-#: models.py:95
+#: models.py:59 models.py:184
 msgid "hosszúság"
 msgstr "geografska dužina"
 
-#: models.py:96
+#: models.py:72
+msgid "Ezzel az e-mail-címmel már van fiók."
+msgstr "Nalog sa ovom adresom e-pošte već postoji."
+
+#: models.py:74
+msgid "Az e-mail-cím nem lehet üres."
+msgstr "Adresa e-pošte ne može biti prazna."
+
+#: models.py:75
+msgid "Érvénytelen szerepkör."
+msgstr "Nevažeća uloga."
+
+#: models.py:98
+msgid "Jóváhagyásra vár"
+msgstr "Čeka odobrenje"
+
+#: models.py:99
+msgid "Jóváhagyva"
+msgstr "Odobrena"
+
+#: models.py:100
+msgid "Elutasítva"
+msgstr "Odbijena"
+
+#: models.py:105
+msgid "cégnév"
+msgstr "naziv firme"
+
+#: models.py:106
+msgid "adószám (PIB)"
+msgstr "poreski broj (PIB)"
+
+#: models.py:107
+msgid "székhely"
+msgstr "sedište"
+
+#: models.py:108
+msgid "kapcsolattartó"
+msgstr "kontakt osoba"
+
+#: models.py:109
+msgid "jóváhagyási állapot"
+msgstr "status odobrenja"
+
+#: models.py:110
+msgid "elutasítás indoklása"
+msgstr "razlog odbijanja"
+
+#: models.py:113
+msgid "cég"
+msgstr "firma"
+
+#: models.py:114
+msgid "cégek"
+msgstr "firme"
+
+#: models.py:116
+msgid "A cégnév nem lehet üres."
+msgstr "Naziv firme ne može biti prazan."
+
+#: models.py:117
+msgid "Az adószám nem lehet üres."
+msgstr "PIB ne može biti prazan."
+
+#: models.py:118
+msgid "A székhely nem lehet üres."
+msgstr "Sedište ne može biti prazno."
+
+#: models.py:119
+msgid "A kapcsolattartó nem lehet üres."
+msgstr "Kontakt osoba ne može biti prazna."
+
+#: models.py:120
+msgid "Érvénytelen jóváhagyási állapot."
+msgstr "Nevažeći status odobrenja."
+
+#: models.py:128
+msgid "Aktív"
+msgstr "Aktivna"
+
+#: models.py:129
+msgid "Lejárt"
+msgstr "Istekla"
+
+#: models.py:130
+msgid "Visszavont"
+msgstr "Povučena"
+
+#: models.py:131
+msgid "Elfogadott"
+msgstr "Prihvaćena"
+
+#: models.py:181
+msgid "működési terület"
+msgstr "područje rada"
+
+#: models.py:182
+msgid "elérhetőség"
+msgstr "kontakt"
+
+#: models.py:185
 msgid "most elérhető"
 msgstr "trenutno dostupan"
 
-#: validators.py:33
+#: models.py:201 models.py:205
+msgid "szakma"
+msgstr "zanimanje"
+
+#: validators.py:29
+msgid "A szerb adószám (PIB) pontosan 9 számjegyből áll."
+msgstr "Srpski PIB ima tačno 9 cifara."
+
+#: validators.py:38
 msgid "Érvényes e-mail-címet adj meg (pl. nev@pelda.hu)."
 msgstr "Unesi ispravnu adresu e-pošte (npr. ime@primer.rs)."
 
-#: validators.py:56
+#: validators.py:61
 #, python-format
 msgid "Az e-mail-cím legfeljebb %(limit)d karakter lehet."
 msgstr "Adresa e-pošte može imati najviše %(limit)d karaktera."
 
-#: validators.py:61
+#: validators.py:66
 msgid "Eldobható e-mail-cím nem használható, adj meg egy állandó címet."
 msgstr "Privremena adresa e-pošte nije dozvoljena, unesi stalnu adresu."
 
-#: validators.py:65
+#: validators.py:70
 msgid "Érvényes telefonszámot adj meg, pl. +381 64 123 4567."
 msgstr "Unesi ispravan broj telefona, npr. +381 64 123 4567."
 
-#: validators.py:94
+#: validators.py:99
 msgid ""
 "Add meg a teljes neved: 2–150 karakter, csak betűk, szóköz, kötőjel, "
 "aposztróf és pont."
-msgstr "Unesi puno ime: 2–150 karaktera, samo slova, razmak, crtica, apostrof i tačka."
+msgstr ""
+"Unesi puno ime: 2–150 karaktera, samo slova, razmak, crtica, apostrof i "
+"tačka."
 
-#: validators.py:111
+#: validators.py:116
 msgid "A < és > jel nem használható."
 msgstr "Znakovi < i > nisu dozvoljeni."
 
-#: views.py:14
+#: views.py:32
 msgid "Az e-mail-címedet megerősítettük, most már beléphetsz."
 msgstr "Tvoja adresa e-pošte je potvrđena, sada možeš da se prijaviš."
 
-#: views.py:15
+#: views.py:33
 msgid "Jelszavad megváltozott, most már beléphetsz az új jelszóval."
 msgstr "Lozinka je promenjena, sada možeš da se prijaviš novom lozinkom."
+
+#: views.py:34
+msgid "A belépéshez a cég jóváhagyása is szükséges."
+msgstr "Za prijavu je potrebno i odobrenje firme."
+
+#: views.py:137
+msgid "Erről a cégregisztrációról már született döntés."
+msgstr "O ovoj registraciji firme je već odlučeno."
+
+#: views.py:143
+msgid "A cégregisztrációt jóváhagytuk."
+msgstr "Registracija firme je odobrena."
+
+#: views.py:145
+msgid "A cégregisztrációt elutasítottuk."
+msgstr "Registracija firme je odbijena."
+
+#: views.py:148
+msgid "Az értesítő e-mailt elküldtük."
+msgstr "Obaveštenje je poslato e-poštom."
+
+#: views.py:150
+msgid "Az értesítő e-mail küldése nem sikerült."
+msgstr "Slanje obaveštenja e-poštom nije uspelo."
+
+#: views.py:195
+msgid "Erre az e-mail-címre már van aktív meghívód."
+msgstr "Za ovu adresu e-pošte već imaš aktivnu pozivnicu."
+
+#: views.py:197
+msgid "A meghívó küldése nem sikerült. Próbáld újra később."
+msgstr "Slanje pozivnice nije uspelo. Pokušaj ponovo kasnije."
+
+#: views.py:199
+msgid "A meghívót elküldtük."
+msgstr "Pozivnica je poslata."
+
+#: views.py:218
+msgid "A meghívót visszavontuk."
+msgstr "Pozivnica je povučena."
+
+#: views.py:220
+msgid "Csak aktív meghívót lehet visszavonni."
+msgstr "Može da se povuče samo aktivna pozivnica."
+
+#: views.py:256
+#, python-format
+msgid ""
+"Elfogadtad a meghívót. Mostantól a(z) %(company)s mesterei közé tartozol."
+msgstr "Prihvatio/la si pozivnicu. Od sada si majstor firme %(company)s."
+
+#: views.py:288
+msgid "Az e-mail-címedet megerősítettük."
+msgstr "Tvoja adresa e-pošte je potvrđena."
+
+#: views.py:338
+msgid "Jelszavad megváltozott."
+msgstr "Lozinka ti je promenjena."

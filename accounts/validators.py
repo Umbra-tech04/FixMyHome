@@ -26,7 +26,7 @@ PHONE_CHARS = re.compile(r"^\+?[\d\s()/.-]+$")
 NAME_PUNCTUATION = frozenset(" -'’.")
 validate_serbian_pib = RegexValidator(
     regex=r"\A[0-9]{9}\Z",
-    message="A szerb adószám (PIB) pontosan 9 számjegyből áll.",
+    message=_("A szerb adószám (PIB) pontosan 9 számjegyből áll."),
     code="invalid_pib",
 )
 

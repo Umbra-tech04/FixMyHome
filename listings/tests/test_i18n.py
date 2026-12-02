@@ -5,6 +5,7 @@ from django.utils import translation
 
 from accounts.models import Role
 from listings.geo import CITIES
+from listings.pricing import format_price
 from listings.models import ServiceListing
 from listings.tests.test_sprint1 import make_master, make_user
 
@@ -87,4 +88,25 @@ class SerbianLanguageTests(TestCase):
         found = self.client.get(reverse("listings:api_masters"), {"lat": lat, "lng": lng}).json()["masters"][0]
         self.assertEqual(found["profession"], "Vodoinstalater")
         self.assertEqual(found["services"][0]["category"], "Vodoinstalater")
-        self.assertEqual(found["services"][0]["price"], "Povoljno")
+        self.assertEqual(found["services"][0]["price"], "Cena po dogovoru")
+
+    def test_service_form_price_fields_in_serbian(self):
+        self.client.force_login(make_master("mester@example.com"))
+        self.use_serbian()
+        response = self.client.get(reverse("listings:service_create"))
+        for text in ("Cena (din)", "Jedinica", "Početna cena („od”)", "Izaberi…", ">sat<", ">dolazak<", ">kom<"):
+            self.assertContains(response, text)
+        for text in ("---------", "Egység", ">óra<", ">darab<"):
+            self.assertNotContains(response, text)
+
+    def test_job_schedule_labels_in_serbian(self):
+        from listings.forms import JobScheduleForm
+        with translation.override("sr-latn"):
+            labels = [str(field.label) for field in JobScheduleForm().fields.values()]
+        self.assertIn("Dan", labels)
+        self.assertIn("Sat", labels)
+
+    def test_exact_and_from_prices_in_serbian(self):
+        with translation.override("sr-latn"):
+            self.assertEqual(format_price(3000, "hour", True), "od 3\u00a0000\u00a0din/sat")
+            self.assertEqual(format_price(450, "sqm"), "450\u00a0din/m²")

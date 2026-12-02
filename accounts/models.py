@@ -95,29 +95,29 @@ class User(AbstractUser):
 
 
 class CompanyStatus(models.TextChoices):
-    PENDING = "pending", "Jóváhagyásra vár"
-    APPROVED = "approved", "Jóváhagyva"
-    REJECTED = "rejected", "Elutasítva"
+    PENDING = "pending", _("Jóváhagyásra vár")
+    APPROVED = "approved", _("Jóváhagyva")
+    REJECTED = "rejected", _("Elutasítva")
 
 
 class Company(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="company")
-    name = models.CharField("cégnév", max_length=200)
-    tax_number = models.CharField("adószám (PIB)", max_length=9, validators=[validate_serbian_pib])
-    registered_office = models.CharField("székhely", max_length=250)
-    contact_person = models.CharField("kapcsolattartó", max_length=150, validators=[validate_name])
-    status = models.CharField("jóváhagyási állapot", max_length=20, choices=CompanyStatus, default=CompanyStatus.PENDING)
-    rejection_reason = models.TextField("elutasítás indoklása", blank=True)
+    name = models.CharField(_("cégnév"), max_length=200)
+    tax_number = models.CharField(_("adószám (PIB)"), max_length=9, validators=[validate_serbian_pib])
+    registered_office = models.CharField(_("székhely"), max_length=250)
+    contact_person = models.CharField(_("kapcsolattartó"), max_length=150, validators=[validate_name])
+    status = models.CharField(_("jóváhagyási állapot"), max_length=20, choices=CompanyStatus, default=CompanyStatus.PENDING)
+    rejection_reason = models.TextField(_("elutasítás indoklása"), blank=True)
 
     class Meta:
-        verbose_name = "cég"
-        verbose_name_plural = "cégek"
+        verbose_name = _("cég")
+        verbose_name_plural = _("cégek")
         constraints = [
-            not_empty("name", "accounts_company_name_not_empty", "A cégnév nem lehet üres."),
-            not_empty("tax_number", "accounts_company_tax_number_not_empty", "Az adószám nem lehet üres."),
-            not_empty("registered_office", "accounts_company_office_not_empty", "A székhely nem lehet üres."),
-            not_empty("contact_person", "accounts_company_contact_not_empty", "A kapcsolattartó nem lehet üres."),
-            one_of("status", CompanyStatus, "accounts_company_status_valid", "Érvénytelen jóváhagyási állapot."),
+            not_empty("name", "accounts_company_name_not_empty", _("A cégnév nem lehet üres.")),
+            not_empty("tax_number", "accounts_company_tax_number_not_empty", _("Az adószám nem lehet üres.")),
+            not_empty("registered_office", "accounts_company_office_not_empty", _("A székhely nem lehet üres.")),
+            not_empty("contact_person", "accounts_company_contact_not_empty", _("A kapcsolattartó nem lehet üres.")),
+            one_of("status", CompanyStatus, "accounts_company_status_valid", _("Érvénytelen jóváhagyási állapot.")),
         ]
 
     def __str__(self):
@@ -125,10 +125,10 @@ class Company(models.Model):
 
 
 class CompanyInvitationStatus(models.TextChoices):
-    ACTIVE = "active", "Aktív"
-    EXPIRED = "expired", "Lejárt"
-    REVOKED = "revoked", "Visszavont"
-    ACCEPTED = "accepted", "Elfogadott"
+    ACTIVE = "active", _("Aktív")
+    EXPIRED = "expired", _("Lejárt")
+    REVOKED = "revoked", _("Visszavont")
+    ACCEPTED = "accepted", _("Elfogadott")
 
 
 class CompanyInvitationQuerySet(models.QuerySet):
@@ -141,7 +141,7 @@ class CompanyInvitationQuerySet(models.QuerySet):
 
 class CompanyInvitation(models.Model):
     company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="invitations")
-    email = models.EmailField("e-mail", validators=[validate_email_address])
+    email = models.EmailField(_("e-mail"), validators=[validate_email_address])
     token_digest = models.CharField(max_length=64, unique=True, editable=False)
     created_at = models.DateTimeField(default=timezone.now, editable=False)
     expires_at = models.DateTimeField()

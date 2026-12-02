@@ -6,18 +6,19 @@ markup (the unit labels come from the code, the amount is an integer); the map s
 """
 
 from django.db import models
+from django.utils.translation import gettext, gettext_lazy as _
 
 NBSP = " "  # between the digit groups and before "din", so the price never breaks across two lines
 MAX_PRICE = 10_000_000  # dinars: far above any real job, so a typo (an extra zero or five) is refused
-NO_PRICE_TEXT = "Ár egyeztetés alapján"
+NO_PRICE_TEXT = _("Ár egyeztetés alapján")
 
 
 # Module level, so Meta.constraints can see it; use it as ServiceListing.PriceUnit.
 class PriceUnit(models.TextChoices):
-    HOUR = "hour", "óra"
-    JOB = "job", "alkalom"
-    SQM = "sqm", "m²"
-    PIECE = "piece", "darab"
+    HOUR = "hour", _("óra")
+    JOB = "job", _("alkalom")
+    SQM = "sqm", _("m²")
+    PIECE = "piece", _("darab")
 
 
 def format_price(amount, unit, price_from=False):
@@ -25,4 +26,5 @@ def format_price(amount, unit, price_from=False):
     if amount is None or unit not in PriceUnit.values:
         return NO_PRICE_TEXT
     text = f"{amount:,}".replace(",", NBSP) + f"{NBSP}din/{PriceUnit(unit).label}"
-    return f"{text}-tól" if price_from else text
+    # Translators: a starting price; Serbian puts the word in front ("od 3 000 din/sat").
+    return gettext("%(price)s-tól") % {"price": text} if price_from else text

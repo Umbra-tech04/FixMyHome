@@ -57,9 +57,15 @@ class MultipleProfessionTests(TestCase):
         self.assertEqual(set(profile.professions.all()), set(trades))
 
 
-def migrate(target):
-    MigrationExecutor(connection).migrate([target])
-    return MigrationExecutor(connection).loader.project_state([target]).apps
+# Before 0011, together with Sasa's parallel branch (0007_user_latitude…): going back to 0010 alone would keep that
+# branch applied while the historical User lacks its NOT NULL location_text.
+BEFORE = [("accounts", "0010_master_profile_company"),
+          ("accounts", "0007_user_latitude_user_location_text_user_longitude_and_more")]
+
+
+def migrate(*targets):
+    MigrationExecutor(connection).migrate(list(targets))
+    return MigrationExecutor(connection).loader.project_state(list(targets)).apps
 
 
 class ProfessionMigrationTests(TransactionTestCase):
@@ -70,7 +76,7 @@ class ProfessionMigrationTests(TransactionTestCase):
         MigrationExecutor(connection).migrate(MigrationExecutor(connection).loader.graph.leaf_nodes())
 
     def test_existing_trade_is_kept_forward_and_back(self):
-        old = migrate(("accounts", "0010_master_profile_company"))
+        old = migrate(*BEFORE)
         user = old.get_model("accounts", "User").objects.create(email="m@example.com", name="M", password="!")
         painter = old.get_model("listings", "Category").objects.get(name="Festő")
         profile = old.get_model("accounts", "MasterProfile").objects.create(
@@ -82,7 +88,7 @@ class ProfessionMigrationTests(TransactionTestCase):
         self.assertEqual([c.name for c in moved.professions.all()], ["Festő"])
         moved.professions.add(new.get_model("listings", "Category").objects.get(name="Asztalos"))
 
-        back = migrate(("accounts", "0010_master_profile_company"))
+        back = migrate(*BEFORE)
         # Visszafelé az első szakma (név szerint) marad.
         self.assertEqual(back.get_model("accounts", "MasterProfile").objects.get(pk=profile.pk).profession.name,
                          "Asztalos")

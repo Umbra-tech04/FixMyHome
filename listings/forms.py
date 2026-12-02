@@ -109,7 +109,7 @@ class AdForm(forms.ModelForm):
 class AdImagesForm(forms.Form):
     """Képek utólagos feltöltése a hirdetés oldaláról (pl. ha egy mester több képet kért)."""
 
-    images = MultipleImageField(label="Képek hozzáadása")
+    images = MultipleImageField(label=_("Képek hozzáadása"))
 
     def __init__(self, *args, ad, **kwargs):
         super().__init__(*args, **kwargs)
@@ -250,6 +250,10 @@ class ServiceListingForm(forms.ModelForm):
             "description": forms.Textarea(attrs={"placeholder": _("Mit vállalsz pontosan?")}),
             "service_area": forms.TextInput(attrs={"list": "cities", "autocomplete": "off", "placeholder": _("Pl. Szabadka és 10 km")}),
         }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["category"].empty_label = _("Válassz…")
 
     def clean_price_amount(self):
         # \s covers the space, the no-break space (U+00A0) and the thin no-break space (U+202F). Digits are

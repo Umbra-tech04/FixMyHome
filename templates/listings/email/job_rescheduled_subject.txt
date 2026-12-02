@@ -1,1 +1,1 @@
-{% autoescape off %}{{ site_name }}: új időpont a(z) „{{ ad.title }}” munkához{% endautoescape %}
+{% load i18n %}{% autoescape off %}{% blocktranslate with title=ad.title %}{{ site_name }}: új időpont a(z) „{{ title }}” munkához{% endblocktranslate %}{% endautoescape %}
