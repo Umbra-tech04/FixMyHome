@@ -77,7 +77,7 @@ class CompanyInvitationTests(TestCase):
         detail = guest.get(link.path)
         self.assertContains(detail, self.company.name)
         self.assertContains(detail, self.email)
-        self.assertEqual(detail["Referrer-Policy"], "no-referrer")
+        self.assertEqual(detail["Referrer-Policy"], "same-origin")
         self.assertIn("no-store", detail["Cache-Control"])
         self.assertEqual(company_invitation_from_token(token), invitation)
         invitation.refresh_from_db()

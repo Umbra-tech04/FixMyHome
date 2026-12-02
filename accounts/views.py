@@ -75,7 +75,8 @@ def _request_invitation(request):
 
 def _invitation_response(response, token):
     if token:
-        response["Referrer-Policy"] = "no-referrer"
+        # The browser needs a same-origin Origin header for Django's CSRF check on form POSTs.
+        response["Referrer-Policy"] = "same-origin"
         response["Cache-Control"] = "private, no-store"
     return response
 
