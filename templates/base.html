@@ -24,10 +24,13 @@
         <a href="{% url 'listings:my_jobs' %}"{% if url_name == "my_jobs" %} aria-current="page"{% endif %}>Munkáim</a>
         <a href="{% url 'listings:calendar' %}"{% if url_name == "calendar" %} aria-current="page"{% endif %}>Naptár</a>
         <a href="{% url 'listings:service_list' %}"{% if url_name in "service_list service_create service_edit service_delete" %} aria-current="page"{% endif %}>Szolgáltatásaim</a>
-        {% elif user.role == "support" %}
+      {% elif user.role == "support" %}
         <a href="{% url 'listings:report_list' %}"{% if url_name == "report_list" %} aria-current="page"{% endif %}>Jelentések</a>
         <a href="{% url 'listings:deletion_log' %}"{% if url_name == "deletion_log" %} aria-current="page"{% endif %}>Törlési napló</a>
-        {% endif %}
+        <a href="{% url 'company_review_list' %}"{% if url_name == "company_review_list" or url_name == "company_reject" %} aria-current="page"{% endif %}>Cégregisztrációk</a>
+      {% elif user.role == "company" and user.is_active and user.company.status == "approved" %}
+        <a href="{% url 'company_invitation_list' %}"{% if url_name == "company_invitation_list" %} aria-current="page"{% endif %}>Mestermeghívók</a>
+      {% endif %}
       <span class="nav-indicator" aria-hidden="true"></span>
     </nav>
     <div class="header-cta">

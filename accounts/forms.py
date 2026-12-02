@@ -8,7 +8,8 @@ from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils.html import format_html
 
-from accounts.models import MasterProfile, Role, User
+from accounts.backends import company_login_allowed
+from accounts.models import Company, MasterProfile, Role, User
 from accounts.validators import (
     normalize_name,
     normalize_phone,
@@ -16,6 +17,7 @@ from accounts.validators import (
     validate_name,
     validate_no_angle_brackets,
     validate_phone,
+    validate_serbian_pib,
 )
 from listings.models import Category
 
@@ -23,39 +25,16 @@ REGISTRATION_ROLES = [(Role.USER.value, Role.USER.label), (Role.MASTER.value, Ro
 MASTER_ONLY_FIELDS = ("profession", "service_area", "contact")
 
 
-class RegistrationForm(forms.Form):
-    name = forms.CharField(label="Név", max_length=150, validators=[validate_name])
+class AccountRegistrationForm(forms.Form):
     email = forms.EmailField(label="E-mail", max_length=254, validators=[validate_email_address])
-    phone = forms.CharField(label="Telefon", max_length=30, validators=[validate_phone])
     password1 = forms.CharField(label="Jelszó", widget=forms.PasswordInput, help_text=password_validators_help_text_html())
     password2 = forms.CharField(label="Jelszó újra", widget=forms.PasswordInput)
-    # Preselected "user", so the master-only fields stay hidden until "Mester vagyok" is picked; still required.
-    role = forms.ChoiceField(label="Szerepkör", choices=REGISTRATION_ROLES, initial=Role.USER.value)
-    profession = forms.ModelChoiceField(label="Szakma (csak mestereknek)", queryset=Category.objects.all(), required=False)
-    # TEMPORARY: PR 3b (registration form redesign) replaces the master-only fields; until then only
-    # trimming (CharField default), the length limit and the < > ban apply.
-    service_area = forms.CharField(
-        label="Működési terület (csak mestereknek)", max_length=200, required=False,
-        validators=[validate_no_angle_brackets],
-    )
-    contact = forms.CharField(
-        label="Elérhetőség (csak mestereknek)", max_length=200, required=False,
-        validators=[validate_no_angle_brackets],
-    )
+    account_name_field = "name"
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for name in MASTER_ONLY_FIELDS:
-            self.fields[name].widget.attrs["data-master-only"] = "1"
-        self.fields["phone"].widget.attrs.update({"inputmode": "tel", "autocomplete": "tel"})
         self.fields["email"].widget.attrs["autocomplete"] = "email"
-        self.fields["name"].widget.attrs["autocomplete"] = "name"
-
-    def clean_name(self):
-        return normalize_name(self.cleaned_data["name"])
-
-    def clean_phone(self):
-        return normalize_phone(self.cleaned_data["phone"])
+        self.fields[self.account_name_field].widget.attrs["autocomplete"] = "name"
 
     def clean_email(self):
         # No "already registered" error here (K3): it would tell anyone which addresses have an account.
@@ -70,17 +49,12 @@ class RegistrationForm(forms.Form):
             try:
                 # Unsaved user, so the similarity check can compare against e-mail, name and phone.
                 candidate = User(
-                    email=cleaned.get("email", ""), name=cleaned.get("name", ""), phone=cleaned.get("phone", ""),
+                    email=cleaned.get("email", ""), name=cleaned.get(self.account_name_field, ""),
+                    phone=cleaned.get("phone", ""),
                 )
                 validate_password(password1, user=candidate)
             except ValidationError as error:
                 self.add_error("password1", error)
-        is_master = cleaned.get("role") == Role.MASTER
-        for field in MASTER_ONLY_FIELDS:
-            if is_master and not cleaned.get(field):
-                self.add_error(field, "Mestereknél ez a mező kötelező.")
-            elif cleaned.get("role") == Role.USER and cleaned.get(field):
-                self.add_error(field, "Ez a mező csak mester szerepkörnél adható meg.")
         return cleaned
 
     def save(self) -> tuple[User, bool]:
@@ -107,6 +81,52 @@ class RegistrationForm(forms.Form):
     def _find_existing(email: str) -> User | None:
         return User.objects.filter(email__iexact=email).first()
 
+
+class RegistrationForm(AccountRegistrationForm):
+    field_order = ("name", "email", "phone", "password1", "password2", "role", *MASTER_ONLY_FIELDS)
+
+    name = forms.CharField(label="Név", max_length=150, validators=[validate_name])
+    phone = forms.CharField(label="Telefon", max_length=30, validators=[validate_phone])
+    # Preselected "user", so the master-only fields stay hidden until "Mester vagyok" is picked; still required.
+    role = forms.ChoiceField(label="Szerepkör", choices=REGISTRATION_ROLES, initial=Role.USER.value)
+    profession = forms.ModelChoiceField(label="Szakma (csak mestereknek)", queryset=Category.objects.all(), required=False)
+    # TEMPORARY: PR 3b (registration form redesign) replaces the master-only fields; until then only
+    # trimming (CharField default), the length limit and the < > ban apply.
+    service_area = forms.CharField(
+        label="Működési terület (csak mestereknek)", max_length=200, required=False,
+        validators=[validate_no_angle_brackets],
+    )
+    contact = forms.CharField(
+        label="Elérhetőség (csak mestereknek)", max_length=200, required=False,
+        validators=[validate_no_angle_brackets],
+    )
+
+    def __init__(self, *args, invited_email=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if invited_email is not None:
+            self.initial.update(email=invited_email, role=Role.MASTER)
+            self.fields["email"].disabled = True
+            self.fields["role"].disabled = True
+        for name in MASTER_ONLY_FIELDS:
+            self.fields[name].widget.attrs["data-master-only"] = "1"
+        self.fields["phone"].widget.attrs.update({"inputmode": "tel", "autocomplete": "tel"})
+
+    def clean_name(self):
+        return normalize_name(self.cleaned_data["name"])
+
+    def clean_phone(self):
+        return normalize_phone(self.cleaned_data["phone"])
+
+    def clean(self):
+        cleaned = super().clean()
+        is_master = cleaned.get("role") == Role.MASTER
+        for field in MASTER_ONLY_FIELDS:
+            if is_master and not cleaned.get(field):
+                self.add_error(field, "Mestereknél ez a mező kötelező.")
+            elif cleaned.get("role") == Role.USER and cleaned.get(field):
+                self.add_error(field, "Ez a mező csak mester szerepkörnél adható meg.")
+        return cleaned
+
     @transaction.atomic
     def _create(self) -> User:
         data = self.cleaned_data
@@ -124,24 +144,66 @@ class RegistrationForm(forms.Form):
         return user
 
 
+class CompanyRegistrationForm(AccountRegistrationForm):
+    account_name_field = "contact_person"
+    field_order = ("company_name", "tax_number", "registered_office", "contact_person", "email", "password1", "password2")
+
+    company_name = forms.CharField(label="Cégnév", max_length=200, validators=[validate_no_angle_brackets])
+    tax_number = forms.CharField(
+        label="Adószám (PIB)", validators=[validate_serbian_pib],
+        help_text="Add meg a szerb adószámot 9 számjeggyel.",
+        widget=forms.TextInput(attrs={"inputmode": "numeric"}),
+    )
+    registered_office = forms.CharField(label="Székhely", max_length=250, validators=[validate_no_angle_brackets])
+    contact_person = forms.CharField(label="Kapcsolattartó", max_length=150, validators=[validate_name])
+
+    def clean_contact_person(self):
+        return normalize_name(self.cleaned_data["contact_person"])
+
+    @transaction.atomic
+    def _create(self) -> User:
+        data = self.cleaned_data
+        user = User.objects.create_user(
+            email=data["email"], password=data["password1"], name=data["contact_person"],
+            role=Role.COMPANY, email_verified=False,
+        )
+        Company.objects.create(
+            user=user, name=data["company_name"], tax_number=data["tax_number"],
+            registered_office=data["registered_office"], contact_person=data["contact_person"],
+        )
+        return user
+
+
+class CompanyRejectionForm(forms.Form):
+    reason = forms.CharField(
+        label="Elutasítás indoklása",
+        widget=forms.Textarea(attrs={"rows": 3}),
+        error_messages={"required": "Add meg az elutasítás indoklását."},
+    )
+
+
 UNVERIFIED_LOGIN_MESSAGE = (
     "Még nem erősítetted meg az e-mail-címedet. Nyisd meg a levelünkben kapott linket, "
     'vagy <a href="{url}">kérj új levelet</a>.'
 )
 
 
-def ensure_email_verified(user: User) -> None:
+def ensure_email_verified(user: User, resend_url=None) -> None:
     # Runs only after authenticate() accepted the password, so axes does not count it as a failed attempt,
     # and only someone who knows the password learns that the account exists.
     if not user.email_verified:
         # format_html gives a safe string, so the login templates ({{ error }}) show a real link.
-        # It contains no user input; the URL is fixed (no "next" parameter, so no open redirect).
-        message = format_html(UNVERIFIED_LOGIN_MESSAGE, url=reverse("resend_verification"))
+        message = format_html(UNVERIFIED_LOGIN_MESSAGE, url=resend_url or reverse("resend_verification"))
         raise ValidationError(message, code="email_unverified")
 
 
+def ensure_company_approved(user: User) -> None:
+    if not company_login_allowed(user):
+        raise ValidationError("A cég fiókja jóváhagyás nélkül nem használható.", code="company_not_approved")
+
+
 class EmailAddressForm(forms.Form):
-    """One e-mail field: the verification resend and the password reset request pages."""
+    """One e-mail field with the account address normalization rule."""
 
     email = forms.EmailField(label="E-mail", max_length=254)
 
@@ -153,12 +215,23 @@ class EmailAddressForm(forms.Form):
         return self.cleaned_data["email"].strip().lower()
 
 
+class CompanyInvitationForm(EmailAddressForm):
+    email = forms.EmailField(
+        label="A mester e-mail-címe", max_length=254, validators=[validate_email_address],
+    )
+
+
 class EmailAuthenticationForm(AuthenticationForm):
     """Site login: an unverified account cannot log in, even with the right password."""
 
+    def __init__(self, *args, resend_url=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.resend_url = resend_url
+
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
-        ensure_email_verified(user)
+        ensure_company_approved(user)
+        ensure_email_verified(user, self.resend_url)
 
 
 class AdminEmailAuthenticationForm(AdminAuthenticationForm):
@@ -166,6 +239,7 @@ class AdminEmailAuthenticationForm(AdminAuthenticationForm):
 
     def confirm_login_allowed(self, user):
         super().confirm_login_allowed(user)
+        ensure_company_approved(user)
         ensure_email_verified(user)
 
 

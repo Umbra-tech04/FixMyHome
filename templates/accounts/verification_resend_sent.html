@@ -6,6 +6,6 @@
     <div class="page-head"><div><h1 class="page-title">Nézd meg a postafiókodat</h1></div></div>
     <p>Ha van ilyen fiók, elküldtük a levelet. A benne lévő link 24 óráig érvényes.</p>
     <p class="muted small">Új levelet percenként legfeljebb egyszer, óránként legfeljebb ötször küldünk ugyanarra a címre.</p>
-    <a class="btn btn-primary btn-block" href="{% url 'login' %}">Tovább a belépéshez</a>
+    <a class="btn btn-primary btn-block" href="{{ login_url }}">Tovább a belépéshez</a>
   </div>
 {% endblock %}

@@ -1,16 +1,35 @@
-from django.contrib.auth.views import LoginView, LogoutView
+from django.contrib.auth.views import LogoutView
 from django.urls import path
 
 from accounts import views
 from accounts.forms import EmailAuthenticationForm
+from accounts.models import CompanyStatus
 
 urlpatterns = [
     path("regisztracio/", views.register, name="register"),
     path("regisztracio/elkuldve/", views.verification_sent, name="verification_sent"),
+    path("regisztracio/ceg/", views.register, {"company": True}, name="register_company"),
+    path("regisztracio/ceg/elkuldve/", views.verification_sent, {"company": True}, name="company_verification_sent"),
+    path("ceg/mestermeghivok/", views.company_invitation_list, name="company_invitation_list"),
+    path(
+        "ceg/mestermeghivok/<int:invitation_id>/visszavonas/",
+        views.company_invitation_revoke, name="company_invitation_revoke",
+    ),
+    path("mestermeghivo/<str:token>/", views.company_invitation_detail, name="company_invitation_detail"),
+    path("mestermeghivo/<str:token>/elfogadas/", views.company_invitation_accept, name="company_invitation_accept"),
+    path("ugyfelszolgalat/cegregisztraciok/", views.company_review_list, name="company_review_list"),
+    path(
+        "ugyfelszolgalat/cegregisztraciok/<int:company_id>/jovahagyas/",
+        views.review_company, {"decision": CompanyStatus.APPROVED}, name="company_approve",
+    ),
+    path(
+        "ugyfelszolgalat/cegregisztraciok/<int:company_id>/elutasitas/",
+        views.review_company, {"decision": CompanyStatus.REJECTED}, name="company_reject",
+    ),
     # Belépve a LOGIN_REDIRECT_URL-re (főoldal) irányít. Nincs hurok: rossz szerepkörnél 403 jön, nem belépés.
     path(
         "belepes/",
-        LoginView.as_view(redirect_authenticated_user=True, authentication_form=EmailAuthenticationForm),
+        views.AccountLoginView.as_view(redirect_authenticated_user=True, authentication_form=EmailAuthenticationForm),
         name="login",
     ),
     path("kilepes/", LogoutView.as_view(), name="logout"),

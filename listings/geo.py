@@ -190,7 +190,7 @@ def nearby_masters(lat, lng, radius_km=None, category=None):
     """
     # TODO(shortcut): a távolságot Pythonban számoljuk minden sorra, ez pár száz rekordig jó; ha több ezer lesz, kell egy bounding-box szűrés a lekérdezésben (vagy PostGIS).
     profiles = list(
-        MasterProfile.objects.filter(is_available=True, user__is_active=True).select_related("user", "profession")
+        MasterProfile.objects.filter(is_available=True, user__is_active=True).select_related("user", "profession", "company")
     )
     services = active_services([p.user_id for p in profiles])
     located = []

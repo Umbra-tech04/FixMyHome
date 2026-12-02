@@ -1,0 +1,11 @@
+{% autoescape off %}Szia!
+
+A(z) {{ company.name }} meghívott, hogy mesterként csatlakozz a cégéhez a(z) {{ site_name }} oldalán.
+
+A meghívót ezen a linken nyithatod meg:
+{{ invitation_url }}
+
+A link a küldéstől számított 7 napig érvényes.
+
+Üdvözlettel
+{{ site_name }}{% endautoescape %}

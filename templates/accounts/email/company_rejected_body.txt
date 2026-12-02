@@ -1,0 +1,9 @@
+{% autoescape off %}Kedves {{ company.contact_person }}!
+
+A(z) {{ company.name }} cég regisztrációját elutasítottuk a {{ site_name }} oldalán.
+
+Az elutasítás indoklása
+{{ company.rejection_reason }}
+
+Üdvözlettel
+A {{ site_name }} ügyfélszolgálata{% endautoescape %}

@@ -3,17 +3,17 @@
 {% block main_class %} auth{% endblock %}
 {% block content %}
   <div class="card">
-    <div class="page-head"><div><h1 class="page-title">Regisztráció</h1><p class="page-lead">Válaszd ki, mire használod a FixMyHome-ot.</p></div></div>
+    <div class="page-head"><div><h1 class="page-title">{% if invitation %}Mesterregisztráció{% else %}Regisztráció{% endif %}</h1><p class="page-lead">{% if invitation %}Meghívó innen: {{ invitation.company.name }}{% else %}Válaszd ki, mire használod a FixMyHome-ot.{% endif %}</p></div></div>
     <form method="post" class="form" id="register-form" novalidate>
       {% csrf_token %}
       {% for error in form.non_field_errors %}<p class="form-alert" role="alert">{{ error }}</p>{% endfor %}
-      <fieldset class="form-field{% if form.role.errors %} has-error{% endif %}"><legend class="sr-only">Szerepkör</legend>
+      {% if not invitation %}<fieldset class="form-field{% if form.role.errors %} has-error{% endif %}"><legend class="sr-only">Szerepkör</legend>
         <div class="role-pick">
           <label><input type="radio" name="{{ form.role.html_name }}" value="user"{% if form.role.value == "user" %} checked{% endif %} required><strong>Mestert keresek</strong><span class="muted small">Otthoni munkára keresek szakembert.</span></label>
           <label><input type="radio" name="{{ form.role.html_name }}" value="master"{% if form.role.value == "master" %} checked{% endif %}><strong>Mester vagyok</strong><span class="muted small">Munkát vállalok a környéken.</span></label>
         </div>
         {% for error in form.role.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
-      </fieldset>
+      </fieldset>{% endif %}
       {% include "listings/_field.html" with field=form.name %}
       <div class="form-row">
         {% include "listings/_field.html" with field=form.email %}
@@ -31,7 +31,9 @@
         </div>
       </div>
       <button type="submit" class="btn btn-primary btn-block">Regisztrálok</button>
-      <p class="muted small" style="text-align:center;margin:0">Van már fiókod? <a href="{% url 'login' %}">Lépj be</a></p>
+      {% if not invitation %}<a class="btn btn-secondary btn-block" href="{% url 'register_company' %}">Cégként regisztrálok</a>{% endif %}
+      {% url 'login' as default_login_url %}
+      <p class="muted small" style="text-align:center;margin:0">Van már fiókod? <a href="{{ login_url|default:default_login_url }}">Lépj be</a></p>
     </form>
   </div>
   <script>
