@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Naptár{% endblock %}
+{% block content %}
+  <div class="page-head"><div>
+    <h1 class="page-title">Naptár</h1>
+    <p class="page-lead">A saját munkáid időpontjai. Időpontot a Munkáim oldalon adhatsz meg.</p>
+  </div></div>
+
+  <div class="tabs" role="group" aria-label="Nézet">
+    {% for key, label, url in tabs %}<a href="{{ url }}"{% if key == view %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
+  </div>
+
+  <nav class="cal-nav" aria-label="Léptetés">
+    {% if prev_url %}<a class="btn btn-secondary btn-sm" href="{{ prev_url }}" rel="prev">← Előző</a>{% else %}<span class="btn btn-secondary btn-sm is-disabled" aria-disabled="true">← Előző</span>{% endif %}
+    <h2 class="cal-title">{% if view == "het" %}{{ first_day|date:"Y. F j." }} – {% if first_day.year == last_day.year %}{{ last_day|date:"F j." }}{% else %}{{ last_day|date:"Y. F j." }}{% endif %}{% else %}{{ day|date:"Y. F j., l" }}{% endif %}</h2>
+    <a class="btn btn-ghost btn-sm" href="{{ today_url }}">Ma</a>
+    {% if next_url %}<a class="btn btn-secondary btn-sm" href="{{ next_url }}" rel="next">Következő →</a>{% else %}<span class="btn btn-secondary btn-sm is-disabled" aria-disabled="true">Következő →</span>{% endif %}
+  </nav>
+
+  {% if view == "het" %}
+    <ol class="cal-week">
+      {% for item in days %}
+        <li class="cal-day{% if item.is_today %} is-today{% endif %}">
+          <h3><a href="{{ item.url }}">{{ item.date|date:"l j." }}</a></h3>
+          {% if item.events %}
+            <ul class="cal-events">{% for event in item.events %}{% include "listings/_calendar_event.html" %}{% endfor %}</ul>
+          {% else %}
+            <p class="muted small">Nincs munka</p>
+          {% endif %}
+        </li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <ol class="cal-slots">
+      {% for slot in slots %}
+        <li class="cal-slot {% if slot.busy %}is-busy{% else %}is-free{% endif %}">
+          <span class="cal-hour">{{ slot.label }}</span>
+          <div class="cal-slot-body">
+            <span class="cal-state">{% if slot.busy %}Foglalt{% else %}Szabad{% endif %}</span>
+            {% if slot.events %}<ul class="cal-events">{% for event in slot.events %}{% include "listings/_calendar_event.html" %}{% endfor %}</ul>{% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ol>
+    {% if outside %}
+      <h2 class="section-title">Sávon kívül</h2>
+      <p class="muted small">Ezek az időpontok nem esnek a fenti órák közé.</p>
+      <ul class="cal-events">{% for event in outside %}{% include "listings/_calendar_event.html" %}{% endfor %}</ul>
+    {% endif %}
+  {% endif %}
+{% endblock %}

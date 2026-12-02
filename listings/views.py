@@ -1,4 +1,6 @@
+from datetime import timedelta
 from math import isfinite
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -8,13 +10,17 @@ from django.db.models import Count
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import MasterProfile, Role
 from accounts.permissions import role_required
-from listings import audit, geo
-from listings.forms import AdForm, ApplicationForm, LocationForm, MasterProfileForm, ReportForm, ServiceListingForm
+from listings import audit, emails, geo, schedule
+from listings.forms import (
+    AdForm, AdImagesForm, ApplicationForm, JobScheduleForm, LocationForm, MasterProfileForm, ReportForm,
+    ServiceListingForm,
+)
 from listings.models import Ad, Application, Category, DeletionLog, Job, Report, ServiceListing
 
 
@@ -27,8 +33,16 @@ def _radius(request, default):
 
 
 def _session_location(request):
-    """A felhasználó helye a sessionben: {"lat", "lng", "text"} vagy None."""
-    return request.session.get("location")
+    """A felhasználó helye: {"lat", "lng", "text"} vagy None.
+
+    Előbb a session (ez a legfrissebb), ha ott nincs (pl. kilépés után), akkor a fiókban mentett hely.
+    """
+    if location := request.session.get("location"):
+        return location
+    user = request.user
+    if user.is_authenticated and user.latitude is not None and user.longitude is not None:
+        return {"lat": user.latitude, "lng": user.longitude, "text": user.location_text}
+    return None
 
 
 def home(request):
@@ -126,7 +140,7 @@ def _can_report(user, ad):
     return _can_view_ad(user, ad) and user != ad.owner and user.role != Role.SUPPORT
 
 
-def _render_ad_detail(request, ad, application_form=None, report_form=None, status=200):
+def _render_ad_detail(request, ad, application_form=None, report_form=None, image_form=None, status=200):
     user = request.user
     context = {"ad": ad, "images": ad.images.all()}
     if _can_report(user, ad):
@@ -134,11 +148,16 @@ def _render_ad_detail(request, ad, application_form=None, report_form=None, stat
         context["report_open"] = report_form is not None or "jelentes" in request.GET
         context["report_form"] = report_form or ReportForm(ad=ad, initial={"target": request.GET.get("jelentes", "ad")})
     if user == ad.owner:
+        context["job"] = Job.objects.filter(ad=ad).first()
         context.update(
             applications=ad.applications.select_related("master__master_profile__profession"),
             can_withdraw=ad.can_transition_to(Ad.Status.WITHDRAWN),
             can_close=ad.can_transition_to(Ad.Status.DONE),
         )
+        if ad.is_editable:
+            # Képek utólagos feltöltése a hirdetés oldaláról (pl. ha egy mester több képet kért).
+            context["image_form"] = image_form or AdImagesForm(ad=ad)
+            context["remaining_images"] = context["image_form"].fields["images"].max_count
     elif user.role == Role.MASTER:
         profile = MasterProfile.objects.filter(user=user).first()
         if profile and None not in (ad.latitude, ad.longitude):
@@ -148,6 +167,8 @@ def _render_ad_detail(request, ad, application_form=None, report_form=None, stat
                 distance = geo.distance_km(*coords, ad.latitude, ad.longitude)
             if distance is not None:
                 context["distance"] = distance
+        # Only the master the job belongs to sees its time, not the other masters looking at the ad.
+        context["job"] = Job.objects.filter(ad=ad, master=user).first()
         context.update(
             my_application=ad.applications.filter(master=user).first(),
             application_form=application_form or ApplicationForm(),
@@ -161,6 +182,21 @@ def ad_detail(request, pk):
     if not _can_view_ad(request.user, ad):
         raise PermissionDenied
     return _render_ad_detail(request, ad)
+
+
+@role_required(Role.USER)
+@require_POST
+def ad_add_images(request, pk):
+    ad = get_object_or_404(Ad, pk=pk, owner=request.user)
+    if not ad.is_editable:
+        messages.error(request, "Lezárt vagy visszavont hirdetéshez nem tölthetsz fel képet.")
+        return redirect("listings:ad_detail", pk=ad.pk)
+    form = AdImagesForm(request.POST, request.FILES, ad=ad)
+    if not form.is_valid():
+        return _render_ad_detail(request, ad, image_form=form, status=400)
+    count = len(form.save())
+    messages.success(request, f"{count} kép feltöltve." if count > 1 else "A kép feltöltve.")
+    return redirect(reverse("listings:ad_detail", args=[ad.pk]) + "#kepek")
 
 
 @login_required
@@ -198,7 +234,8 @@ def apply(request, pk):
         return _render_ad_detail(request, ad, application_form=form, status=400)
     try:
         with transaction.atomic():
-            Application.objects.create(ad=ad, master=request.user, message=form.cleaned_data["message"])
+            Application.objects.create(ad=ad, master=request.user, message=form.cleaned_data["message"],
+                                       wants_more_images=form.cleaned_data["wants_more_images"])
     except IntegrityError:  # párhuzamos dupla kattintás
         messages.error(request, "Erre a hirdetésre már jelentkeztél.")
     else:
@@ -255,6 +292,10 @@ def save_location(request):
     request.session["location"] = {
         "lat": data["latitude"], "lng": data["longitude"], "text": data["location_text"].strip(),
     }
+        # A fiókba is mentjük, hogy kilépés és újabb belépés után is meglegyen.
+    user = request.user
+    user.latitude, user.longitude, user.location_text = data["latitude"], data["longitude"], data["location_text"].strip()
+    user.save(update_fields=["latitude", "longitude", "location_text"])
     next_url = request.POST.get("next")
     if next_url and url_has_allowed_host_and_scheme(next_url, {request.get_host()}, request.is_secure()):
         return redirect(next_url)
@@ -283,7 +324,7 @@ def api_masters(request):
             "request_url": f"{reverse('listings:ad_create')}?kat={selected.pk if selected else p.profession_id}",
             "services": [{
                 "title": s.title, "category": s.category.name, "area": s.service_area,
-                "price": s.get_price_category_display(),
+                "price": s.price_text,
             } for s in p.services],
         } for p in masters],
         "suggest_radius": None if masters else geo.suggest_radius(lat, lng, radius, category),
@@ -363,6 +404,76 @@ def job_start(request, pk):
         else:
             messages.success(request, "A munka megkezdődött.")
     return redirect("listings:my_jobs")
+
+
+@role_required(Role.MASTER)
+def job_schedule(request, pk):
+    with transaction.atomic():
+        jobs = Job.objects.select_related("ad")
+        if request.method == "POST":
+            # Locked, so the can_schedule check below sees the job as the owner's concurrent close left it.
+            # Only the job row ("self"): ad.close() locks the ad first, so locking the ad here could deadlock.
+            jobs = jobs.select_for_update(of=("self",))
+        job = get_object_or_404(jobs, pk=pk, master=request.user)
+        if not job.can_schedule:
+            messages.error(request, "Lezárt munkához már nem adható meg időpont.")
+            return redirect("listings:my_jobs")
+        initial = {}
+        if job.scheduled_at:
+            local = timezone.localtime(job.scheduled_at)
+            initial = {"date": local.date(), "hour": local.hour}
+        form = JobScheduleForm(request.POST if request.method == "POST" else None, initial=initial)
+        conflicts, confirm_value = [], ""
+        if request.method == "POST" and form.is_valid():
+            new_time = form.cleaned_data["scheduled_at"]
+            # Saving the time it already has changes nothing, so there is nothing to warn about (two jobs may
+            # already share the hour from an earlier, confirmed move).
+            conflicts = [] if new_time == job.scheduled_at else schedule.conflicting_jobs(job, new_time)
+            # A conflict is only a warning: the second button ("Mentés mégis") sends the exact time it warned about
+            # in confirm_conflict, and that saves. A master who changes the time after the warning is warned again.
+            confirm_value = new_time.isoformat()
+            if not conflicts or request.POST.get("confirm_conflict") == confirm_value:
+                old_time = job.scheduled_at
+                if old_time != new_time:
+                    job.scheduled_at = new_time
+                    job.save(update_fields=["scheduled_at"])
+                    if old_time is not None:  # the first time is not a move: nobody is told
+                        emails.send_job_rescheduled_email(request, job, old_time)
+                messages.success(request, "Az időpont elmentve.")
+                return redirect("listings:my_jobs")
+    status = 400 if request.method == "POST" and not conflicts else 200
+    context = {"job": job, "form": form, "conflicts": conflicts, "confirm_value": confirm_value}
+    return render(request, "listings/job_schedule.html", context, status=status)
+
+
+def _calendar_url(view, day):
+    return f"{reverse('listings:calendar')}?{urlencode({'nezet': view, 'datum': day.isoformat()})}"
+
+
+@role_required(Role.MASTER)
+@require_GET
+def calendar(request):
+    """The master's own calendar: a week (Monday first, the default) or a day with its hourly free/busy slots."""
+    today = timezone.localdate()
+    view = schedule.parse_view(request.GET.get("nezet"))
+    day = schedule.parse_day(request.GET.get("datum"), today)
+    first_day, length = (schedule.week_start(day), 7) if view == "het" else (day, 1)
+    events = schedule.events_between(request.user, *schedule.bounds(first_day, length))
+    before, after = schedule.neighbours(view, day)
+    context = {
+        "view": view, "day": day, "first_day": first_day, "last_day": first_day + timedelta(days=length - 1),
+        "prev_url": _calendar_url(view, before) if before else None,
+        "next_url": _calendar_url(view, after) if after else None,
+        "today_url": _calendar_url(view, today),
+        "tabs": [(key, label, _calendar_url(key, day)) for key, label in (("het", "Hét"), ("nap", "Nap"))],
+    }
+    if view == "het":
+        context["days"] = schedule.build_week(events, first_day, today)
+        for item in context["days"]:
+            item.url = _calendar_url("nap", item.date)  # the header of a day opens the day view
+    else:
+        context["slots"], context["outside"] = schedule.build_day(events)
+    return render(request, "listings/calendar.html", context)
 
 
 @role_required(Role.MASTER)

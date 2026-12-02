@@ -52,6 +52,10 @@ class User(AbstractUser):
     # True by default: existing rows, seed_demo, the admin and createsuperuser all give verified accounts.
     # Only the public registration form sets it to False explicitly (accounts.forms.RegistrationForm).
     email_verified = models.BooleanField("e-mail megerősítve", default=True)
+        # A felhasználó mentett helye (a "Mesterek a közelben" oldal innen tölti vissza belépés után).
+    location_text = models.CharField("hely", max_length=200, blank=True)
+    latitude = models.FloatField("szélesség", null=True, blank=True)
+    longitude = models.FloatField("hosszúság", null=True, blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["name"]
@@ -68,6 +72,7 @@ class User(AbstractUser):
             ),
             not_empty("email", "accounts_user_email_not_empty", "Az e-mail-cím nem lehet üres."),
             one_of("role", Role, "accounts_user_role_valid", "Érvénytelen szerepkör."),
+            *coordinate_constraints("accounts_user"),
         ]
 
     def clean(self):

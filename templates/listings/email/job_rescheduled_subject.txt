@@ -1,0 +1,1 @@
+{% autoescape off %}{{ site_name }}: új időpont a(z) „{{ ad.title }}” munkához{% endautoescape %}

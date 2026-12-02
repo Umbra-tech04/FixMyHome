@@ -21,11 +21,11 @@ FIELD_LABELS = {
 
 def _display(obj, field):
     """A mező értéke úgy, ahogy a felületen látnánk."""
-    if field.choices:
-        return getattr(obj, f"get_{field.name}_display")()
     value = getattr(obj, field.name)
     if value is None or value == "":
-        return "–"
+        return "–"  # also for a choices field: get_FOO_display() of an empty value would print "None"
+    if field.choices:
+        return getattr(obj, f"get_{field.name}_display")()
     if isinstance(value, bool):
         return "igen" if value else "nem"
     if isinstance(value, datetime):

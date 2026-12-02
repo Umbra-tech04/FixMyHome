@@ -10,9 +10,13 @@ from django.db import models
 from django.db.models import Q
 
 
-def one_of(field, choices, name, message):
-    return models.CheckConstraint(condition=Q(**{f"{field}__in": list(choices.values)}), name=name,
-                                  violation_error_message=message)
+def one_of(field, choices, name, message, nullable=False):
+    """The field is one of the listed values; nullable=True also lets it be NULL (a column that is optional, or
+    that new rows no longer fill but old rows still hold). An empty string is never one of the values."""
+    condition = Q(**{f"{field}__in": list(choices.values)})
+    if nullable:
+        condition = Q(**{f"{field}__isnull": True}) | condition
+    return models.CheckConstraint(condition=condition, name=name, violation_error_message=message)
 
 
 def not_empty(field, name, message):

@@ -22,6 +22,7 @@
       {% elif user.role == "master" %}
         <a href="{% url 'listings:master_ads' %}"{% if url_name in "master_ads ad_detail home" %} aria-current="page"{% endif %}>Hirdetések</a>
         <a href="{% url 'listings:my_jobs' %}"{% if url_name == "my_jobs" %} aria-current="page"{% endif %}>Munkáim</a>
+        <a href="{% url 'listings:calendar' %}"{% if url_name == "calendar" %} aria-current="page"{% endif %}>Naptár</a>
         <a href="{% url 'listings:service_list' %}"{% if url_name in "service_list service_create service_edit service_delete" %} aria-current="page"{% endif %}>Szolgáltatásaim</a>
       {% elif user.role == "support" %}
         <a href="{% url 'listings:report_list' %}"{% if url_name == "report_list" %} aria-current="page"{% endif %}>Jelentések</a>
