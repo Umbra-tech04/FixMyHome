@@ -7,6 +7,8 @@ from accounts.forms import EmailAuthenticationForm
 urlpatterns = [
     path("regisztracio/", views.register, name="register"),
     path("regisztracio/elkuldve/", views.verification_sent, name="verification_sent"),
+    path("regisztracio/ceg/", views.register, {"company": True}, name="register_company"),
+    path("regisztracio/ceg/elkuldve/", views.verification_sent, {"company": True}, name="company_verification_sent"),
     # Belépve a LOGIN_REDIRECT_URL-re (főoldal) irányít. Nincs hurok: rossz szerepkörnél 403 jön, nem belépés.
     path(
         "belepes/",

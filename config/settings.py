@@ -125,7 +125,7 @@ LOGOUT_REDIRECT_URL = "home"
 # Jelszótippelés elleni védelem (django-axes): a /belepes/ és az /admin/ belépést is védi.
 AUTHENTICATION_BACKENDS = [
     "axes.backends.AxesStandaloneBackend",  # az első legyen
-    "django.contrib.auth.backends.ModelBackend",
+    "accounts.backends.CompanyApprovalBackend",
 ]
 AXES_FAILURE_LIMIT = env_int("AXES_FAILURE_LIMIT", 5, min_value=1)
 AXES_COOLOFF_TIME = timedelta(minutes=env_int("AXES_COOLOFF_MINUTES", 15, min_value=1))

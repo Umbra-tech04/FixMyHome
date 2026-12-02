@@ -3,7 +3,9 @@ from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.db.models.functions import Lower
 
-from accounts.validators import normalize_name, normalize_phone, validate_email_address, validate_name, validate_phone
+from accounts.validators import (
+    normalize_name, normalize_phone, validate_email_address, validate_name, validate_phone, validate_serbian_pib,
+)
 from config.db_constraints import coordinate_constraints, not_empty, one_of
 
 
@@ -83,6 +85,35 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.email
+
+
+class CompanyStatus(models.TextChoices):
+    PENDING = "pending", "Jóváhagyásra vár"
+    APPROVED = "approved", "Jóváhagyva"
+    REJECTED = "rejected", "Elutasítva"
+
+
+class Company(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="company")
+    name = models.CharField("cégnév", max_length=200)
+    tax_number = models.CharField("adószám (PIB)", max_length=9, validators=[validate_serbian_pib])
+    registered_office = models.CharField("székhely", max_length=250)
+    contact_person = models.CharField("kapcsolattartó", max_length=150, validators=[validate_name])
+    status = models.CharField("jóváhagyási állapot", max_length=20, choices=CompanyStatus, default=CompanyStatus.PENDING)
+
+    class Meta:
+        verbose_name = "cég"
+        verbose_name_plural = "cégek"
+        constraints = [
+            not_empty("name", "accounts_company_name_not_empty", "A cégnév nem lehet üres."),
+            not_empty("tax_number", "accounts_company_tax_number_not_empty", "Az adószám nem lehet üres."),
+            not_empty("registered_office", "accounts_company_office_not_empty", "A székhely nem lehet üres."),
+            not_empty("contact_person", "accounts_company_contact_not_empty", "A kapcsolattartó nem lehet üres."),
+            one_of("status", CompanyStatus, "accounts_company_status_valid", "Érvénytelen jóváhagyási állapot."),
+        ]
+
+    def __str__(self):
+        return self.name
 
 
 class MasterProfile(models.Model):

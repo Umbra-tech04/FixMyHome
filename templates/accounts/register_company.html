@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Cégregisztráció{% endblock %}
+{% block main_class %} auth{% endblock %}
+{% block content %}
+  <div class="card">
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Cégregisztráció</h1>
+        <p class="page-lead">A belépéshez erősítsd meg az e-mail-címedet, és várd meg a cég jóváhagyását.</p>
+      </div>
+    </div>
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      {% include "listings/_form_fields.html" %}
+      <button type="submit" class="btn btn-primary btn-block">Cég regisztrálása</button>
+    </form>
+  </div>
+{% endblock %}

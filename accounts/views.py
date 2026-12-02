@@ -6,18 +6,20 @@ from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
 
 from accounts.emails import send_existing_account_notice, send_password_reset_email, send_verification_email
-from accounts.forms import EmailAddressForm, NewPasswordForm, RegistrationForm
-from accounts.models import User, mark_email_verified
+from accounts.forms import CompanyRegistrationForm, EmailAddressForm, NewPasswordForm, RegistrationForm
+from accounts.models import Role, User, mark_email_verified
 from accounts.tokens import user_from_verification_token
 
 VERIFIED_MESSAGE = "Az e-mail-címedet megerősítettük, most már beléphetsz."
 PASSWORD_CHANGED_MESSAGE = "Jelszavad megváltozott, most már beléphetsz az új jelszóval."
+COMPANY_APPROVAL_MESSAGE = "A belépéshez a cég jóváhagyása is szükséges."
 
 
-def register(request):
+def register(request, company=False):
     if request.user.is_authenticated:
         return redirect("home")
-    form = RegistrationForm(request.POST or None)
+    form_class = CompanyRegistrationForm if company else RegistrationForm
+    form = form_class(request.POST or None)
     if request.method == "POST" and form.is_valid():
         user, created = form.save()
         # K3: both branches end in the same redirect, with no message or cookie, so the response does not
@@ -26,12 +28,13 @@ def register(request):
             send_verification_email(request, user)
         else:
             send_existing_account_notice(request, user)
-        return redirect("verification_sent")
-    return render(request, "accounts/register.html", {"form": form})
+        return redirect("company_verification_sent" if company else "verification_sent")
+    template = "accounts/register_company.html" if company else "accounts/register.html"
+    return render(request, template, {"form": form})
 
 
-def verification_sent(request):
-    return render(request, "accounts/verification_sent.html")
+def verification_sent(request, company=False):
+    return render(request, "accounts/verification_sent.html", {"company_registration": company})
 
 
 def resend_verification(request):
@@ -57,7 +60,10 @@ def verify_email(request, token):
     if user is None or not user.is_active:
         return render(request, "accounts/verification_invalid.html", status=400)
     mark_email_verified([user.pk])  # a reused link changes nothing
-    messages.success(request, VERIFIED_MESSAGE)
+    if user.role == Role.COMPANY:
+        messages.success(request, f"Az e-mail-címedet megerősítettük. {COMPANY_APPROVAL_MESSAGE}")
+    else:
+        messages.success(request, VERIFIED_MESSAGE)
     # The redirect also drops the token from the address bar.
     return redirect("login")
 
@@ -103,5 +109,8 @@ class PasswordResetConfirm(PasswordResetConfirmView):
         mark_email_verified([user.pk])
         # Lift this address's login lockout (axes keys attempts by the lowercased address).
         reset_axes_attempts(username=user.email)
-        messages.success(self.request, PASSWORD_CHANGED_MESSAGE)
+        if user.role == Role.COMPANY:
+            messages.success(self.request, f"Jelszavad megváltozott. {COMPANY_APPROVAL_MESSAGE}")
+        else:
+            messages.success(self.request, PASSWORD_CHANGED_MESSAGE)
         return response
