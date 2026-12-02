@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load fmh %}
+{% block title %}Cégregisztrációk{% endblock %}
+{% block content %}
+  <div class="page-head">
+    <h1 class="page-title">Jóváhagyásra váró cégek</h1>
+  </div>
+  {% if reviews %}
+    <ul class="card-list one-col">
+      {% for company, rejection_form in reviews %}
+        <li class="card">
+          <div class="card-top">
+            <h2>{{ company.name }}</h2>
+          </div>
+          <div class="card-facts">
+            <span><strong>Adószám (PIB)</strong> {{ company.tax_number }}</span>
+            <span><strong>Székhely</strong> {{ company.registered_office }}</span>
+            <span><strong>Kapcsolattartó</strong> {{ company.contact_person }}</span>
+            <span><strong>E-mail-cím</strong> {{ company.user.email }}</span>
+            <span>{% if company.user.email_verified %}Megerősített e-mail-cím{% else %}Megerősítésre váró e-mail-cím{% endif %}</span>
+          </div>
+          <div class="card-actions">
+            <form method="post" action="{% url 'company_approve' company.pk %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-primary">Jóváhagy</button>
+            </form>
+            <details{% if rejection_form.errors %} open{% endif %}>
+              <summary class="btn btn-secondary">Elutasítás</summary>
+              <form method="post" action="{% url 'company_reject' company.pk %}">
+                {% csrf_token %}
+                {% include "listings/_field.html" with field=rejection_form.reason only %}
+                <button type="submit" class="btn btn-danger">Elutasít</button>
+              </form>
+            </details>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty-state">
+      {% icon "inbox" %}
+      <p>Jelenleg nincs jóváhagyásra váró cégregisztráció.</p>
+    </div>
+  {% endif %}
+{% endblock %}

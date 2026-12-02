@@ -303,10 +303,15 @@ def api_masters(request):
 
 @role_required(Role.MASTER)
 def master_profile(request):
-    profile = MasterProfile.objects.filter(user=request.user).first() or MasterProfile(user=request.user)
+    profile = MasterProfile.objects.select_related("company").filter(user=request.user).first()
+    if profile is None:
+        profile = MasterProfile(user=request.user)
     form = MasterProfileForm(request.POST or None, instance=profile)
     if request.method == "POST" and form.is_valid():
-        form.save()
+        if profile.pk is None:
+            form.save()
+        else:
+            form.save(commit=False).save(update_fields=form.fields)
         messages.success(request, _("Az adataid elmentve."))
         return redirect("listings:master_profile")
     return render(request, "listings/master_profile.html", {"form": form, "cities": geo.CITIES})

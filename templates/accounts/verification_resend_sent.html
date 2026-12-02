@@ -7,6 +7,6 @@
     <div class="page-head"><div><h1 class="page-title">{% translate "Nézd meg a postafiókodat" %}</h1></div></div>
     <p>{% translate "Ha van ilyen fiók, elküldtük a levelet. A benne lévő link 24 óráig érvényes." %}</p>
     <p class="muted small">{% translate "Új levelet percenként legfeljebb egyszer, óránként legfeljebb ötször küldünk ugyanarra a címre." %}</p>
-    <a class="btn btn-primary btn-block" href="{% url 'login' %}">{% translate "Tovább a belépéshez" %}</a>
+    <a class="btn btn-primary btn-block" href="{{ login_url }}">{% translate "Tovább a belépéshez" %}</a>
   </div>
 {% endblock %}

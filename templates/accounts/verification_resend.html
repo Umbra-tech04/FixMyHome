@@ -10,7 +10,7 @@
       {% for error in form.non_field_errors %}<p class="form-alert" role="alert">{{ error }}</p>{% endfor %}
       {% include "listings/_field.html" with field=form.email %}
       <button type="submit" class="btn btn-primary btn-block">{% translate "Küldd el újra" %}</button>
-      <p class="muted small" style="text-align:center;margin:0"><a href="{% url 'login' %}">{% translate "Vissza a belépéshez" %}</a></p>
+      <p class="muted small" style="text-align:center;margin:0"><a href="{{ login_url }}">{% translate "Vissza a belépéshez" %}</a></p>
     </form>
   </div>
 {% endblock %}

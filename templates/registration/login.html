@@ -13,7 +13,7 @@
       <input type="hidden" name="next" value="{{ next }}">
       <p class="muted small" style="margin:0"><a href="{% url 'password_reset' %}">{% translate "Elfelejtetted a jelszavad?" %}</a></p>
       <button type="submit" class="btn btn-primary btn-block">{% translate "Belépek" %}</button>
-      <p class="muted small" style="text-align:center;margin:0">{% translate "Még nincs fiókod?" %} <a href="{% url 'register' %}">{% translate "Regisztráció" %}</a></p>
+      <p class="muted small" style="text-align:center;margin:0">{% translate "Még nincs fiókod?" %} <a href="{{ register_url }}">{% translate "Regisztráció" %}</a></p>
     </form>
   </div>
 {% endblock %}

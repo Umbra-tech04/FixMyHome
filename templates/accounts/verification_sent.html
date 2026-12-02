@@ -5,8 +5,12 @@
 {% block content %}
   <div class="card">
     <div class="page-head"><div><h1 class="page-title">{% translate "Elküldtük a levelet" %}</h1><p class="page-lead">{% translate "Nézd meg a postafiókodat." %}</p></div></div>
-    <p>{% translate "A levélben lévő linkkel erősítsd meg az e-mail-címedet; utána be tudsz lépni. A link 24 óráig érvényes." %}</p>
-    <p class="muted small">{% url 'resend_verification' as resend_url %}{% blocktranslate %}Ha néhány percen belül sem érkezik meg, nézd meg a levélszemét mappát is, vagy <a href="{{ resend_url }}">kérj új levelet</a>.{% endblocktranslate %}</p>
-    <a class="btn btn-primary btn-block" href="{% url 'login' %}">{% translate "Tovább a belépéshez" %}</a>
+    {% if company_registration %}
+      <p>{% translate "Az e-mail-címedet a levélben lévő linken erősítheted meg. A link 24 óráig érvényes. A céges fiókkal a jóváhagyás után léphetsz be." %}</p>
+    {% else %}
+      <p>{% translate "A levélben lévő linkkel erősítsd meg az e-mail-címedet; utána be tudsz lépni. A link 24 óráig érvényes." %}</p>
+    {% endif %}
+    <p class="muted small">{% blocktranslate %}Ha néhány percen belül sem érkezik meg, nézd meg a levélszemét mappát is, vagy <a href="{{ resend_url }}">kérj új levelet</a>.{% endblocktranslate %}</p>
+    <a class="btn btn-primary btn-block" href="{{ login_url }}">{% translate "Tovább a belépéshez" %}</a>
   </div>
 {% endblock %}

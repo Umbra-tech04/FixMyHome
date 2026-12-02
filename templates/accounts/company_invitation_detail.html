@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Mestermeghívó{% endblock %}
+{% block main_class %} auth{% endblock %}
+{% block content %}
+  <div class="card">
+    <div class="page-head"><h1 class="page-title">Mestermeghívó</h1></div>
+    {% if invitation and not error %}
+      <p>A(z) <strong>{{ invitation.company.name }}</strong> meghívott a FixMyHome-on.</p>
+      <p><strong>Címzett</strong> {{ invitation.email }}</p>
+      <p><strong>Érvényes eddig</strong> <time datetime="{{ invitation.expires_at|date:'c' }}">{{ invitation.expires_at|date:"Y. m. d. H:i" }}</time></p>
+    {% endif %}
+    {% if error %}
+      {% if invitation %}<p class="page-lead">{{ invitation.company.name }}</p>{% endif %}
+      <p class="form-alert" role="alert">{{ error }}</p>
+      {% if profile_url %}<a class="btn btn-primary" href="{{ profile_url }}">Alapadatok megadása</a>{% endif %}
+    {% elif request.user.is_authenticated %}
+      <p>A meghívó elfogadásával a cég mesterei közé kerülsz.</p>
+      <form method="post" action="{{ accept_url }}" class="form">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-primary">Meghívó elfogadása</button>
+      </form>
+    {% else %}
+      <p>A meghívó elfogadásához lépj be vagy regisztrálj a meghívott e-mail-címmel mesterként.</p>
+      <div class="form-actions">
+        <a class="btn btn-primary" href="{{ login_url }}">Belépek</a>
+        <a class="btn btn-secondary" href="{{ register_url }}">Mesterként regisztrálok</a>
+      </div>
+    {% endif %}
+  </div>
+{% endblock %}

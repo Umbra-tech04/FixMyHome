@@ -2,9 +2,12 @@ from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.db.models.functions import Lower
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from accounts.validators import normalize_name, normalize_phone, validate_email_address, validate_name, validate_phone
+from accounts.validators import (
+    normalize_name, normalize_phone, validate_email_address, validate_name, validate_phone, validate_serbian_pib,
+)
 from config.db_constraints import coordinate_constraints, not_empty, one_of
 
 
@@ -86,8 +89,88 @@ class User(AbstractUser):
         return self.email
 
 
+class CompanyStatus(models.TextChoices):
+    PENDING = "pending", "Jóváhagyásra vár"
+    APPROVED = "approved", "Jóváhagyva"
+    REJECTED = "rejected", "Elutasítva"
+
+
+class Company(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="company")
+    name = models.CharField("cégnév", max_length=200)
+    tax_number = models.CharField("adószám (PIB)", max_length=9, validators=[validate_serbian_pib])
+    registered_office = models.CharField("székhely", max_length=250)
+    contact_person = models.CharField("kapcsolattartó", max_length=150, validators=[validate_name])
+    status = models.CharField("jóváhagyási állapot", max_length=20, choices=CompanyStatus, default=CompanyStatus.PENDING)
+    rejection_reason = models.TextField("elutasítás indoklása", blank=True)
+
+    class Meta:
+        verbose_name = "cég"
+        verbose_name_plural = "cégek"
+        constraints = [
+            not_empty("name", "accounts_company_name_not_empty", "A cégnév nem lehet üres."),
+            not_empty("tax_number", "accounts_company_tax_number_not_empty", "Az adószám nem lehet üres."),
+            not_empty("registered_office", "accounts_company_office_not_empty", "A székhely nem lehet üres."),
+            not_empty("contact_person", "accounts_company_contact_not_empty", "A kapcsolattartó nem lehet üres."),
+            one_of("status", CompanyStatus, "accounts_company_status_valid", "Érvénytelen jóváhagyási állapot."),
+        ]
+
+    def __str__(self):
+        return self.name
+
+
+class CompanyInvitationStatus(models.TextChoices):
+    ACTIVE = "active", "Aktív"
+    EXPIRED = "expired", "Lejárt"
+    REVOKED = "revoked", "Visszavont"
+    ACCEPTED = "accepted", "Elfogadott"
+
+
+class CompanyInvitationQuerySet(models.QuerySet):
+    def pending(self):
+        return self.filter(revoked_at__isnull=True, accepted_at__isnull=True, expired_at__isnull=True)
+
+    def active(self, *, at=None):
+        return self.pending().filter(expires_at__gt=at if at is not None else timezone.now())
+
+
+class CompanyInvitation(models.Model):
+    company = models.ForeignKey(Company, on_delete=models.CASCADE, related_name="invitations")
+    email = models.EmailField("e-mail", validators=[validate_email_address])
+    token_digest = models.CharField(max_length=64, unique=True, editable=False)
+    created_at = models.DateTimeField(default=timezone.now, editable=False)
+    expires_at = models.DateTimeField()
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    # Record expiry when another invitation needs the unique slot for this address.
+    expired_at = models.DateTimeField(null=True, blank=True, editable=False)
+
+    objects = CompanyInvitationQuerySet.as_manager()
+
+    class Meta:
+        ordering = ("-created_at", "-pk")
+        constraints = [
+            models.UniqueConstraint(
+                fields=("company", "email"),
+                condition=models.Q(revoked_at__isnull=True, accepted_at__isnull=True, expired_at__isnull=True),
+                name="accounts_company_invitation_pending_unique",
+            ),
+        ]
+
+    @property
+    def status(self):
+        if self.accepted_at is not None:
+            return CompanyInvitationStatus.ACCEPTED
+        if self.revoked_at is not None:
+            return CompanyInvitationStatus.REVOKED
+        if self.expired_at is not None or self.expires_at <= timezone.now():
+            return CompanyInvitationStatus.EXPIRED
+        return CompanyInvitationStatus.ACTIVE
+
+
 class MasterProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="master_profile")
+    company = models.ForeignKey(Company, on_delete=models.SET_NULL, related_name="masters", null=True, blank=True)
     profession = models.ForeignKey("listings.Category", on_delete=models.PROTECT, verbose_name=_("szakma"))
     service_area = models.CharField(_("működési terület"), max_length=200)
     contact = models.CharField(_("elérhetőség"), max_length=200)

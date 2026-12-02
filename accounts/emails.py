@@ -11,48 +11,63 @@ from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
-from accounts.models import User
+from accounts.models import Company, CompanyInvitation, CompanyStatus, User
 from accounts.ratelimit import allow_already_registered_email, allow_password_reset_email, allow_verification_email
 from accounts.tokens import make_verification_token
 
 logger = logging.getLogger(__name__)
 
 
-def _render(request, template: str, user: User, **context) -> tuple[str, str]:
+def _render(request, template: str, **context) -> tuple[str, str]:
     """The (subject, body) of one e-mail."""
-    context.update(
-        user=user, login_url=request.build_absolute_uri(reverse("login")), site_name=settings.SITE_NAME,
-    )
+    context.setdefault("login_url", request.build_absolute_uri(reverse("login")))
+    context["site_name"] = settings.SITE_NAME
     subject = " ".join(render_to_string(f"accounts/email/{template}_subject.txt", context).split())
     body = render_to_string(f"accounts/email/{template}_body.txt", context)
     return subject, body
 
 
-def _send(request, template: str, user: User, **context) -> None:
-    _deliver(template, user, *_render(request, template, user, **context))
+def _send(request, template: str, user: User, **context) -> bool:
+    return _deliver(template, user.email, *_render(request, template, user=user, **context))
 
 
-def _deliver(template: str, user: User, subject: str, body: str) -> None:
-    """Send one e-mail; a delivery failure is logged (without address or token) instead of breaking the page."""
+def _deliver(template: str, email: str, subject: str, body: str) -> bool:
+    """Send one e-mail and report whether the backend accepted it."""
     try:
-        send_mail(subject, body, None, [user.email])
+        if send_mail(subject, body, None, [email]) == 1:
+            return True
     except (smtplib.SMTPException, OSError, UnicodeError) as error:
-        # Same response either way: the user can ask for a new e-mail on the resend page.
         # UnicodeError: the console backend on a non-UTF-8 stdout (Windows; fix with PYTHONUTF8=1).
         # Only the exception type is logged: e.g. SMTPRecipientsRefused would print the address.
-        logger.error("Could not send the %s e-mail (user id %s): %s", template, user.pk, type(error).__name__)
+        logger.error("Could not send the %s e-mail: %s", template, type(error).__name__)
+    else:
+        logger.error("The mail backend did not send the %s e-mail", template)
+    return False
 
 
-def send_verification_email(request, user: User) -> None:
+def send_company_decision_email(request, company: Company) -> bool:
+    template = "company_approved" if company.status == CompanyStatus.APPROVED else "company_rejected"
+    return _send(request, template, company.user, company=company)
+
+
+def send_company_invitation_email(request, invitation: CompanyInvitation, token: str) -> bool:
+    template = "company_invitation"
+    invitation_url = request.build_absolute_uri(reverse("company_invitation_detail", args=[token]))
+    subject, body = _render(request, template, company=invitation.company, invitation_url=invitation_url)
+    return _deliver(template, invitation.email, subject, body)
+
+
+def send_verification_email(request, user: User, *, invitation_token=None) -> None:
     """Send a fresh verification link, unless this address hit the resend limit (accounts.ratelimit)."""
     if not allow_verification_email(user.email):
         return
     # build_absolute_uri uses the Host header, which ALLOWED_HOSTS has already checked.
-    verify_url = request.build_absolute_uri(reverse("verify_email", args=[make_verification_token(user)]))
+    query = {"invitation": invitation_token} if invitation_token else None
+    verify_url = request.build_absolute_uri(reverse("verify_email", args=[make_verification_token(user)], query=query))
     _send(request, "verification", user, verify_url=verify_url)
 
 
-def send_existing_account_notice(request, user: User) -> None:
+def send_existing_account_notice(request, user: User, *, invitation_token=None) -> None:
     """Someone registered with an address that already has an account (K3): tell the owner, nobody else.
 
     A still unverified owner gets a new verification e-mail instead, since "log in" would not work for them.
@@ -60,10 +75,12 @@ def send_existing_account_notice(request, user: User) -> None:
     if not user.is_active:
         return
     if not user.email_verified:
-        send_verification_email(request, user)
+        send_verification_email(request, user, invitation_token=invitation_token)
     elif allow_already_registered_email(user.email):
         password_reset_url = request.build_absolute_uri(reverse("password_reset"))
-        _send(request, "already_registered", user, password_reset_url=password_reset_url)
+        next_path = reverse("company_invitation_detail", args=[invitation_token]) if invitation_token else None
+        login_url = request.build_absolute_uri(reverse("login", query={"next": next_path} if next_path else None))
+        _send(request, "already_registered", user, password_reset_url=password_reset_url, login_url=login_url)
 
 
 def password_reset_recipient(email: str) -> User | None:
@@ -91,6 +108,6 @@ def send_password_reset_email(request, email: str) -> None:
     uid = urlsafe_base64_encode(force_bytes(target.pk))
     token = default_token_generator.make_token(target)
     reset_url = request.build_absolute_uri(reverse("password_reset_confirm", args=[uid, token]))
-    subject, body = _render(request, "password_reset", target, reset_url=reset_url)
+    subject, body = _render(request, "password_reset", user=target, reset_url=reset_url)
     if deliver:
-        _deliver("password_reset", user, subject, body)
+        _deliver("password_reset", user.email, subject, body)

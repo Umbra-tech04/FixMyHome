@@ -3,6 +3,7 @@
 {% block title %}{% translate "Alapadatok" %}{% endblock %}
 {% block content %}
   <div class="page-head"><div><p class="eyebrow">{% translate "Mester · Profil" %}</p><h1 class="page-title">{% translate "Alapadatok" %}</h1><p class="page-lead">{% translate "Ezek alapján látod a környékbeli hirdetéseket, és így találnak meg az ügyfelek." %}</p></div></div>
+  {% if form.instance.company %}<p>{% translate "Cég" %}: <strong>{{ form.instance.company.name }}</strong></p>{% endif %}
   <form method="post" class="form card" novalidate>
     {% csrf_token %}
     {% include "listings/_hidden_errors.html" %}

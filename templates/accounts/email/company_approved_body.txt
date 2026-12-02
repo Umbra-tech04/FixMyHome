@@ -1,0 +1,9 @@
+{% autoescape off %}Kedves {{ company.contact_person }}!
+
+A(z) {{ company.name }} cég regisztrációját jóváhagytuk a {{ site_name }} oldalán.
+
+A regisztrációs e-mail-címed megerősítése után itt léphetsz be:
+{{ login_url }}
+
+Üdvözlettel
+A {{ site_name }} ügyfélszolgálata{% endautoescape %}

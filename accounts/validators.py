@@ -6,7 +6,7 @@ import unicodedata
 import phonenumbers
 from disposable_email_domains import blocklist as DISPOSABLE_DOMAINS
 from django.core.exceptions import ValidationError
-from django.core.validators import EmailValidator
+from django.core.validators import EmailValidator, RegexValidator
 from django.utils.deconstruct import deconstructible
 from django.utils.translation import gettext_lazy as _
 
@@ -24,6 +24,11 @@ EXTRA_DISPOSABLE_DOMAINS = frozenset({
 # would otherwise read them as keypad digits ("abc" -> "222") and accept the number.
 PHONE_CHARS = re.compile(r"^\+?[\d\s()/.-]+$")
 NAME_PUNCTUATION = frozenset(" -'’.")
+validate_serbian_pib = RegexValidator(
+    regex=r"\A[0-9]{9}\Z",
+    message="A szerb adószám (PIB) pontosan 9 számjegyből áll.",
+    code="invalid_pib",
+)
 
 
 @deconstructible

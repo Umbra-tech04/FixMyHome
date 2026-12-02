@@ -30,6 +30,9 @@
         {% elif user.role == "support" %}
           <a href="{% url 'listings:report_list' %}"{% if url_name == "report_list" %} aria-current="page"{% endif %}><span>{% translate "Jelentések" %}</span></a>
           <a href="{% url 'listings:deletion_log' %}"{% if url_name == "deletion_log" %} aria-current="page"{% endif %}><span>{% translate "Törlési napló" %}</span></a>
+          <a href="{% url 'company_review_list' %}"{% if url_name in "company_review_list company_reject" %} aria-current="page"{% endif %}><span>{% translate "Cégregisztrációk" %}</span></a>
+        {% elif user.role == "company" and user.is_active and user.company.status == "approved" %}
+          <a href="{% url 'company_invitation_list' %}"{% if url_name == "company_invitation_list" %} aria-current="page"{% endif %}><span>{% translate "Mestermeghívók" %}</span></a>
         {% elif not user.is_authenticated %}
           <a href="{% url 'login' %}"{% if url_name == "login" %} aria-current="page"{% endif %}><span>{% translate "Belépés" %}</span></a>
           <a href="{% url 'register' %}"{% if url_name == "register" %} aria-current="page"{% endif %}><span>{% translate "Regisztráció" %}</span></a>

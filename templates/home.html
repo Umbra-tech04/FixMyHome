@@ -6,7 +6,7 @@
     <div>
       <p class="eyebrow">{% translate "MesterKereső projekt" %}</p>
       <h1 class="page-title">{% translate "Szakember a környékeden, pár kattintásra." %}</h1>
-      <p class="page-lead">{% if user.is_authenticated %}{% blocktranslate with name=user.name %}Szia, {{ name }}! Az ügyfélszolgálati felület hamarosan érkezik.{% endblocktranslate %}{% else %}{% translate "Add fel, mi a gond, és a közeli, megfelelő szakmájú mesterek jelentkeznek rá." %}{% endif %}</p>
+      <p class="page-lead">{% if user.is_authenticated %}{% blocktranslate with name=user.name %}Szia, {{ name }}!{% endblocktranslate %}{% else %}{% translate "Add fel, mi a gond, és a közeli, megfelelő szakmájú mesterek jelentkeznek rá." %}{% endif %}</p>
     </div>
     {% if not user.is_authenticated %}
       <div class="row">

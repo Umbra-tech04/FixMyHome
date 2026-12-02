@@ -8,13 +8,14 @@ The salt keeps these tokens apart from every other signed value made with the sa
 Using a token twice is harmless: verifying an already verified account changes nothing.
 """
 
+import hashlib
 import hmac
 from datetime import timedelta
 
 from django.core import signing
 from django.utils.crypto import salted_hmac
 
-from accounts.models import User
+from accounts.models import CompanyInvitation, User
 
 VERIFICATION_SALT = "accounts.email-verification"
 VERIFICATION_MAX_AGE = timedelta(hours=24)
@@ -45,3 +46,13 @@ def user_from_verification_token(token: str) -> User | None:
     if user is None or not hmac.compare_digest(email_hash(user.email), expected_hash):
         return None
     return user
+
+
+def company_invitation_token_digest(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+def company_invitation_from_token(token: str, *, include_inactive=False) -> CompanyInvitation | None:
+    """Resolve a bearer token, optionally including invitations with a terminal status."""
+    invitations = CompanyInvitation.objects.all() if include_inactive else CompanyInvitation.objects.active()
+    return invitations.select_related("company__user").filter(token_digest=company_invitation_token_digest(token)).first()

@@ -51,6 +51,7 @@
                 <div>
                   <h3>{{ profile.user.name }}</h3>
                   <span class="meta">{{ profile.profession }} · {{ profile.area }} · {% if profile.is_available %}{% translate "Most elérhető" %}{% else %}{% translate "Most nem elérhető" %}{% endif %}</span>
+                  {% if profile.company %}<span class="meta">{% translate "Cég" %}: {{ profile.company.name }}</span>{% endif %}
                   {% for service in profile.services %}
                     <span class="meta" title="{{ service.description }}"><b>{{ service.title }}</b> · {{ service.category }} · {{ service.service_area }} · {{ service.get_price_category_display }}</span>
                   {% empty %}
