@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load fmh %}
+{% block title %}Időpont megadása{% endblock %}
+{% block content %}
+  <div class="page-head"><div>
+    <p class="eyebrow"><a href="{% url 'listings:my_jobs' %}">← Munkáim</a></p>
+    <h1 class="page-title">Időpont megadása</h1>
+    <p class="page-lead">{{ job.ad.title }} · {{ job.ad.location_text }}. Add meg a nap és az óra, amikor megkezded a munkát.</p>
+  </div></div>
+  <form method="post" class="form" novalidate>
+    {% csrf_token %}
+    {% include "listings/_hidden_errors.html" %}
+    <div class="form-row">
+      {% include "listings/_field.html" with field=form.date %}
+      {% include "listings/_field.html" with field=form.hour %}
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{% icon "calendar" %}Mentés</button>
+      <a class="btn btn-ghost" href="{% url 'listings:my_jobs' %}">Mégse</a>
+    </div>
+  </form>
+{% endblock %}

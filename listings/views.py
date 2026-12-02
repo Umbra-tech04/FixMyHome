@@ -8,13 +8,16 @@ from django.db.models import Count
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import MasterProfile, Role
 from accounts.permissions import role_required
 from listings import audit, geo
-from listings.forms import AdForm, ApplicationForm, LocationForm, MasterProfileForm, ReportForm, ServiceListingForm
+from listings.forms import (
+    AdForm, ApplicationForm, JobScheduleForm, LocationForm, MasterProfileForm, ReportForm, ServiceListingForm,
+)
 from listings.models import Ad, Application, Category, DeletionLog, Job, Report, ServiceListing
 
 
@@ -358,6 +361,31 @@ def job_start(request, pk):
         else:
             messages.success(request, "A munka megkezdődött.")
     return redirect("listings:my_jobs")
+
+
+@role_required(Role.MASTER)
+def job_schedule(request, pk):
+    with transaction.atomic():
+        jobs = Job.objects.select_related("ad")
+        if request.method == "POST":
+            # Locked: the owner closing the ad at the same moment cannot be overwritten by this save.
+            jobs = jobs.select_for_update(of=("self",))
+        job = get_object_or_404(jobs, pk=pk, master=request.user)
+        if not job.can_schedule:
+            messages.error(request, "Lezárt munkához már nem adható meg időpont.")
+            return redirect("listings:my_jobs")
+        initial = {}
+        if job.scheduled_at:
+            local = timezone.localtime(job.scheduled_at)
+            initial = {"date": local.date(), "hour": local.hour}
+        form = JobScheduleForm(request.POST or None, initial=initial)
+        if request.method == "POST" and form.is_valid():
+            job.scheduled_at = form.cleaned_data["scheduled_at"]
+            job.save(update_fields=["scheduled_at"])
+            messages.success(request, "Az időpont elmentve.")
+            return redirect("listings:my_jobs")
+    return render(request, "listings/job_schedule.html", {"job": job, "form": form},
+                  status=400 if request.method == "POST" else 200)
 
 
 @role_required(Role.MASTER)

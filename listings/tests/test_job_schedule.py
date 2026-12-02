@@ -5,11 +5,13 @@ from unittest import mock
 from zoneinfo import ZoneInfo
 
 from django.test import TestCase
+from django.urls import reverse
 
+from accounts.models import Role
 from listings import schedule
 from listings.forms import JobScheduleForm
 from listings.models import Job
-from listings.tests.test_jobs import JobTestCase
+from listings.tests.test_jobs import JobTestCase, make_user
 
 BELGRADE = ZoneInfo("Europe/Belgrade")
 # Monday 2026-12-07, 10:03 in Belgrade (winter time, UTC+1).
@@ -88,3 +90,103 @@ class JobScheduleFormTests(TestCase):
 
     def test_a_later_hour_today_is_fine(self):
         self.assertTrue(self.form("2026-12-07", "11").is_valid())
+
+
+class JobScheduleViewTests(JobTestCase):
+    def setUp(self):
+        super().setUp()
+        self.job = self.make_job()
+        self.other_master = make_user("masik@example.com", Role.MASTER)
+        self.client.force_login(self.master)
+        self.url = reverse("listings:job_schedule", args=[self.job.pk])
+
+    def post(self, day="2026-12-08", hour="10", url=None, now=NOW):
+        with at_now(now):
+            return self.client.post(url or self.url, {"date": day, "hour": hour})
+
+    def test_get_shows_the_form_for_the_ad(self):
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Csöpög a csap")
+        self.assertContains(response, 'name="date"')
+        self.assertContains(response, 'name="hour"')
+
+    def test_saving_stores_the_time_as_utc_and_goes_back_to_my_jobs(self):
+        response = self.post()
+        self.assertRedirects(response, reverse("listings:my_jobs"))
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.scheduled_at, datetime(2026, 12, 8, 9, 0, tzinfo=dt_timezone.utc))
+        self.assertEqual(self.job.scheduled_at.astimezone(BELGRADE).hour, 10)
+
+    def test_summer_time_round_trip(self):
+        self.post(day="2027-07-15", hour="14")
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.scheduled_at, datetime(2027, 7, 15, 12, 0, tzinfo=dt_timezone.utc))
+        response = self.client.get(self.url)  # the form shows the stored time back in Belgrade time
+        self.assertContains(response, 'value="2027-07-15"')
+        self.assertContains(response, '<option value="14" selected>14:00</option>', html=True)
+
+    def test_success_message_is_shown_on_my_jobs(self):
+        response = self.client.post(self.url, {"date": "2099-01-05", "hour": "9"}, follow=True)
+        self.assertContains(response, "Az időpont elmentve.")
+
+    def test_works_for_assigned_and_in_progress_jobs_and_can_be_changed(self):
+        for status in (Job.Status.ASSIGNED, Job.Status.IN_PROGRESS):
+            Job.objects.filter(pk=self.job.pk).update(status=status)
+            self.assertEqual(self.post(hour="10").status_code, 302, status)
+            self.assertEqual(self.post(hour="15").status_code, 302, status)
+            self.job.refresh_from_db()
+            self.assertEqual(self.job.scheduled_at.astimezone(BELGRADE).hour, 15)
+
+    def test_a_past_time_is_refused_and_nothing_is_saved(self):
+        response = self.post(day="2026-12-06")
+        self.assertEqual(response.status_code, 400)
+        self.assertContains(response, "Múltbeli időpontot nem adhatsz meg.", status_code=400)
+        self.job.refresh_from_db()
+        self.assertIsNone(self.job.scheduled_at)
+
+    def test_a_refused_time_keeps_the_old_one(self):
+        self.post()
+        self.post(day="2026-12-06")
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.scheduled_at, datetime(2026, 12, 8, 9, 0, tzinfo=dt_timezone.utc))
+
+    def test_bad_input_is_refused(self):
+        for data in ({"date": "2026-12-08", "hour": "22"}, {"date": "", "hour": "10"}, {}):
+            response = self.client.post(self.url, data)
+            self.assertEqual(response.status_code, 400, data)
+        self.job.refresh_from_db()
+        self.assertIsNone(self.job.scheduled_at)
+
+    def test_a_done_job_cannot_be_scheduled(self):
+        Job.objects.filter(pk=self.job.pk).update(status=Job.Status.DONE)
+        for response in (self.post(), self.client.get(self.url)):
+            self.assertRedirects(response, reverse("listings:my_jobs"))
+        response = self.client.post(self.url, {"date": "2099-01-05", "hour": "9"}, follow=True)
+        self.assertContains(response, "Lezárt munkához már nem adható meg időpont.")
+        self.job.refresh_from_db()
+        self.assertIsNone(self.job.scheduled_at)
+
+    def test_another_masters_job_is_404_and_stays_unchanged(self):
+        self.client.force_login(self.other_master)
+        self.assertEqual(self.client.get(self.url).status_code, 404)
+        self.assertEqual(self.post().status_code, 404)
+        self.job.refresh_from_db()
+        self.assertIsNone(self.job.scheduled_at)
+
+    def test_the_ad_owner_is_not_a_master_and_gets_403(self):
+        self.client.force_login(self.owner)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.assertEqual(self.post().status_code, 403)
+        self.job.refresh_from_db()
+        self.assertIsNone(self.job.scheduled_at)
+
+    def test_anonymous_is_sent_to_the_login(self):
+        self.client.logout()
+        self.assertEqual(self.client.get(self.url).status_code, 302)
+        self.assertEqual(self.post().status_code, 302)
+        self.job.refresh_from_db()
+        self.assertIsNone(self.job.scheduled_at)
+
+    def test_unknown_job_is_404(self):
+        self.assertEqual(self.client.get(reverse("listings:job_schedule", args=[99999])).status_code, 404)
