@@ -207,6 +207,11 @@ class Job(models.Model):
         self.save(update_fields=["status", "closed_at", "customer_confirmed_at"])
 
     @property
+    def can_schedule(self):
+        """The master can set or change the time until the work is done."""
+        return self.status in (self.Status.ASSIGNED, self.Status.IN_PROGRESS)
+
+    @property
     def badge_class(self):
         return self.BADGE_CLASSES[self.status]
 

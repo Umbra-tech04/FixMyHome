@@ -1,7 +1,11 @@
+from datetime import datetime, time, timedelta
+
 from django import forms
 from django.db import transaction
+from django.utils import timezone
 
 from accounts.models import MasterProfile
+from listings import schedule
 from listings.geo import city_coords
 from listings.models import Ad, AdImage, Application, ReportReason, ServiceListing
 
@@ -136,6 +140,31 @@ class ReportForm(forms.Form):
         """None = maga a hirdetés, különben a hirdetés egyik képe (más hirdetés képe a választékban sincs)."""
         target = self.cleaned_data["target"]
         return None if target == "ad" else next(image for image in self.images if str(image.pk) == target)
+
+
+class JobScheduleForm(forms.Form):
+    """Day + whole hour, read in the current time zone (Europe/Belgrade); cleaned_data["scheduled_at"] is an aware
+    datetime that Django stores as UTC."""
+
+    # A master who opens the form at 10:03 can still pick 10:00 today.
+    GRACE = timedelta(minutes=5)
+
+    date = forms.DateField(label="Nap", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"))
+    hour = forms.TypedChoiceField(
+        label="Óra", coerce=int, choices=[(hour, f"{hour:02d}:00") for hour in schedule.HOURS],
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        if "date" in cleaned and "hour" in cleaned:
+            local = datetime.combine(cleaned["date"], time(cleaned["hour"]))
+            # 07:00-19:59 never meets a daylight-saving switch (they happen at 02:00-03:00), so it is unambiguous.
+            scheduled_at = timezone.make_aware(local)
+            if scheduled_at < timezone.now() - self.GRACE:
+                self.add_error("date", "Múltbeli időpontot nem adhatsz meg.")
+            else:
+                cleaned["scheduled_at"] = scheduled_at
+        return cleaned
 
 
 class ServiceListingForm(forms.ModelForm):
