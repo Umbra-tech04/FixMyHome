@@ -1,7 +1,7 @@
 /* FixMyHome – a Django-oldalak kliensoldali része (a design/app.js-ből átemelve, kamu adatok nélkül).
    defer-rel töltődik.
    Hookok a markupban:
-     .main-nav .nav-indicator           csúszó aktív aláhúzás a menüben
+     .sb-toggle                         mobilon nyitja/zárja az oldalsáv menüjét
      [data-geolocate]                   gomb egy formban, benne [name=latitude] / [name=longitude] rejtett mezőkkel;
                                         alapból beküldi a formot, data-geolocate="fill" esetén csak kitölti
      #map[data-api][data-lat][data-lng][data-radius]  Leaflet-térkép a /api/ JSON-ból
@@ -117,7 +117,7 @@
       fetch(api, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
         .then(r => r.ok ? r.json() : Promise.reject(r.status))
         .then(data => {
-          const color = getComputedStyle(document.body).getPropertyValue('--primary').trim();
+          const color = getComputedStyle(document.body).getPropertyValue('--ink').trim();
           if (Number.isFinite(center[0])) {
             L.marker(center, { title: 'Itt vagy', icon: L.divIcon({ className: '', html: '<div class="map-me"></div>', iconSize: [18, 18] }) }).addTo(map);
             const circle = L.circle(center, { radius: data.radius_km * 1000, color, weight: 2, fillOpacity: .06 }).addTo(map);
@@ -191,28 +191,13 @@
     }));
   }
 
-  function initNav() {
-    const ind = $('.main-nav .nav-indicator');
-    if (!ind) return;
-    const links = $$('.main-nav a'), home = links.find(a => a.hasAttribute('aria-current'));
-    const move = a => { ind.style.opacity = a ? 1 : 0; if (a) { ind.style.width = `${a.offsetWidth}px`; ind.style.transform = `translateX(${a.offsetLeft}px)`; } };
-    move(home);
-    // Mobilon a menü vízszintesen görgethető: az aktív pont legyen látható.
-    if (home) { const nav = home.parentElement; nav.scrollLeft = home.offsetLeft - (nav.clientWidth - home.offsetWidth) / 2; }
-    links.forEach(a => a.addEventListener('mouseenter', () => move(a)));
-    $('.main-nav').addEventListener('mouseleave', () => move(home));
-    document.fonts?.ready.then(() => move(home));
-  }
-
-  function initProfile() {
-    const prof = $('.profile');
-    if (!prof) return;
-    document.addEventListener('click', e => { if (!prof.contains(e.target)) prof.open = false; });
-    document.addEventListener('keydown', e => { if (e.key === 'Escape') prof.open = false; });
+  function initMenu() { // 900px alatt a „Menü” gomb nyitja az oldalsáv menüjét
+    const btn = $('.sb-toggle');
+    btn?.addEventListener('click', () => btn.setAttribute('aria-expanded', btn.closest('.sb').classList.toggle('open')));
   }
 
   document.addEventListener('DOMContentLoaded', () => {
-    initNav(); initProfile(); initMessages(); initGeolocate(); initMap(); initPreview(); initConfirm(); stagger();
+    initMenu(); initMessages(); initGeolocate(); initMap(); initPreview(); initConfirm(); stagger();
   });
   window.FixMyHome = { toast, modal };
 })();

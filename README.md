@@ -187,11 +187,19 @@ A belépés oldalon (és a tiltás oldalán) az „Elfelejtetted a jelszavad?”
 
 ## Közös elemek (kinézet)
 
-- A prototípus a `design/`-ban van, a Django ugyanezt a CSS-t használja: `static/css/base.css` (szerkezet és elemek), `static/css/themes/c-brutal.css` (az egyetlen téma: szürke–fekete–lime).
-- Oldalváz: minden sablon a `templates/base.html`-ből öröklődik (fejléc, szerepkör szerinti menü, toastok), a tartalom a `{% block content %}`-be kerül: `.page-title` + `.page-lead`, alatta `.card` / `.card-list`.
-- Gombok: `.btn` + `.btn-primary` (fő művelet), `.btn-secondary`, `.btn-danger` (törlés, visszavonás). Űrlap: `.form-field` (hibánál `.has-error`), alatta `<p class="field-error">`; a `templates/listings/_form_fields.html` ezt egy sorból kirakja.
-- Címkék és jelölők: `.badge` + `.badge-open/-progress/-closed/-withdrawn` (hirdetés), `.badge-pending/-accepted/-rejected` (jelentkezés), `.chip`, `.pill-distance`, `.avatar`, `.toggle`, `.empty-state`, `.toolbar`. Ikonok és avatar: `{% load fmh %}`, `{% icon "pin" %}`, `{% avatar user.name %}`.
-- JS-hookok (`static/js/fixmyhome.js`): `[data-geolocate]`, `#map[data-api]`, `input[data-preview]`, `form[data-confirm]`.
+A V2 kinézet mintája a `design-v2/`. A Django egyetlen stíluslapja a `static/css/base.css` (a `django.css` csak pár Django-specifikus kiegészítés).
+
+- **Tokenek:** minden szín és betűtípus csak a `base.css` `:root` részében van megadva, máshol csak `var(--…)` szerepelhet. Ellenőrzés: `grep -nE '#[0-9a-fA-F]{3,8}\b|rgba?\(' static/css -r` csak a `:root` sorait adhatja ki.
+  - `--ink` (fekete): szöveg, keretek, oldalsáv. `--bg` (betonszürke): háttér. `--white`: kártyák és mezők.
+  - `--lime`: az egyetlen kiemelőszín, csak fekete felületen vagy fekete kerettel (aktív menüpont, fő gomb hoverje, „Nyitott” pötty).
+  - `--grey`, `--text-2`, `--line`, `--faint`, `--disabled`: halványabb szöveg és vonalak. `--error`: csak űrlaphiba.
+  - `--cat-<szakma>`: a szakmák színei. A kártyán a `.cat-<szakma>` osztály állítja be a `--cat`-et (felső csík, a szakmacímke négyzete).
+  - `--sans` (Space Grotesk): szöveg és óriási címek. `--mono` (JetBrains Mono): címkék, gombok, számok.
+- **Oldalváz:** minden sablon a `templates/base.html`-ből öröklődik. Bal oldalt a fekete oldalsáv (`.sb`), benne a szerepkör szerinti menü, a „Hirdetés feladása” gomb (felhasználó), lent a profil, az Alapadatok (mester) és a Kilépés. 900 px alatt felső sáv lesz belőle, a menü a „Menü” gombbal nyílik. A tartalom a `{% block content %}`-be kerül: `.page-head` (benne `.eyebrow`, `.page-title`, `.page-lead`), alatta `.card` / `.card-list`.
+- **Gombok:** `.btn` + `.btn-primary` (fekete, lime felirat, nyíl: a fő művelet), `.btn-secondary` (keretes), `.btn-danger` (törlés, visszavonás), `.btn-ghost` (aláhúzott link). Méret: `.btn-sm`, `.btn-block`.
+- **Űrlap:** `.form-field` (aláhúzott mező, mono címke; hibánál `.has-error`), alatta `<p class="field-error">`; a `templates/listings/_form_fields.html` ezt egy sorból kirakja. Űrlapszintű hiba: `.form-alert`.
+- **Címkék és jelölők:** `.badge` + `.badge-open/-progress/-closed/-withdrawn` (hirdetés), `.badge-pending/-accepted/-rejected` (jelentkezés), `.chip`, `.pill-distance`, `.trade-label`, `.avatar`, `.toggle`, `.empty-state`, `.toolbar`. Ikonok és avatar: `{% load fmh %}`, `{% icon "pin" %}`, `{% avatar user.name %}`.
+- JS-hookok (`static/js/fixmyhome.js`): `.sb-toggle`, `[data-geolocate]`, `#map[data-api]`, `input[data-preview]`, `form[data-confirm]`.
 
 ## Csapatmunka (git)
 
