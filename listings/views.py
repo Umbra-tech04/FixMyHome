@@ -18,7 +18,8 @@ from accounts.models import MasterProfile, Role
 from accounts.permissions import role_required
 from listings import audit, geo, schedule
 from listings.forms import (
-    AdForm, ApplicationForm, JobScheduleForm, LocationForm, MasterProfileForm, ReportForm, ServiceListingForm,
+    AdForm, AdImagesForm, ApplicationForm, JobScheduleForm, LocationForm, MasterProfileForm, ReportForm,
+    ServiceListingForm,
 )
 from listings.models import Ad, Application, Category, DeletionLog, Job, Report, ServiceListing
 
@@ -131,7 +132,7 @@ def _can_report(user, ad):
     return _can_view_ad(user, ad) and user != ad.owner and user.role != Role.SUPPORT
 
 
-def _render_ad_detail(request, ad, application_form=None, report_form=None, status=200):
+def _render_ad_detail(request, ad, application_form=None, report_form=None, image_form=None, status=200):
     user = request.user
     context = {"ad": ad, "images": ad.images.all()}
     if _can_report(user, ad):
@@ -145,6 +146,10 @@ def _render_ad_detail(request, ad, application_form=None, report_form=None, stat
             can_withdraw=ad.can_transition_to(Ad.Status.WITHDRAWN),
             can_close=ad.can_transition_to(Ad.Status.DONE),
         )
+        if ad.is_editable:
+            # Képek utólagos feltöltése a hirdetés oldaláról (pl. ha egy mester több képet kért).
+            context["image_form"] = image_form or AdImagesForm(ad=ad)
+            context["remaining_images"] = context["image_form"].fields["images"].max_count
     elif user.role == Role.MASTER:
         profile = MasterProfile.objects.filter(user=user).first()
         if profile and None not in (ad.latitude, ad.longitude):
@@ -169,6 +174,21 @@ def ad_detail(request, pk):
     if not _can_view_ad(request.user, ad):
         raise PermissionDenied
     return _render_ad_detail(request, ad)
+
+
+@role_required(Role.USER)
+@require_POST
+def ad_add_images(request, pk):
+    ad = get_object_or_404(Ad, pk=pk, owner=request.user)
+    if not ad.is_editable:
+        messages.error(request, "Lezárt vagy visszavont hirdetéshez nem tölthetsz fel képet.")
+        return redirect("listings:ad_detail", pk=ad.pk)
+    form = AdImagesForm(request.POST, request.FILES, ad=ad)
+    if not form.is_valid():
+        return _render_ad_detail(request, ad, image_form=form, status=400)
+    count = len(form.save())
+    messages.success(request, f"{count} kép feltöltve." if count > 1 else "A kép feltöltve.")
+    return redirect(reverse("listings:ad_detail", args=[ad.pk]) + "#kepek")
 
 
 @login_required
@@ -206,7 +226,8 @@ def apply(request, pk):
         return _render_ad_detail(request, ad, application_form=form, status=400)
     try:
         with transaction.atomic():
-            Application.objects.create(ad=ad, master=request.user, message=form.cleaned_data["message"])
+            Application.objects.create(ad=ad, master=request.user, message=form.cleaned_data["message"],
+                                       wants_more_images=form.cleaned_data["wants_more_images"])
     except IntegrityError:  # párhuzamos dupla kattintás
         messages.error(request, "Erre a hirdetésre már jelentkeztél.")
     else:

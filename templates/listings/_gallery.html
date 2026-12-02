@@ -1,0 +1,15 @@
+{% load fmh %}{% comment %}
+A hirdetés képei (ad_detail): bélyegképek, kattintásra nagyban (static/js/fixmyhome.js, initGallery).
+JS nélkül a bélyegkép linkje a teljes képet nyitja meg. Paraméterek: ad, images, report_form (ha a néző jelentheti a képeket).
+{% endcomment %}
+{% if images %}
+  <div class="gallery-head">
+    <span class="label">{% icon "image" %}{{ images|length }} kép</span>
+    <span class="muted small">Kattints egy képre a nagyításhoz, lapozni nyilakkal vagy húzással lehet.</span>
+  </div>
+  <div class="gallery" data-gallery>
+    {% for image in images %}<figure class="gallery-item"><a href="{{ image.image.url }}" data-gallery-item><img src="{{ image.image.url }}" alt="{{ forloop.counter }}. kép a hirdetéshez: {{ ad.title }}" loading="lazy"></a>{% if report_form %}<a class="report-image" href="?jelentes={{ image.pk }}#jelentes">Jelentés<span class="sr-only">: {{ forloop.counter }}. kép</span></a>{% endif %}</figure>{% endfor %}
+  </div>
+{% else %}
+  <p class="gallery-empty muted small">{% icon "image" %}Nincs csatolt kép.</p>
+{% endif %}

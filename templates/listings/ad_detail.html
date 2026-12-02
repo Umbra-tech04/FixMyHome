@@ -43,7 +43,7 @@
         <p>{{ ad.description|linebreaksbr }}</p>
       </div>
     </div>
-    {% if images %}<div class="gallery">{% for image in images %}<a href="{{ image.image.url }}"><img src="{{ image.image.url }}" alt="Kép a hirdetéshez: {{ ad.title }}"></a>{% endfor %}</div>{% endif %}
+    {% include "listings/_gallery.html" %}
     <ol class="stepper{% if ad.status == 'withdrawn' %} is-withdrawn{% endif %}" aria-label="Hirdetés állapota">
       <li class="{% if ad.status == 'open' %}current{% elif ad.status != 'withdrawn' %}done{% endif %}">Nyitott</li>
       <li class="{% if ad.status == 'in_progress' %}current{% elif ad.status == 'done' %}done{% endif %}">Folyamatban</li>
@@ -51,6 +51,27 @@
     </ol>
     {% if ad.is_editable %}<div class="card-actions"><a class="btn btn-ghost btn-sm" href="{% url 'listings:ad_edit' ad.pk %}">Szerkesztés</a></div>{% endif %}
   </div>
+
+  {% if image_form %}
+    <section class="image-upload" id="kepek" aria-labelledby="kepek-cim">
+      <h2 class="section-title" id="kepek-cim">Képek hozzáadása</h2>
+      {% if remaining_images %}
+        <form method="post" action="{% url 'listings:ad_add_images' ad.pk %}" enctype="multipart/form-data" class="form" novalidate>
+          {% csrf_token %}
+          {% include "listings/_hidden_errors.html" with form=image_form %}
+          <div class="form-field{% if image_form.images.errors %} has-error{% endif %}">
+            <span class="label">Újabb képek <span class="muted small">(még {{ remaining_images }} tölthető fel)</span></span>
+            <label class="dropzone" for="{{ image_form.images.id_for_label }}">Húzd ide a képeket, vagy <u>kattints a tallózáshoz</u></label>
+            {{ image_form.images }}
+            {% for error in image_form.images.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+          </div>
+          <div class="form-actions"><button type="submit" class="btn btn-secondary">{% icon "plus" %}Képek feltöltése</button></div>
+        </form>
+      {% else %}
+        <p class="muted small">A hirdetéshez már nem tölthetsz fel több képet (legfeljebb 10 lehet).</p>
+      {% endif %}
+    </section>
+  {% endif %}
 
   <h2 class="section-title">Jelentkezők ({{ applications|length }})</h2>
   {% if applications %}
@@ -66,6 +87,7 @@
                 <span class="badge {{ application.badge_class }}">{{ application.status_label }}</span>
               </div>
               {% if application.message %}<p>„{{ application.message }}”</p>{% endif %}
+              {% if application.wants_more_images %}<p class="wants-images">{% icon "image" %}Több képet kér a munkáról.{% if image_form and remaining_images %} <a href="#kepek">Képek feltöltése</a>{% endif %}</p>{% endif %}
               <p class="rating-none">Még nincs értékelés</p>
             </div>
           </div>
@@ -108,8 +130,7 @@
     <div class="card-top">{% include "listings/_ad_badge.html" %}{% if distance is not None %}<span class="pill-distance">{{ distance|floatformat:1 }}<small>km</small></span>{% endif %}</div>
     <p class="card-sub">{% icon "user" %}{{ ad.owner.name }} · {% icon "pin" %}{{ ad.location_text }} · feladva {{ ad.created_at|timesince }} ezelőtt{% if job.scheduled_at %} · {% icon "calendar" %}Időpont: {{ job.scheduled_at|job_time }}{% endif %}</p>
     <p>{{ ad.description|linebreaksbr }}</p>
-    {% if images %}<div class="gallery">{% for image in images %}<figure class="gallery-item"><a href="{{ image.image.url }}"><img src="{{ image.image.url }}" alt="{{ forloop.counter }}. kép a hirdetéshez: {{ ad.title }}"></a>{% if report_form %}<a class="report-image" href="?jelentes={{ image.pk }}#jelentes">Jelentés<span class="sr-only">: {{ forloop.counter }}. kép</span></a>{% endif %}</figure>{% endfor %}</div>
-    {% else %}<p class="muted small">Nincs csatolt kép.</p>{% endif %}
+    {% include "listings/_gallery.html" %}
   </div>
 
   {% if report_form %}
@@ -132,6 +153,7 @@
       <div class="card">
         <div class="card-top"><span class="badge {{ my_application.badge_class }}">{{ my_application.status_label }}</span></div>
         {% if my_application.message %}<p>„{{ my_application.message }}”</p>{% endif %}
+        {% if my_application.wants_more_images %}<p class="wants-images">{% icon "image" %}Több képet kértél a hirdetőtől.</p>{% endif %}
       </div>
     {% elif ad.accepts_applications %}
       <h2 class="section-title">Jelentkezés</h2>
@@ -139,6 +161,10 @@
         {% csrf_token %}
         {% include "listings/_hidden_errors.html" with form=application_form %}
         {% include "listings/_field.html" with field=application_form.message %}
+        <div class="form-field">
+          <label class="toggle"><input type="checkbox" name="{{ application_form.wants_more_images.html_name }}" id="{{ application_form.wants_more_images.id_for_label }}"{% if application_form.wants_more_images.value %} checked{% endif %}><span class="track"></span>{{ application_form.wants_more_images.label }}</label>
+          <span class="hint">{{ application_form.wants_more_images.help_text }}</span>
+        </div>
         <div class="form-actions"><button type="submit" class="btn btn-primary">{% icon "tool" %}Jelentkezem</button></div>
       </form>
     {% endif %}

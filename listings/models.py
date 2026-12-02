@@ -220,11 +220,17 @@ class AdImage(models.Model):
     ad = models.ForeignKey(Ad, on_delete=models.CASCADE, related_name="images")
     image = models.ImageField(upload_to="ads/")
 
+    class Meta:
+        # Feltöltési sorrend: a galéria és a jelentés űrlap „1. kép, 2. kép…” számozása így mindig ugyanaz.
+        ordering = ["pk"]
+
 
 class Application(models.Model):
     ad = models.ForeignKey(Ad, on_delete=models.CASCADE, related_name="applications")
     master = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="applications")
     message = models.TextField("üzenet", blank=True)
+    # A mester jelentkezéskor kérhet még képet; a hirdető a hirdetés oldalán tölthet fel hozzá.
+    wants_more_images = models.BooleanField("több képet kér", default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
