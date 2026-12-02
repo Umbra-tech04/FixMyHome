@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Profilom – FixMyHome</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="v2.css?v=20261125b">
+</head>
+<body data-page="profil">
+<main class="v2-main">
+  <p class="kicker">Saját profil</p>
+  <h1 class="huge">Profilom</h1>
+  <form id="pf-form" class="compose" novalidate>
+    <div>
+      <section class="sec"><span class="sec-no">01</span><div><h2>Profilkép</h2>
+        <div class="pf-up">
+          <span class="pf-av" aria-hidden="true"></span>
+          <div class="drop" id="drop" tabindex="0" role="button" aria-label="Profilkép feltöltése"><span><strong>Húzd ide a képet</strong><span class="mono muted">vagy kattints a tallózáshoz</span></span></div>
+        </div>
+        <input type="file" name="photo" accept="image/*" hidden>
+      </div></section>
+      <section class="sec"><span class="sec-no">02</span><div><h2>Adataim</h2>
+        <div class="field" data-err="name"><label for="pf-name">Név</label><input id="pf-name" name="name" autocomplete="name"></div>
+        <div class="field" data-err="email"><label for="pf-email">E-mail</label><input id="pf-email" name="email" type="email" autocomplete="email"></div>
+        <div class="field" data-err="phone"><label for="pf-phone">Telefon</label><input id="pf-phone" name="phone" type="tel" autocomplete="tel"></div>
+        <div class="field" data-err="town"><label for="pf-town">Település</label><input id="pf-town" name="town" autocomplete="address-level2"></div>
+      </div></section>
+    </div>
+    <div class="preview-col">
+      <div class="preview-label"><span class="mono">Élő előnézet</span><span class="mono" style="color:var(--lime)">● így látnak mások</span></div>
+      <div class="preview pf-card"><span class="pf-av sm" aria-hidden="true"></span><div><h3 id="pv-name"></h3><p class="mono muted" id="pv-meta" style="margin:6px 0 0"></p></div></div>
+      <button class="bar-btn" type="submit">Mentés</button>
+    </div>
+  </form>
+</main>
+<script src="v2.js?v=20261125b"></script>
+</body>
+</html>

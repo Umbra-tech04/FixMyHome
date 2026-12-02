@@ -109,16 +109,18 @@
 
   /* ---------- Oldalsáv ---------- */
   const ROLE_KEY = 'fmh2-role';
-  // Az oldal dönti el a szerepet (mester-* = mester, a 3 felhasználói oldal = felhasználó); máshol a tárolt érték.
-  const role = page.startsWith('mester-') ? 'mester' : ['mesterek', 'hirdetes-uj', 'hirdetes-sajat'].includes(page) ? 'user'
-    : localStorage.getItem(ROLE_KEY) === 'mester' ? 'mester' : 'user';
+  // Az oldal dönti el a szerepet (mester-* = mester, ceg-* = cég, a 3 felhasználói oldal = felhasználó); máshol (profil) a tárolt érték.
+  const stored = localStorage.getItem(ROLE_KEY);
+  const role = page.startsWith('mester-') ? 'mester' : page.startsWith('ceg-') ? 'ceg' : ['mesterek', 'hirdetes-uj', 'hirdetes-sajat'].includes(page) ? 'user'
+    : ['mester', 'ceg'].includes(stored) ? stored : 'user';
   localStorage.setItem(ROLE_KEY, role);
   const MENU = {
     user: [['mesterek.html', 'Mesterek'], ['hirdetes-sajat.html', 'Hirdetéseim']],
-    mester: [['mester-hirdetesek.html', 'Hirdetések'], ['mester-munkaim.html', 'Munkáim'], ['mester-szolgaltatasaim.html', 'Szolgáltatásaim']],
+    mester: [['mester-hirdetesek.html', 'Hirdetések'], ['mester-munkaim.html', 'Munkáim'], ['mester-naptar.html', 'Naptár'], ['mester-szolgaltatasaim.html', 'Szolgáltatásaim'], ['mester-adatlap.html', 'Adatlapom']],
+    ceg: [['ceg-oldal.html', 'Cégünk'], ['ceg-regisztracio.html', 'Cég regisztrációja']],
   };
   const file = location.pathname.split('/').pop() || 'mesterek.html';
-  const me = role === 'mester' ? ['Kovács Péter', 'Mester'] : ['Bálint Erika', 'Felhasználó'];
+  const me = { user: ['Bálint Erika', 'Felhasználó'], mester: ['Kovács Péter', 'Mester'], ceg: ['Fényes Kft.', 'Cég'] }[role];
   document.body.insertAdjacentHTML('afterbegin', `
     <aside class="sb" aria-label="Oldalsáv">
       <a class="sb-logo" href="${MENU[role][0][0]}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS.logo}</svg><span>FixMy<b>Home</b></span></a>
@@ -127,8 +129,8 @@
       <nav class="sb-nav" aria-label="Főmenü">${MENU[role].map(([h, t], i) => `<a href="${h}"${h === file ? ' aria-current="page"' : ''}><small>0${i + 1}</small><span>${t}</span></a>`).join('')}</nav>
       ${role === 'user' ? `<div class="sb-cta"><a class="bar-btn sm" href="hirdetes-uj.html"${file === 'hirdetes-uj.html' ? ' aria-current="page"' : ''}>Hirdetés feladása</a></div>` : ''}
       <div class="sb-foot">
-        <div class="sb-profile"><span class="av">${initials(me[0])}</span><span><b>${me[0]}</b><small>${me[1]}</small></span></div>
-        <div class="sb-role" role="group" aria-label="Szerepkör (demó)"><button data-role="user" aria-pressed="${role === 'user'}">Felhasználó</button><button data-role="mester" aria-pressed="${role === 'mester'}">Mester</button></div>
+        <a class="sb-profile" href="profil.html" title="Profilom" aria-label="Profilom: ${me[0]}, ${me[1]}"${file === 'profil.html' ? ' aria-current="page"' : ''}><span class="av">${initials(me[0])}</span><span><b>${me[0]}</b><small>${me[1]}</small></span></a>
+        <div class="sb-role" role="group" aria-label="Szerepkör (demó)">${[['user', 'Felhasználó'], ['mester', 'Mester'], ['ceg', 'Cég']].map(([r, t]) => `<button data-role="${r}" aria-pressed="${role === r}">${t}</button>`).join('')}</div>
       </div>
       </div>
     </aside>`);
@@ -139,7 +141,7 @@
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && sb.classList.contains('open')) { sbOpen(false); sbBtn.focus(); } });
   $$('.sb-role [data-role]').forEach(b => b.addEventListener('click', () => {
     localStorage.setItem(ROLE_KEY, b.dataset.role);
-    const own = [...MENU[b.dataset.role].map(m => m[0]), ...(b.dataset.role === 'user' ? ['hirdetes-uj.html'] : [])];
+    const own = [...MENU[b.dataset.role].map(m => m[0]), 'profil.html', ...(b.dataset.role === 'user' ? ['hirdetes-uj.html'] : [])];
     location.href = own.includes(file) ? location.href : MENU[b.dataset.role][0][0];
   }));
   const flash = sessionStorage.getItem('fmh2-flash');
@@ -207,6 +209,19 @@
     render();
   }
 
+  /* ---------- Hibaüzenet a mező mellett (data-err="név" dobozban) ---------- */
+  function setErr(key, msg) { const box = $(`[data-err="${key}"]`); box.classList.add('has-err'); box.insertAdjacentHTML('beforeend', `<p class="err" data-errmsg="${key}">${msg}</p>`); }
+  function clearErr(key) { const box = $(`[data-err="${key}"]`); if (!box) return; box.classList.remove('has-err'); $$(`[data-errmsg="${key}"]`).forEach(x => x.remove()); }
+  // rules: [[mezőnév, érvényes-e(érték), hibaüzenet]]; az első hibás mezőre ugrik.
+  function check(f, rules) {
+    rules.forEach(([k]) => clearErr(k));
+    const bad = rules.filter(([k, ok]) => !ok(f[k].value.trim()));
+    bad.forEach(([k, , m]) => setErr(k, m));
+    bad[0] && f[bad[0][0]].focus();
+    return !bad.length;
+  }
+  const filled = v => v.length > 0, isEmail = v => /^\S+@\S+\.\S+$/.test(v), isPhone = v => /^\+?[\d\s/-]{8,}$/.test(v);
+
   /* ---------- Hirdetés feladása: szekciók + élő előnézet ---------- */
   function hirdetesUj() {
     const f = $('#ad-form'), pv = $('#preview'), files = [];
@@ -236,8 +251,6 @@
     drop.addEventListener('dragleave', () => drop.classList.remove('drag'));
     drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('drag'); add(e.dataTransfer.files); });
     f.images.addEventListener('change', () => { add(f.images.files); f.images.value = ''; });
-    function setErr(key, msg) { const box = $(`[data-err="${key}"]`); box.classList.add('has-err'); box.insertAdjacentHTML('beforeend', `<p class="err" data-errmsg="${key}">${msg}</p>`); }
-    function clearErr(key) { const box = $(`[data-err="${key}"]`); if (!box) return; box.classList.remove('has-err'); $$(`[data-errmsg="${key}"]`).forEach(x => x.remove()); }
     f.addEventListener('submit', async e => {
       e.preventDefault();
       ['title', 'desc', 'cat', 'town'].forEach(clearErr);
@@ -338,5 +351,108 @@
     draw();
   }
 
-  ({ mesterek, 'hirdetes-uj': hirdetesUj, 'hirdetes-sajat': hirdetesSajat })[page]?.();
+  /* ---------- Mester adatlapja: referencia- és korábbi munkák galériája nagyítással ---------- */
+  function mesterAdatlap() {
+    const trade = 'Villanyszerelő', cat = `cat-${slug(trade)}`;
+    const REF = ['Családi ház teljes villanyhálózata – Palics', 'Panellakás vezetékcsere – Szabadka', 'Üzlethelyiség világítása – Szabadka', 'Napelem bekötése – Kelebia', 'Biztosítéktábla átépítése – Zenta', 'Kültéri reflektorok – Palics'];
+    const PAST = ['Villanyóra-szekrény cseréje – Zentai út 45.', 'Konnektor csere a nappaliban – Szabadka', 'Csillár felszerelése – Palics'];
+    const gal = (id, list) => { $(id).innerHTML = list.map((t, i) => `<button type="button" class="shot ${cat}" data-zoom="${i}" aria-label="${esc(t)} – nagyítás">${icon(trade)}<span>${esc(t)}</span></button>`).join(''); };
+    gal('#ref', REF); gal('#past', PAST);
+    // Nagyítás: natív <dialog> (Esc zárja, a fókusz visszatér), lapozás gombbal és ←/→ billentyűvel.
+    const d = document.createElement('dialog'); d.className = 'v2-modal lightbox'; d.setAttribute('aria-label', 'Kép nagyítva'); document.body.append(d);
+    let list = [], i = 0;
+    const show = () => {
+      d.innerHTML = `<button type="button" class="lb-close" data-close>Bezár ×</button>
+        <figure><div class="shot ${cat}" aria-hidden="true">${icon(trade)}</div><figcaption><span class="mono">${i + 1} / ${list.length}</span><b>${esc(list[i])}</b></figcaption></figure>
+        <div class="m-actions"><button type="button" class="bar-btn ghost" data-step="-1">Előző</button><button type="button" class="bar-btn" data-step="1">Következő</button></div>`;
+    };
+    const step = n => { i = (i + n + list.length) % list.length; show(); d.querySelector(`[data-step="${n}"]`).focus(); };
+    $$('.pgal').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('[data-zoom]'); if (!b) return; list = g.id === 'ref' ? REF : PAST; i = +b.dataset.zoom; show(); d.showModal(); }));
+    d.addEventListener('click', e => { if (e.target.closest('[data-close]') || e.target === d) d.close(); const s = e.target.closest('[data-step]'); if (s) step(+s.dataset.step); });
+    d.addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') step(e.key === 'ArrowLeft' ? -1 : 1); });
+  }
+
+  /* ---------- Mester naptára: egy hét, óránként szabad / foglalt / nem dolgozom ---------- */
+  function mesterNaptar() {
+    const DAYS = ['Hétfő', 'Kedd', 'Szerda', 'Csütörtök', 'Péntek', 'Szombat', 'Vasárnap'], HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+    // nap-óra → munka (a Munkáim oldal kamu munkái); a hétvége délután és a vasárnap alapból szabadnap.
+    const BUSY = { '0-9': 'Konyhai áramkör – Bálint Erika', '0-10': 'Konyhai áramkör – Bálint Erika', '1-14': 'Kültéri lámpák – Szekeres Antal', '1-15': 'Kültéri lámpák – Szekeres Antal', '3-10': 'Három új konnektor – Pásztor Júlia', '3-11': 'Három új konnektor – Pásztor Júlia' };
+    const off = new Set([...HOURS.filter(h => h >= 13).map(h => `5-${h}`), ...HOURS.map(h => `6-${h}`)]);
+    const root = $('#cal'), sum = $('#cal-sum');
+    root.innerHTML = DAYS.map((day, di) => `<section class="day" aria-label="${day}"><h2>${day}<b>dec. ${7 + di}.</b></h2><div class="slots">${HOURS.map(h => {
+      const k = `${di}-${h}`, t = `${String(h).padStart(2, '0')}:00`;
+      return BUSY[k] ? `<div class="slot busy" title="${esc(BUSY[k])}">${t}<small>${esc(BUSY[k])}</small></div>`
+        : `<button type="button" class="slot" data-k="${k}" aria-pressed="${!off.has(k)}" aria-label="${day} ${t}">${t}<small>${off.has(k) ? 'Nem dolgozom' : 'Szabad'}</small></button>`;
+    }).join('')}</div></section>`).join('');
+    const count = () => { const free = $$('.slot[aria-pressed="true"]').length; sum.textContent = `${Object.keys(BUSY).length} foglalt · ${free} szabad · ${$$('.slot[aria-pressed="false"]').length} nem dolgozom (óra)`; };
+    root.addEventListener('click', e => {
+      const b = e.target.closest('[data-k]'); if (!b) return;
+      const on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', on); b.querySelector('small').textContent = on ? 'Szabad' : 'Nem dolgozom'; count();
+    });
+    count();
+  }
+
+  /* ---------- Cég regisztrációja: kötelező mezők, adószám (PIB) = 9 számjegy, utána „jóváhagyásra vár” ---------- */
+  function cegRegisztracio() {
+    const f = $('#co-form');
+    f.addEventListener('input', e => clearErr(e.target.name));
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      if (!check(f, [['name', filled, 'Add meg a cég nevét.'], ['pib', v => /^\d{9}$/.test(v.replace(/\s/g, '')), 'Az adószám (PIB) pontosan 9 számjegy.'],
+        ['seat', filled, 'Add meg a székhely címét.'], ['contact', filled, 'Add meg a kapcsolattartó nevét.'], ['email', isEmail, 'Adj meg érvényes e-mail-címet.'], ['phone', isPhone, 'Adj meg érvényes telefonszámot.']])) return;
+      $('.v2-main').innerHTML = `<p class="kicker">Cég regisztrációja · ${esc(f.name.value.trim())}</p><h1 class="huge">Jóváhagyásra vár</h1>
+        <div class="timeline" aria-label="Állapot"><div class="step done"><b>Beküldve</b><small>Megkaptuk az adatokat</small></div><div class="step current"><b>Jóváhagyás</b><small>Az ügyfélszolgálat ellenőrzi</small></div><div class="step"><b>Mesterek</b><small>Meghívhatod a mestereidet</small></div></div>
+        <p class="ad-desc">Amíg az ügyfélszolgálat jóvá nem hagyja, a cég még nem tud belépni. A döntésről e-mailt küldünk ide: <b>${esc(f.email.value.trim())}</b>.</p>
+        <a class="link-arrow" href="ceg-oldal.html">Így fog kinézni a cég oldala</a>`;
+      toast('Regisztráció beküldve – jóváhagyásra vár.');
+    });
+  }
+
+  /* ---------- Cég oldala: a cég mesterei + meghívások ---------- */
+  function cegOldal() {
+    const ids = [0, 5, 12]; // Kovács Péter, Varga Dénes, Sárközi Attila – a cég villanyszerelői
+    $('#co-masters').innerHTML = ids.map((id, i) => { const m = MESTEREK[id]; return `
+      <a class="mrow cat-${slug(m.trade)}" style="--i:${i}" href="mester-adatlap.html">
+        <span class="sq">${icon(m.trade)}</span>
+        <span><h3>${esc(m.name)}</h3><span class="meta">${esc(m.trade)} · ${esc(m.town)}</span><span class="meta">${esc(m.price)}</span></span>
+        <span class="dist">${[14, 6, 3][i]}<small>MUNKA</small></span><span class="go" aria-hidden="true">→</span>
+      </a>`; }).join('');
+    const inv = $('#invites');
+    const row = (mail, st) => `<li class="inv"><b>${esc(mail)}</b><span class="tag tag-${st}">${{ pending: 'Meghívva · 7 napig él', rejected: 'Lejárt', accepted: 'Elfogadta' }[st]}</span>${st === 'pending' ? '<button type="button" class="link-arrow" data-revoke>Visszavonás</button>' : ''}</li>`;
+    inv.innerHTML = row('toth.mate@example.com', 'pending') + row('sarkozi.attila@example.com', 'accepted') + row('nemeth.bela@example.com', 'rejected');
+    inv.addEventListener('click', e => { const b = e.target.closest('[data-revoke]'); if (b) { b.closest('li').remove(); toast('Meghívás visszavonva.'); } });
+    const f = $('#invite-form');
+    f.addEventListener('input', () => clearErr('email'));
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      if (!check(f, [['email', isEmail, 'Adj meg érvényes e-mail-címet.']])) return;
+      inv.insertAdjacentHTML('afterbegin', row(f.email.value.trim(), 'pending')); f.reset(); toast('Meghívó elküldve.');
+    });
+  }
+
+  /* ---------- Saját profil: profilkép feltöltése (élő előnézet + oldalsáv) és adatok szerkesztése ---------- */
+  function profil() {
+    const f = $('#pf-form'), [name, roleName] = me;
+    const DATA = { user: ['balint.erika@example.com', '+381 64 123 4567', 'Szabadka'], mester: ['kovacs.peter@example.com', '+381 60 211 4433', 'Szabadka'], ceg: ['info@fenyes.example.com', '+381 24 555 100', 'Szabadka'] }[role];
+    [f.name.value, f.email.value, f.phone.value, f.town.value] = [name, ...DATA];
+    const avs = () => $$('.pf-av, .sb-profile .av');
+    const draw = () => { $('#pv-name').textContent = f.name.value.trim() || 'A neved'; $('#pv-meta').textContent = `${roleName} · ${f.town.value.trim() || '—'}`; if (!f.dataset.img) avs().forEach(a => { a.textContent = initials(f.name.value.trim() || '?'); }); };
+    f.addEventListener('input', e => { clearErr(e.target.name); draw(); });
+    const pick = file => { if (!file?.type.startsWith('image/')) return; const r = new FileReader(); r.onload = () => { f.dataset.img = 1; avs().forEach(a => { a.innerHTML = `<img src="${r.result}" alt="">`; }); }; r.readAsDataURL(file); };
+    const drop = $('#drop');
+    drop.addEventListener('click', () => f.photo.click());
+    drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); f.photo.click(); } });
+    drop.addEventListener('dragover', e => { e.preventDefault(); drop.classList.add('drag'); });
+    drop.addEventListener('dragleave', () => drop.classList.remove('drag'));
+    drop.addEventListener('drop', e => { e.preventDefault(); drop.classList.remove('drag'); pick(e.dataTransfer.files[0]); });
+    f.photo.addEventListener('change', () => pick(f.photo.files[0]));
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      if (check(f, [['name', filled, 'Add meg a neved.'], ['email', isEmail, 'Adj meg érvényes e-mail-címet.'], ['phone', isPhone, 'Adj meg érvényes telefonszámot.'], ['town', filled, 'Add meg a települést.']])) toast('Profil mentve.');
+    });
+    draw();
+  }
+
+  ({ mesterek, 'hirdetes-uj': hirdetesUj, 'hirdetes-sajat': hirdetesSajat, 'mester-adatlap': mesterAdatlap, 'mester-naptar': mesterNaptar, 'ceg-regisztracio': cegRegisztracio, 'ceg-oldal': cegOldal, profil })[page]?.();
 })();
