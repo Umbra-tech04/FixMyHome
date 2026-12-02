@@ -19,6 +19,20 @@ A projekt Python 3.12-vel készül. Ubuntu/Debian alatt a venvhez kell a `python
 Admin felülethez: `python manage.py createsuperuser` (e-mail + név + jelszó), majd `/admin/`.
 Tesztek: `python manage.py test`.
 
+## Cégregisztrációk elbírálása
+
+Az ügyfélszolgálati fiókkal belépve a **Cégregisztrációk** menüpontban jelennek meg a függőben lévő cégek. Az elutasításhoz indoklást kell megadni, amelyet a rendszer elment és az értesítő e-mailben is elküld. Ha az e-mail küldése sikertelen, a döntés érvényben marad, és az ügyfélszolgálat figyelmeztetést kap.
+
+A cég jóváhagyási állapotát a `Company.status` tárolja. A jóváhagyott cégek lekérdezése a következő funkciókhoz:
+
+```python
+from accounts.models import Company, CompanyStatus
+
+Company.objects.filter(user_id=user_id, status=CompanyStatus.APPROVED).exists()
+```
+
+A bejelentkezéshez ezen felül a meglévő feltételek is érvényesek, köztük az aktív felhasználói fiók és a megerősített e-mail-cím.
+
 ## Adatbázis
 
 Helyben SQLite (nulla beállítás). Élesben PostgreSQL: állítsd be a `DATABASE_URL` környezeti változót (lásd `.env.example`; az adatbázis neve mindenhol `fixmyhome`).

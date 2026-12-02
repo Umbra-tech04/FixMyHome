@@ -169,6 +169,14 @@ class CompanyRegistrationForm(AccountRegistrationForm):
         return user
 
 
+class CompanyRejectionForm(forms.Form):
+    reason = forms.CharField(
+        label="Elutasítás indoklása",
+        widget=forms.Textarea(attrs={"rows": 3}),
+        error_messages={"required": "Add meg az elutasítás indoklását."},
+    )
+
+
 UNVERIFIED_LOGIN_MESSAGE = (
     "Még nem erősítetted meg az e-mail-címedet. Nyisd meg a levelünkben kapott linket, "
     'vagy <a href="{url}">kérj új levelet</a>.'

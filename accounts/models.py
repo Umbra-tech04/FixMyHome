@@ -100,6 +100,7 @@ class Company(models.Model):
     registered_office = models.CharField("székhely", max_length=250)
     contact_person = models.CharField("kapcsolattartó", max_length=150, validators=[validate_name])
     status = models.CharField("jóváhagyási állapot", max_length=20, choices=CompanyStatus, default=CompanyStatus.PENDING)
+    rejection_reason = models.TextField("elutasítás indoklása", blank=True)
 
     class Meta:
         verbose_name = "cég"

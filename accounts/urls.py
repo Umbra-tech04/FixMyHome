@@ -3,12 +3,22 @@ from django.urls import path
 
 from accounts import views
 from accounts.forms import EmailAuthenticationForm
+from accounts.models import CompanyStatus
 
 urlpatterns = [
     path("regisztracio/", views.register, name="register"),
     path("regisztracio/elkuldve/", views.verification_sent, name="verification_sent"),
     path("regisztracio/ceg/", views.register, {"company": True}, name="register_company"),
     path("regisztracio/ceg/elkuldve/", views.verification_sent, {"company": True}, name="company_verification_sent"),
+    path("ugyfelszolgalat/cegregisztraciok/", views.company_review_list, name="company_review_list"),
+    path(
+        "ugyfelszolgalat/cegregisztraciok/<int:company_id>/jovahagyas/",
+        views.review_company, {"decision": CompanyStatus.APPROVED}, name="company_approve",
+    ),
+    path(
+        "ugyfelszolgalat/cegregisztraciok/<int:company_id>/elutasitas/",
+        views.review_company, {"decision": CompanyStatus.REJECTED}, name="company_reject",
+    ),
     # Belépve a LOGIN_REDIRECT_URL-re (főoldal) irányít. Nincs hurok: rossz szerepkörnél 403 jön, nem belépés.
     path(
         "belepes/",

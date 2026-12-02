@@ -2,12 +2,17 @@ from axes.utils import reset as reset_axes_attempts
 from django.contrib import messages
 from django.contrib.auth import logout
 from django.contrib.auth.views import PasswordResetConfirmView
-from django.shortcuts import redirect, render
+from django.db import transaction
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
+from django.views.decorators.http import require_POST, require_safe
 
-from accounts.emails import send_existing_account_notice, send_password_reset_email, send_verification_email
-from accounts.forms import CompanyRegistrationForm, EmailAddressForm, NewPasswordForm, RegistrationForm
-from accounts.models import Role, User, mark_email_verified
+from accounts.emails import (
+    send_company_decision_email, send_existing_account_notice, send_password_reset_email, send_verification_email,
+)
+from accounts.forms import CompanyRegistrationForm, CompanyRejectionForm, EmailAddressForm, NewPasswordForm, RegistrationForm
+from accounts.models import Company, CompanyStatus, Role, User, mark_email_verified
+from accounts.permissions import role_required
 from accounts.tokens import user_from_verification_token
 
 VERIFIED_MESSAGE = "Az e-mail-címedet megerősítettük, most már beléphetsz."
@@ -35,6 +40,70 @@ def register(request, company=False):
 
 def verification_sent(request, company=False):
     return render(request, "accounts/verification_sent.html", {"company_registration": company})
+
+
+def _render_company_reviews(request, invalid_company_id=None, invalid_form=None):
+    companies = Company.objects.filter(status=CompanyStatus.PENDING).select_related("user").order_by("pk")
+    reviews = [
+        (
+            company,
+            invalid_form if company.pk == invalid_company_id else CompanyRejectionForm(auto_id=f"company_{company.pk}_%s"),
+        )
+        for company in companies
+    ]
+    return render(
+        request, "accounts/company_review_list.html", {"reviews": reviews},
+        status=400 if invalid_company_id is not None else 200,
+    )
+
+
+@role_required(Role.SUPPORT)
+@require_safe
+def company_review_list(request):
+    return _render_company_reviews(request)
+
+
+def _company_already_reviewed(request, company_id):
+    get_object_or_404(Company, pk=company_id)
+    messages.warning(request, "Erről a cégregisztrációról már született döntés.")
+    return redirect("company_review_list")
+
+
+def _notify_company_decision(request, company):
+    decision_message = (
+        "A cégregisztrációt jóváhagytuk."
+        if company.status == CompanyStatus.APPROVED
+        else "A cégregisztrációt elutasítottuk."
+    )
+    if send_company_decision_email(request, company):
+        messages.success(request, f"{decision_message} Az értesítő e-mailt elküldtük.")
+    else:
+        messages.warning(request, f"{decision_message} Az értesítő e-mail küldése nem sikerült.")
+
+
+@role_required(Role.SUPPORT)
+@require_POST
+def review_company(request, company_id, decision):
+    pending = Company.objects.filter(pk=company_id, status=CompanyStatus.PENDING)
+    reason = ""
+    if decision == CompanyStatus.REJECTED:
+        form = CompanyRejectionForm(request.POST, auto_id=f"company_{company_id}_%s")
+        if not form.is_valid():
+            if not pending.exists():
+                return _company_already_reviewed(request, company_id)
+            return _render_company_reviews(request, invalid_company_id=company_id, invalid_form=form)
+        reason = form.cleaned_data["reason"]
+
+    with transaction.atomic():
+        # The status predicate and both writes are part of one SQL statement.
+        updated = pending.update(status=decision, rejection_reason=reason)
+        if updated:
+            company = Company.objects.select_related("user").get(pk=company_id)
+            transaction.on_commit(lambda: _notify_company_decision(request, company))
+
+    if not updated:
+        return _company_already_reviewed(request, company_id)
+    return redirect("company_review_list")
 
 
 def resend_verification(request):

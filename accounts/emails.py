@@ -11,7 +11,7 @@ from django.urls import reverse
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
 
-from accounts.models import User
+from accounts.models import Company, CompanyStatus, User
 from accounts.ratelimit import allow_already_registered_email, allow_password_reset_email, allow_verification_email
 from accounts.tokens import make_verification_token
 
@@ -28,19 +28,27 @@ def _render(request, template: str, user: User, **context) -> tuple[str, str]:
     return subject, body
 
 
-def _send(request, template: str, user: User, **context) -> None:
-    _deliver(template, user, *_render(request, template, user, **context))
+def _send(request, template: str, user: User, **context) -> bool:
+    return _deliver(template, user, *_render(request, template, user, **context))
 
 
-def _deliver(template: str, user: User, subject: str, body: str) -> None:
-    """Send one e-mail; a delivery failure is logged (without address or token) instead of breaking the page."""
+def _deliver(template: str, user: User, subject: str, body: str) -> bool:
+    """Send one e-mail and report whether the backend accepted it."""
     try:
-        send_mail(subject, body, None, [user.email])
+        if send_mail(subject, body, None, [user.email]) == 1:
+            return True
     except (smtplib.SMTPException, OSError, UnicodeError) as error:
-        # Same response either way: the user can ask for a new e-mail on the resend page.
         # UnicodeError: the console backend on a non-UTF-8 stdout (Windows; fix with PYTHONUTF8=1).
         # Only the exception type is logged: e.g. SMTPRecipientsRefused would print the address.
         logger.error("Could not send the %s e-mail (user id %s): %s", template, user.pk, type(error).__name__)
+    else:
+        logger.error("The mail backend did not send the %s e-mail (user id %s)", template, user.pk)
+    return False
+
+
+def send_company_decision_email(request, company: Company) -> bool:
+    template = "company_approved" if company.status == CompanyStatus.APPROVED else "company_rejected"
+    return _send(request, template, company.user, company=company)
 
 
 def send_verification_email(request, user: User) -> None:
