@@ -75,10 +75,10 @@ class ServicePriceFilterTests(SimpleTestCase):
         self.assertEqual(self.render(""), "Ár egyeztetés alapján")
         self.assertEqual(self.render(SimpleNamespace()), "Ár egyeztetés alapján")  # no price attributes at all
 
-    def test_a_service_object_works_and_the_model_property_gives_the_same_text(self):
-        service = ServiceListing(price_amount=3000, price_unit="hour", price_from=True)
-        self.assertEqual(self.render(service), service.price_text)
-        self.assertEqual(ServiceListing().price_text, "Ár egyeztetés alapján")
+    def test_a_service_object_works(self):
+        self.assertEqual(self.render(ServiceListing(price_amount=3000, price_unit="hour", price_from=True)),
+                         f"3{NBSP}000{NBSP}din/óra-tól")
+        self.assertEqual(self.render(ServiceListing()), "Ár egyeztetés alapján")
 
 
 class ServicePriceRuleTests(TestCase):
@@ -299,37 +299,33 @@ class NearbyMastersPriceTests(TestCase):
         session["location"] = {"lat": lat, "lng": lng, "text": "Szabadka"}
         session.save()
 
-    def services_json(self):
-        lat, lng = CITIES["Szabadka"]
-        masters = self.client.get(reverse("listings:api_masters"), {"lat": lat, "lng": lng, "r": 5}).json()["masters"]
-        return {service["title"]: service["price"] for master in masters for service in master["services"]}
-
     def test_the_card_shows_the_price_text_in_every_variant(self):
         make_service(self.master, "Óradíj", price_amount=3000, price_unit="hour", price_from=True)
         make_service(self.master, "Négyzetméter", price_amount=450, price_unit="sqm")
+        make_service(self.master, "Alkalom", price_amount=2500, price_unit="job")
         make_service(self.master, "Régi", price_category="low")
+        # The map has no data of its own any more: its pins are these list items, so this is the popup's text too.
         response = self.client.get(reverse("listings:nearby_masters"))
         self.assertContains(response, f"3{NBSP}000{NBSP}din/óra-tól")
         self.assertContains(response, f"450{NBSP}din/m²")
+        self.assertContains(response, f"2{NBSP}500{NBSP}din/alkalom")
         self.assertContains(response, "Ár egyeztetés alapján")
         self.assertNotContains(response, "Olcsó")
-
-    def test_the_api_carries_the_same_text(self):
-        make_service(self.master, "Óradíj", price_amount=3000, price_unit="hour", price_from=True)
-        make_service(self.master, "Alkalom", price_amount=2500, price_unit="job")
-        make_service(self.master, "Régi", price_category="low")
-        self.assertEqual(self.services_json(), {
-            "Óradíj": f"3{NBSP}000{NBSP}din/óra-tól", "Alkalom": f"2{NBSP}500{NBSP}din/alkalom",
-            "Régi": "Ár egyeztetés alapján",
-        })
 
     def test_a_master_without_a_service_says_price_by_agreement_on_the_card(self):
         response = self.client.get(reverse("listings:nearby_masters"))
         self.assertContains(response, "Ár egyeztetés alapján")  # the same words as everywhere else
         self.assertNotContains(response, "Ár megegyezés szerint")
 
-    def test_the_map_script_renders_the_price_text_escaped(self):
-        # The price text goes through esc() like every other text of the popup, never raw into innerHTML.
+    def test_the_map_shows_the_escaped_list_items_and_never_builds_html_from_data(self):
+        # The map has no API: its popup is a copy of the server-rendered list item, so the template's autoescape
+        # covers every text (a service name or price included), and the script builds no HTML from data.
+        make_service(self.master, "<b>Csap</b>", price_amount=3000, price_unit="hour")
+        response = self.client.get(reverse("listings:nearby_masters"))
+        self.assertContains(response, "&lt;b&gt;Csap&lt;/b&gt;")
+        self.assertNotContains(response, "<b><b>Csap</b>")
         script = (Path(settings.BASE_DIR) / "static" / "js" / "fixmyhome.js").read_text(encoding="utf-8")
-        self.assertIn("${esc(s.price)}", script)
-        self.assertNotIn("${s.price}", script)
+        for absent in ("fetch(", "/api/"):
+            self.assertNotIn(absent, script)
+        for present in ("cloneNode(true)", "textContent"):
+            self.assertIn(present, script)

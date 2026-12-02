@@ -140,6 +140,16 @@ class MasterProfileForm(forms.ModelForm):
         fill_coords(self, "service_area")
         return cleaned
 
+    def save(self, commit=True):
+        if self.instance.pk is None or not commit:
+            return super().save(commit)
+        # update_fields: only the form's own fields, so a company set meanwhile (an accepted invitation) is not
+        # overwritten; professions is M2M, not a column: save_m2m stores it.
+        profile = super().save(commit=False)
+        profile.save(update_fields=[name for name in self.fields if name != "professions"])
+        self.save_m2m()
+        return profile
+
 
 class LocationForm(forms.Form):
     location_text = forms.CharField(label=_("Település vagy cím"), max_length=200, required=False, widget=forms.TextInput(

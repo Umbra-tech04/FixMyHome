@@ -7,7 +7,6 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Count
-from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -144,45 +143,69 @@ def _can_report(user, ad):
     return _can_view_ad(user, ad) and user != ad.owner and user.role != Role.SUPPORT
 
 
-def _render_ad_detail(request, ad, application_form=None, report_form=None, moderation_form=None, image_form=None,
-                      status=200):
+def _support_context(request, ad, forms):
+    if "moderation_form" in forms:
+        return {}
+    # ?torles=<kép azonosító> a jelentések listájából: azt a képet (vagy a hirdetést) választja ki.
+    return {"moderation_form": ModerationForm(ad=ad, initial={"target": request.GET.get("torles", "ad")})}
+
+
+def _reporter_context(request, ad, forms):
+    # ?jelentes=<kép azonosító> a kép sarkában lévő gombból: azt a képet választja ki, és kinyitja az űrlapot.
+    context = {"report_open": "report_form" in forms or "jelentes" in request.GET}
+    if "report_form" not in forms:
+        context["report_form"] = ReportForm(ad=ad, initial={"target": request.GET.get("jelentes", "ad")})
+    return context
+
+
+def _owner_context(ad, forms):
+    context = {
+        "job": Job.objects.filter(ad=ad).first(),
+        "applications": ad.applications.select_related("master__master_profile")
+                          .prefetch_related("master__master_profile__professions"),
+        "can_withdraw": ad.can_transition_to(Ad.Status.WITHDRAWN),
+        "can_close": ad.can_transition_to(Ad.Status.DONE),
+    }
+    if ad.is_editable:
+        # Képek utólagos feltöltése a hirdetés oldaláról (pl. ha egy mester több képet kért).
+        image_form = forms.get("image_form") or AdImagesForm(ad=ad)
+        context.update(image_form=image_form, remaining_images=image_form.fields["images"].max_count)
+    return context
+
+
+def _master_context(ad, user, forms):
+    context = {
+        # Only the master the job belongs to sees its time, not the other masters looking at the ad.
+        "job": Job.objects.filter(ad=ad, master=user).first(),
+        "my_application": ad.applications.filter(master=user).first(),
+    }
+    if "application_form" not in forms:
+        context["application_form"] = ApplicationForm()
+    profile = MasterProfile.objects.filter(user=user).first()
+    if profile and None not in (ad.latitude, ad.longitude):
+        distance = geo.distance_to_places(ad.latitude, ad.longitude, _master_places(profile), ad.category)
+        coords = geo.master_coords(profile)
+        if distance is None and coords:  # nem a mester kategóriája: a profil helyétől
+            distance = geo.distance_km(*coords, ad.latitude, ad.longitude)
+        if distance is not None:
+            context["distance"] = distance
+    return context
+
+
+def _render_ad_detail(request, ad, status=200, **forms):
+    """The ad page; `forms` are the bound (invalid) forms of a failed POST, e.g. moderation_form=form. They win over
+    the role's empty default forms."""
     user = request.user
     context = {"ad": ad, "images": ad.images.all()}
     if user.role == Role.SUPPORT:
-        # ?torles=<kép azonosító> a jelentések listájából: azt a képet (vagy a hirdetést) választja ki.
-        context["moderation_form"] = moderation_form or ModerationForm(
-            ad=ad, initial={"target": request.GET.get("torles", "ad")},
-        )
+        context.update(_support_context(request, ad, forms))
     if _can_report(user, ad):
-        # ?jelentes=<kép azonosító> a kép sarkában lévő gombból: azt a képet választja ki, és kinyitja az űrlapot.
-        context["report_open"] = report_form is not None or "jelentes" in request.GET
-        context["report_form"] = report_form or ReportForm(ad=ad, initial={"target": request.GET.get("jelentes", "ad")})
+        context.update(_reporter_context(request, ad, forms))
     if user == ad.owner:
-        context["job"] = Job.objects.filter(ad=ad).first()
-        context.update(
-            applications=ad.applications.select_related("master__master_profile").prefetch_related("master__master_profile__professions"),
-            can_withdraw=ad.can_transition_to(Ad.Status.WITHDRAWN),
-            can_close=ad.can_transition_to(Ad.Status.DONE),
-        )
-        if ad.is_editable:
-            # Képek utólagos feltöltése a hirdetés oldaláról (pl. ha egy mester több képet kért).
-            context["image_form"] = image_form or AdImagesForm(ad=ad)
-            context["remaining_images"] = context["image_form"].fields["images"].max_count
+        context.update(_owner_context(ad, forms))
     elif user.role == Role.MASTER:
-        profile = MasterProfile.objects.filter(user=user).first()
-        if profile and None not in (ad.latitude, ad.longitude):
-            distance = geo.distance_to_places(ad.latitude, ad.longitude, _master_places(profile), ad.category)
-            coords = geo.master_coords(profile)
-            if distance is None and coords:  # nem a mester kategóriája: a profil helyétől
-                distance = geo.distance_km(*coords, ad.latitude, ad.longitude)
-            if distance is not None:
-                context["distance"] = distance
-        # Only the master the job belongs to sees its time, not the other masters looking at the ad.
-        context["job"] = Job.objects.filter(ad=ad, master=user).first()
-        context.update(
-            my_application=ad.applications.filter(master=user).first(),
-            application_form=application_form or ApplicationForm(),
-        )
+        context.update(_master_context(ad, user, forms))
+    context.update(forms)
     return render(request, "listings/ad_detail.html", context, status=status)
 
 
@@ -329,38 +352,6 @@ def save_location(request):
     return redirect("listings:nearby_masters")
 
 
-@role_required(Role.USER, Role.SUPPORT)
-def api_masters(request):
-    location = _session_location(request) or {}
-    try:
-        lat = float(request.GET.get("lat", location.get("lat")))
-        lng = float(request.GET.get("lng", location.get("lng")))
-    except (TypeError, ValueError):
-        return JsonResponse({"error": _("Adj meg érvényes lat és lng paramétert.")}, status=400)
-    if not (-90 <= lat <= 90 and -180 <= lng <= 180):
-        return JsonResponse({"error": _("A koordináták a megengedett tartományon kívül esnek.")}, status=400)
-    radius = _radius(request, 10)
-    category = request.GET.get("kat") or None
-    masters = geo.nearby_masters(lat, lng, radius, category)
-    selected = Category.objects.filter(name=category).first()
-    return JsonResponse({
-        "radius_km": radius,
-        "masters": [{
-            "id": p.user_id, "name": p.user.name, "profession": str(p.trade),
-            "professions": [str(c) for c in p.professions.all()], "city": p.area,
-            "distance_km": round(p.distance, 1), "lat": p.latitude, "lng": p.longitude,
-            # Ajánlatot csak a felhasználó kérhet (az ügyfélszolgálatnak az ad_create 403).
-            "request_url": f"{reverse('listings:ad_create')}?kat={selected.pk if selected else p.trade.pk}"
-            if request.user.role == Role.USER else None,
-            "services": [{
-                "title": s.title, "category": str(s.category), "area": s.service_area,
-                "price": s.price_text,
-            } for s in p.services],
-        } for p in masters],
-        "suggest_radius": None if masters else geo.suggest_radius(lat, lng, radius, category),
-    })
-
-
 # --- Mester -------------------------------------------------------------------------------------
 
 @role_required(Role.MASTER)
@@ -370,12 +361,7 @@ def master_profile(request):
         profile = MasterProfile(user=request.user)
     form = MasterProfileForm(request.POST or None, instance=profile)
     if request.method == "POST" and form.is_valid():
-        if profile.pk is None:
-            form.save()
-        else:
-            # update_fields: a company ne íródjon felül; az M2M (professions) nem mező, azt a save_m2m menti.
-            form.save(commit=False).save(update_fields=[name for name in form.fields if name != "professions"])
-            form.save_m2m()
+        form.save()
         messages.success(request, _("Az adataid elmentve."))
         return redirect("listings:master_profile")
     return render(request, "listings/master_profile.html", {"form": form, "cities": geo.CITIES})
@@ -386,8 +372,9 @@ def _master_places(profile):
     return geo.master_places(profile, geo.active_services([profile.user_id]).get(profile.user_id, []))
 
 
-def _master_open_ads(request):
-    """A mester nyitott hirdetései (a master_ads oldal és az /api/hirdetesek/ közös szűrése).
+@role_required(Role.MASTER)
+def master_ads(request):
+    """A mester nyitott hirdetései a szakmáiban és a szolgáltatásai kategóriáiban, a legközelebbi elöl.
 
     ?r= körzet (km), ?kat= a mester egyik szakmájának neve. Az ads None, ha nincs szakmája vagy helye.
     """
@@ -396,12 +383,6 @@ def _master_open_ads(request):
     radius = _radius(request, 20)
     category = request.GET.get("kat") or None
     ads = geo.nearby_open_ads([p for p in places if category in (None, p[0].name)], radius) if places else None
-    return profile, places, ads, radius, category
-
-
-@role_required(Role.MASTER)
-def master_ads(request):
-    profile, places, ads, radius, category = _master_open_ads(request)
     # A fejlécbe: "Szakma (terület)", minden szakma egyszer, az első (a profil) területével.
     trades = {}
     for trade, __, area in places:  # a _ itt a gettext
@@ -414,24 +395,15 @@ def master_ads(request):
     })
 
 
-@role_required(Role.MASTER)
-@require_GET
-def api_master_ads(request):
-    """A mester térképe: a nyitott hirdetések a szakmáiban, a körzetén belül (?r=, ?kat=), a legközelebbi elöl."""
-    profile, __, ads, radius, __ = _master_open_ads(request)
-    center = geo.master_coords(profile) if profile else None
-    applied = set(Application.objects.filter(master=request.user).values_list("ad_id", flat=True))
-    return JsonResponse({
-        "radius_km": radius,
-        "center": {"lat": center[0], "lng": center[1]} if center else None,
-        "ads": [{
-            "id": ad.pk, "title": ad.title, "description": ad.description,
-            "category": str(ad.category), "category_key": ad.category.name, "city": ad.location_text,
-            "distance_km": round(ad.distance, 1), "lat": ad.latitude, "lng": ad.longitude,
-            "created_at": ad.created_at.isoformat(), "applied": ad.pk in applied,
-            "url": reverse("listings:ad_detail", args=[ad.pk]),
-        } for ad in ads or []],
-    })
+def _status_filter(request, filters, queryset):
+    """?allapot=<key> of `filters` ({key: (label, status or None for all)}); an unknown key means "all".
+    Returns the filtered queryset and the tabs' context (selected key, (key, label) pairs)."""
+    selected = request.GET.get("allapot", "all")
+    if selected not in filters:
+        selected = "all"
+    if status := filters[selected][1]:
+        queryset = queryset.filter(status=status)
+    return queryset, {"selected": selected, "filters": [(key, label) for key, (label, __) in filters.items()]}
 
 
 JOB_FILTERS = {
@@ -444,15 +416,10 @@ JOB_FILTERS = {
 
 @role_required(Role.MASTER)
 def my_jobs(request):
-    selected = request.GET.get("allapot", "all")
-    if selected not in JOB_FILTERS:
-        selected = "all"
-    jobs = Job.objects.filter(master=request.user).select_related("ad__owner", "ad__category")
-    status = JOB_FILTERS[selected][1]
-    if status:
-        jobs = jobs.filter(status=status)
-    filters = [(key, label) for key, (label, __) in JOB_FILTERS.items()]
-    return render(request, "listings/my_jobs.html", {"jobs": jobs, "selected": selected, "filters": filters})
+    jobs, tabs = _status_filter(
+        request, JOB_FILTERS, Job.objects.filter(master=request.user).select_related("ad__owner", "ad__category"),
+    )
+    return render(request, "listings/my_jobs.html", {"jobs": jobs, **tabs})
 
 
 @role_required(Role.MASTER)
@@ -595,14 +562,11 @@ AD_FILTERS = {
 @require_GET
 def all_ads(request):
     """Az ügyfélszolgálat minden hirdetést lát, állapot szerint szűrve."""
-    selected = request.GET.get("allapot", "all")
-    if selected not in AD_FILTERS:
-        selected = "all"
-    ads = Ad.objects.select_related("owner", "category").annotate(application_count=Count("applications"))
-    if status := AD_FILTERS[selected][1]:
-        ads = ads.filter(status=status)
-    filters = [(key, label) for key, (label, __) in AD_FILTERS.items()]
-    return render(request, "listings/all_ads.html", {"ads": ads, "selected": selected, "filters": filters})
+    ads, tabs = _status_filter(
+        request, AD_FILTERS,
+        Ad.objects.select_related("owner", "category").annotate(application_count=Count("applications")),
+    )
+    return render(request, "listings/all_ads.html", {"ads": ads, **tabs})
 
 
 @role_required(Role.SUPPORT)

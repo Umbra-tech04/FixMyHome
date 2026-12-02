@@ -6,7 +6,8 @@ from django.db.migrations.executor import MigrationExecutor
 from django.test import TestCase, TransactionTestCase
 from django.urls import reverse
 
-from accounts.models import MasterProfile, Role
+from accounts.models import Company, MasterProfile, Role, User
+from listings.forms import MasterProfileForm
 from listings.geo import CITIES, nearby_masters
 from listings.models import Category
 from listings.tests.test_sprint1 import make_ad, make_master, make_user
@@ -45,6 +46,23 @@ class MultipleProfessionTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertIn("professions", response.context["form"].errors)
         self.assertEqual(self.master.master_profile.professions.count(), 3)
+
+    def test_profile_form_keeps_a_company_set_meanwhile(self):
+        # The form holds an older copy of the profile; an invitation accepted in the meantime set the company.
+        stale = MasterProfile.objects.get(user=self.master)
+        boss = User.objects.create_user(email="ceg@example.com", password="x", name="Cég", role=Role.COMPANY)
+        company = Company.objects.create(user=boss, name="Cég Kft.", tax_number="101234567",
+                                         registered_office="Szabadka", contact_person="Kiss Anna")
+        MasterProfile.objects.filter(pk=stale.pk).update(company=company)
+        form = MasterProfileForm({
+            "service_area": "Szabadka", "contact": "+381 60 000 000", "is_available": "on",
+            "professions": [Category.objects.get(name="Asztalos").pk],
+        }, instance=stale)
+        self.assertTrue(form.is_valid(), form.errors)
+        form.save()
+        stale.refresh_from_db()
+        self.assertEqual(stale.company, company)
+        self.assertEqual([c.name for c in stale.professions.all()], ["Asztalos"])
 
     def test_registration_with_several_trades(self):
         trades = Category.objects.filter(name__in=["Asztalos", "Festő"])

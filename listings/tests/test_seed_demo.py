@@ -19,6 +19,7 @@ from PIL import Image
 from accounts.models import Company, CompanyStatus, MasterProfile, User
 from listings.management.commands.seed_demo import DEMO_IMAGE_DIR, DEMO_IMAGES
 from listings.models import IMAGE_MAX_SIDE, Ad, AdImage, Application, Category, DeletionLog, Job, Report, ServiceListing
+from listings.templatetags.fmh import service_price
 from listings.tests.test_job_schedule import at_now
 
 BELGRADE = ZoneInfo("Europe/Belgrade")
@@ -223,7 +224,7 @@ class SeedJobsTests(SeedTestCase):
 
 class SeedServicesTests(SeedTestCase):
     def texts(self):
-        return {service.title: service.price_text for service in ServiceListing.objects.all()}
+        return {service.title: service_price(service) for service in ServiceListing.objects.all()}
 
     def test_services_have_exact_prices_in_several_units_and_one_is_a_from_price(self):
         self.seed()
@@ -238,7 +239,7 @@ class SeedServicesTests(SeedTestCase):
     def test_one_old_style_service_without_a_price_shows_price_by_agreement(self):
         self.seed()
         old = ServiceListing.objects.get(price_amount=None)
-        self.assertEqual((old.price_category, old.price_text), ("low", "Ár egyeztetés alapján"))
+        self.assertEqual((old.price_category, service_price(old)), ("low", "Ár egyeztetés alapján"))
 
     def test_the_prices_show_on_the_customers_cards(self):
         self.seed()

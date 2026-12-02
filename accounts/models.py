@@ -1,9 +1,10 @@
+from django.conf import settings
 from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.db.models.functions import Lower
 from django.utils import timezone
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import get_language, gettext_lazy as _
 
 from accounts.validators import (
     normalize_name, normalize_phone, validate_email_address, validate_name, validate_phone, validate_serbian_pib,
@@ -16,6 +17,12 @@ class Role(models.TextChoices):
     MASTER = "master", _("Mester")
     SUPPORT = "support", _("Ügyfélszolgálat")
     COMPANY = "company", _("Cég")
+
+
+def current_language():
+    """The active language of the request (e.g. a registration in Serbian), or the site's default outside one."""
+    language = get_language()
+    return language if language in dict(settings.LANGUAGES) else settings.LANGUAGE_CODE
 
 
 class UserManager(BaseUserManager):
@@ -57,6 +64,9 @@ class User(AbstractUser):
     location_text = models.CharField(_("hely"), max_length=200, blank=True)
     latitude = models.FloatField(_("szélesség"), null=True, blank=True)
     longitude = models.FloatField(_("hosszúság"), null=True, blank=True)
+    # The language the e-mails others trigger (a moved job, a company decision) are written in: the one the user
+    # last used the site in (accounts.middleware.remember_language).
+    language = models.CharField(_("nyelv"), max_length=10, choices=settings.LANGUAGES, default=current_language)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["name"]
@@ -189,11 +199,6 @@ class MasterProfile(models.Model):
 
     def __str__(self):
         return f"{self.user} ({', '.join(map(str, self.professions.all()))})"
-
-    @property
-    def profession(self):
-        """Az első szakma (név szerint): a kártya színe és ikonja. A prefetch_related("professions")-t használja."""
-        return next(iter(self.professions.all()), None)
 
 
 class MasterProfession(models.Model):

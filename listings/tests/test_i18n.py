@@ -1,3 +1,5 @@
+from importlib import import_module
+
 from django.conf import settings
 from django.test import TestCase
 from django.urls import reverse
@@ -6,7 +8,7 @@ from django.utils import translation
 from accounts.models import Role
 from listings.geo import CITIES
 from listings.pricing import format_price
-from listings.models import ServiceListing
+from listings.models import CATEGORY_NAMES, Category, ServiceListing
 from listings.tests.test_sprint1 import make_master, make_user
 
 
@@ -57,7 +59,7 @@ class SerbianLanguageTests(TestCase):
         self.assertNotContains(response, ">Folyamatban<")
 
         service = ServiceListing.objects.create(
-            master=master, title="Csap", description="Csapcsere.", category=master.master_profile.profession,
+            master=master, title="Csap", description="Csapcsere.", category=master.master_profile.professions.get(),
             service_area="Szabadka", price_category=ServiceListing.PriceCategory.LOW,
         )
         response = self.client.post(reverse("listings:service_toggle", args=[service.pk]), follow=True)
@@ -76,19 +78,22 @@ class SerbianLanguageTests(TestCase):
         self.use_serbian()
         self.assertContains(self.client.get(reverse("listings:service_list")), "<small>Majstor</small>")
 
-    def test_map_api_trade_names_in_serbian(self):
+    def test_nearby_masters_trade_names_and_price_in_serbian(self):
         master = make_master("mester@example.com")
         ServiceListing.objects.create(
-            master=master, title="Csap", description="Csapcsere.", category=master.master_profile.profession,
+            master=master, title="Csap", description="Csapcsere.", category=master.master_profile.professions.get(),
             service_area="Szabadka", price_category=ServiceListing.PriceCategory.LOW,
         )
         self.client.force_login(make_user("anna@example.com"))
+        session = self.client.session
+        session["location"] = {"lat": CITIES["Szabadka"][0], "lng": CITIES["Szabadka"][1], "text": "Szabadka"}
+        session.save()
         self.use_serbian()
-        lat, lng = CITIES["Szabadka"]
-        found = self.client.get(reverse("listings:api_masters"), {"lat": lat, "lng": lng}).json()["masters"][0]
-        self.assertEqual(found["profession"], "Vodoinstalater")
-        self.assertEqual(found["services"][0]["category"], "Vodoinstalater")
-        self.assertEqual(found["services"][0]["price"], "Cena po dogovoru")
+        response = self.client.get(reverse("listings:nearby_masters"))
+        # The map's pins are these list items, so the popup shows the same (translated) text.
+        self.assertContains(response, "<b>Csap</b> · Vodoinstalater · Szabadka · Cena po dogovoru", html=False)
+        self.assertNotContains(response, "Vízszerelő")
+        self.assertNotContains(response, "Ár egyeztetés alapján")
 
     def test_service_form_price_fields_in_serbian(self):
         self.client.force_login(make_master("mester@example.com"))
@@ -105,6 +110,12 @@ class SerbianLanguageTests(TestCase):
             labels = [str(field.label) for field in JobScheduleForm().fields.values()]
         self.assertIn("Dan", labels)
         self.assertIn("Sat", labels)
+
+    def test_every_seeded_category_has_a_translatable_name(self):
+        # Category.__str__ translates only the names makemessages saw (CATEGORY_NAMES).
+        seeded = import_module("listings.migrations.0002_seed_categories").CATEGORIES
+        self.assertLessEqual(set(seeded), set(CATEGORY_NAMES))
+        self.assertLessEqual(set(Category.objects.values_list("name", flat=True)), set(CATEGORY_NAMES))
 
     def test_exact_and_from_prices_in_serbian(self):
         with translation.override("sr-latn"):

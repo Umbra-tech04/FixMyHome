@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 20:22+0100\n"
+"POT-Creation-Date: 2026-12-02 21:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -62,7 +62,7 @@ msgstr "Slike"
 msgid "Cím"
 msgstr "Naslov"
 
-#: forms.py:83 forms.py:245
+#: forms.py:83 forms.py:255
 msgid "Leírás"
 msgstr "Opis"
 
@@ -86,7 +86,7 @@ msgstr "U čemu je problem, od kada, koliki je posao?"
 msgid "Pl. Szabadka"
 msgstr "Npr. Subotica"
 
-#: forms.py:93 forms.py:236
+#: forms.py:93 forms.py:246 forms.py:266
 msgid "Válassz…"
 msgstr "Izaberi…"
 
@@ -106,124 +106,124 @@ msgstr "Kontakt"
 msgid "Most elérhető vagyok"
 msgstr "Trenutno sam dostupan"
 
-#: forms.py:145
+#: forms.py:155
 msgid "Település vagy cím"
 msgstr "Mesto ili adresa"
 
-#: forms.py:146
+#: forms.py:156
 msgid "Település vagy irsz."
 msgstr "Mesto ili poštanski broj"
 
-#: forms.py:161
+#: forms.py:171
 msgid "Rövid üzenet a hirdetőnek"
 msgstr "Kratka poruka oglašivaču"
 
-#: forms.py:161
+#: forms.py:171
 msgid "Kérek még képet a hirdetőtől"
 msgstr "Tražim još slika od oglašivača"
 
-#: forms.py:162
+#: forms.py:172
 msgid "A hirdető látja a kérésed, és a hirdetéséhez újabb képeket tölthet fel."
 msgstr "Oglašivač vidi tvoj zahtev i može da doda nove slike uz oglas."
 
-#: forms.py:168
+#: forms.py:178
 msgid "Legfeljebb 500 karakter lehet."
 msgstr "Najviše 500 karaktera."
 
-#: forms.py:173
+#: forms.py:183
 msgid "Mit jelentesz?"
 msgstr "Šta prijavljuješ?"
 
-#: forms.py:174
+#: forms.py:184
 msgid "Mi a gond vele?"
 msgstr "U čemu je problem?"
 
-#: forms.py:179
+#: forms.py:189
 msgid "A hirdetést"
 msgstr "Oglas"
 
-#: forms.py:180
+#: forms.py:190
 #, python-format
 msgid "A(z) %(number)d. képet"
 msgstr "Sliku br. %(number)d"
 
-#: forms.py:192
+#: forms.py:202
 msgid "Indoklás"
 msgstr "Obrazloženje"
 
-#: forms.py:196
+#: forms.py:206
 msgid "Mit törölsz?"
 msgstr "Šta brišeš?"
 
-#: forms.py:206 views.py:532
+#: forms.py:216 views.py:499
 msgid "Nap"
 msgstr "Dan"
 
-#: forms.py:210
+#: forms.py:220
 msgid "Óra"
 msgstr "Sat"
 
-#: forms.py:217
+#: forms.py:227
 msgid "Ennél későbbi napot nem adhatsz meg."
 msgstr "Ne možeš da izabereš kasniji dan."
 
-#: forms.py:223
+#: forms.py:233
 msgid "Múltbeli időpontot nem adhatsz meg."
 msgstr "Ne možeš da izabereš termin u prošlosti."
 
-#: forms.py:232
+#: forms.py:242
 msgid "Ár (din)"
 msgstr "Cena (din)"
 
-#: forms.py:232
+#: forms.py:242
 msgid "Add meg az árat."
 msgstr "Unesi cenu."
 
-#: forms.py:233
+#: forms.py:243
 msgid "Pl. 3 000"
 msgstr "Npr. 3 000"
 
-#: forms.py:236
+#: forms.py:246
 msgid "Egység"
 msgstr "Jedinica"
 
-#: forms.py:237
+#: forms.py:247
 msgid "Válaszd ki az egységet."
 msgstr "Izaberi jedinicu."
 
-#: forms.py:239
+#: forms.py:249
 msgid "Kiinduló ár („-tól”)"
 msgstr "Početna cena („od”)"
 
-#: forms.py:245
+#: forms.py:255
 msgid "Megnevezés"
 msgstr "Naziv"
 
-#: forms.py:245
+#: forms.py:255
 msgid "Kategória"
 msgstr "Kategorija"
 
-#: forms.py:246
+#: forms.py:256
 msgid "Működési terület"
 msgstr "Područje rada"
 
-#: forms.py:249
+#: forms.py:259
 msgid "Pl. Háztartási villanyszerelés"
 msgstr "Npr. Kućne električne instalacije"
 
-#: forms.py:250
+#: forms.py:260
 msgid "Mit vállalsz pontosan?"
 msgstr "Šta tačno radiš?"
 
-#: forms.py:251
+#: forms.py:261
 msgid "Pl. Szabadka és 10 km"
 msgstr "Npr. Subotica i 10 km"
 
-#: forms.py:259
+#: forms.py:273
 msgid "Az árat egész számban add meg, pl. 3000 vagy 3 000."
 msgstr "Unesi cenu kao ceo broj, npr. 3000 ili 3 000."
 
-#: forms.py:262 models.py:366
+#: forms.py:276 models.py:372
 #, python-format
 msgid "Az árnak 1 és %(max)s din között kell lennie."
 msgstr "Cena mora biti između 1 i %(max)s din."
@@ -236,7 +236,7 @@ msgstr "ime"
 msgid "A név nem lehet üres."
 msgstr "Ime ne može biti prazno."
 
-#: models.py:26 models.py:74 models.py:342
+#: models.py:26 models.py:76 models.py:348
 msgid "kategória"
 msgstr "kategorija"
 
@@ -244,316 +244,316 @@ msgstr "kategorija"
 msgid "kategóriák"
 msgstr "kategorije"
 
-#: models.py:35
+#: models.py:37
 msgid "Vízszerelő"
 msgstr "Vodoinstalater"
 
-#: models.py:36
+#: models.py:38
 msgid "Villanyszerelő"
 msgstr "Električar"
 
-#: models.py:37
+#: models.py:39
 msgid "Festő"
 msgstr "Moler"
 
-#: models.py:38
+#: models.py:40
 msgid "Hegesztő"
 msgstr "Zavarivač"
 
-#: models.py:39
+#: models.py:41
 msgid "Asztalos"
 msgstr "Stolar"
 
-#: models.py:40
+#: models.py:42
 msgid "Kőműves"
 msgstr "Zidar"
 
-#: models.py:41
+#: models.py:43
 msgid "Fűtésszerelő"
 msgstr "Instalater grejanja"
 
-#: models.py:42
+#: models.py:44
 msgid "Burkoló"
 msgstr "Keramičar"
 
-#: models.py:43
+#: models.py:45
 msgid "Lakatos"
 msgstr "Bravar"
 
-#: models.py:44
+#: models.py:46
 msgid "Tetőfedő"
 msgstr "Krovopokrivač"
 
-#: models.py:50
+#: models.py:52
 msgid "Nyitott"
 msgstr "Otvoren"
 
-#: models.py:51 models.py:163 views.py:439
+#: models.py:53 models.py:165 views.py:411
 msgid "Folyamatban"
 msgstr "U toku"
 
-#: models.py:52 models.py:164 views.py:440
+#: models.py:54 models.py:166 views.py:412
 msgid "Lezárva"
 msgstr "Završen"
 
-#: models.py:53
+#: models.py:55
 msgid "Visszavonva"
 msgstr "Povučen"
 
-#: models.py:72
+#: models.py:74
 msgid "cím"
 msgstr "naslov"
 
-#: models.py:73 models.py:341
+#: models.py:75 models.py:347
 msgid "leírás"
 msgstr "opis"
 
-#: models.py:75
+#: models.py:77
 msgid "helyszín"
 msgstr "lokacija"
 
-#: models.py:78 models.py:188
+#: models.py:80 models.py:190
 msgid "állapot"
 msgstr "status"
 
-#: models.py:91 models.py:199
+#: models.py:93 models.py:201
 msgid "Érvénytelen állapot."
 msgstr "Nevažeći status."
 
-#: models.py:95
+#: models.py:97
 msgid "A hirdetés gazdája nem lehet a kiválasztott mester."
 msgstr "Vlasnik oglasa ne može biti izabrani majstor."
 
-#: models.py:97
+#: models.py:99
 msgid "A cím nem lehet üres."
 msgstr "Naslov ne može biti prazan."
 
-#: models.py:104 models.py:185 models.py:445
+#: models.py:106 models.py:187 models.py:451
 msgid "hirdetés"
 msgstr "oglas"
 
-#: models.py:105
+#: models.py:107
 msgid "hirdetések"
 msgstr "oglasi"
 
-#: models.py:116 models.py:219
+#: models.py:118 models.py:221
 #, python-format
 msgid "Ez az állapotváltás nem lehetséges: %(current)s → %(target)s."
 msgstr "Ova promena statusa nije moguća: %(current)s → %(target)s."
 
-#: models.py:162 views.py:438
+#: models.py:164 views.py:410
 msgid "Elvállalva"
 msgstr "Prihvaćen"
 
-#: models.py:187
+#: models.py:189
 msgid "mester"
 msgstr "majstor"
 
-#: models.py:189
+#: models.py:191
 msgid "időpont"
 msgstr "termin"
 
-#: models.py:191
+#: models.py:193
 msgid "lezárva"
 msgstr "završen"
 
-#: models.py:204
+#: models.py:206
 msgid "Csak lezárt munkának lehet lezárási ideje."
 msgstr "Samo završen posao može imati vreme završetka."
 
-#: models.py:207
+#: models.py:209
 msgid "munka"
 msgstr "posao"
 
-#: models.py:208
+#: models.py:210
 msgid "munkák"
 msgstr "poslovi"
 
-#: models.py:273
+#: models.py:279
 msgid "hirdetéskép"
 msgstr "slika oglasa"
 
-#: models.py:274
+#: models.py:280
 msgid "hirdetésképek"
 msgstr "slike oglasa"
 
-#: models.py:294
+#: models.py:300
 msgid "üzenet"
 msgstr "poruka"
 
-#: models.py:296
+#: models.py:302
 msgid "több képet kér"
 msgstr "traži još slika"
 
-#: models.py:301
+#: models.py:307
 msgid "jelentkezés"
 msgstr "prijava za posao"
 
-#: models.py:302
+#: models.py:308
 msgid "jelentkezések"
 msgstr "prijave za posao"
 
-#: models.py:308
+#: models.py:314
 msgid "Függőben"
 msgstr "Na čekanju"
 
-#: models.py:308
+#: models.py:314
 msgid "Elfogadva"
 msgstr "Prihvaćeno"
 
-#: models.py:308
+#: models.py:314
 msgid "Elutasítva"
 msgstr "Odbijeno"
 
-#: models.py:330
+#: models.py:336
 msgid "Olcsó"
 msgstr "Povoljno"
 
-#: models.py:331
+#: models.py:337
 msgid "Közepes"
 msgstr "Srednje"
 
-#: models.py:332
+#: models.py:338
 msgid "Drága"
 msgstr "Skupo"
 
-#: models.py:340
+#: models.py:346
 msgid "megnevezés"
 msgstr "naziv"
 
-#: models.py:343
+#: models.py:349
 msgid "működési terület"
 msgstr "područje rada"
 
-#: models.py:346
+#: models.py:352
 msgid "árkategória (régi)"
 msgstr "cenovni rang (stari)"
 
-#: models.py:349
+#: models.py:355
 msgid "ár (din)"
 msgstr "cena (din)"
 
-#: models.py:350
+#: models.py:356
 msgid "egység"
 msgstr "jedinica"
 
-#: models.py:351
+#: models.py:357
 msgid "kiinduló ár („-tól”)"
 msgstr "početna cena („od”)"
 
-#: models.py:352
+#: models.py:358
 msgid "aktív"
 msgstr "aktivan"
 
-#: models.py:360
+#: models.py:366
 msgid "Érvénytelen árkategória."
 msgstr "Nevažeći cenovni rang."
 
-#: models.py:361
+#: models.py:367
 msgid "Érvénytelen egység."
 msgstr "Nevažeća jedinica."
 
-#: models.py:372
+#: models.py:378
 msgid "Az összeget és az egységet együtt kell megadni (vagy egyiket sem)."
 msgstr "Iznos i jedinicu treba uneti zajedno (ili nijedno)."
 
-#: models.py:374
+#: models.py:380
 msgid "A megnevezés nem lehet üres."
 msgstr "Naziv ne može biti prazan."
 
-#: models.py:376
+#: models.py:382
 msgid "szolgáltatás-hirdetés"
 msgstr "oglas za uslugu"
 
-#: models.py:377
+#: models.py:383
 msgid "szolgáltatás-hirdetések"
 msgstr "oglasi za usluge"
 
-#: models.py:400
+#: models.py:406
 msgid "törölte"
 msgstr "obrisao/la"
 
-#: models.py:403
+#: models.py:409
 msgid "törölte (név, e-mail)"
 msgstr "obrisao/la (ime, e-pošta)"
 
-#: models.py:404 models.py:449
+#: models.py:410 models.py:455
 msgid "mikor"
 msgstr "kada"
 
-#: models.py:405
+#: models.py:411
 msgid "indok"
 msgstr "razlog"
 
-#: models.py:406
+#: models.py:412
 msgid "típus"
 msgstr "tip"
 
-#: models.py:407
+#: models.py:413
 msgid "azonosító"
 msgstr "ID"
 
-#: models.py:408
+#: models.py:414
 msgid "törölt tartalom"
 msgstr "obrisani sadržaj"
 
-#: models.py:414
+#: models.py:420
 msgid "Az indok nem lehet üres."
 msgstr "Razlog ne može biti prazan."
 
-#: models.py:415
+#: models.py:421
 msgid "törlési naplóbejegyzés"
 msgstr "unos u dnevnik brisanja"
 
-#: models.py:416
+#: models.py:422
 msgid "törlési napló"
 msgstr "dnevnik brisanja"
 
-#: models.py:431
+#: models.py:437
 msgid "Sértő vagy durva tartalom"
 msgstr "Uvredljiv ili grub sadržaj"
 
-#: models.py:432
+#: models.py:438
 msgid "Oda nem illő kép vagy szöveg"
 msgstr "Neprikladna slika ili tekst"
 
-#: models.py:433
+#: models.py:439
 msgid "Csalás, átverés"
 msgstr "Prevara"
 
-#: models.py:434
+#: models.py:440
 msgid "Reklám, kéretlen tartalom"
 msgstr "Reklama, neželjeni sadržaj"
 
-#: models.py:435
+#: models.py:441
 msgid "Egyéb"
 msgstr "Ostalo"
 
-#: models.py:444
+#: models.py:450
 msgid "jelentette"
 msgstr "prijavio/la"
 
-#: models.py:447
+#: models.py:453
 msgid "kép"
 msgstr "slika"
 
-#: models.py:448
+#: models.py:454
 msgid "ok"
 msgstr "razlog"
 
-#: models.py:454
+#: models.py:460
 msgid "Válassz egy okot a listából."
 msgstr "Izaberi razlog sa liste."
 
-#: models.py:457 models.py:459
+#: models.py:463 models.py:465
 msgid "Ezt már jelentetted."
 msgstr "Ovo si već prijavio/la."
 
-#: models.py:461
+#: models.py:467
 msgid "jelentés"
 msgstr "prijava"
 
-#: models.py:462
+#: models.py:468
 msgid "jelentések"
 msgstr "prijave"
 
@@ -583,41 +583,41 @@ msgstr "kom"
 msgid "%(price)s-tól"
 msgstr "od %(price)s"
 
-#: views.py:70
+#: views.py:69
 msgid "A hirdetésed megjelent."
 msgstr "Tvoj oglas je objavljen."
 
-#: views.py:79
+#: views.py:78
 msgid "Lezárt vagy visszavont hirdetés nem szerkeszthető."
 msgstr "Završen ili povučen oglas ne može da se menja."
 
-#: views.py:84
+#: views.py:83
 msgid "A hirdetés módosítva."
 msgstr "Oglas je izmenjen."
 
-#: views.py:102
+#: views.py:101
 msgid "Ismeretlen állapot."
 msgstr "Nepoznat status."
 
-#: views.py:113
+#: views.py:112
 #, python-format
 msgid "A hirdetés állapota: %(status)s."
 msgstr "Status oglasa: %(status)s."
 
-#: views.py:130
+#: views.py:129
 msgid "Ehhez a hirdetéshez már van munka."
 msgstr "Za ovaj oglas već postoji posao."
 
-#: views.py:132
+#: views.py:131
 #, python-format
 msgid "Kiválasztottad: %(name)s."
 msgstr "Izabrao/la si: %(name)s."
 
-#: views.py:202
+#: views.py:225
 msgid "Lezárt vagy visszavont hirdetéshez nem tölthetsz fel képet."
 msgstr "Uz završen ili povučen oglas ne možeš da otpremiš sliku."
 
-#: views.py:208
+#: views.py:231
 #, python-format
 msgid "A kép feltöltve."
 msgid_plural "%(count)d kép feltöltve."
@@ -625,89 +625,87 @@ msgstr[0] "Otpremljena je %(count)d slika."
 msgstr[1] "Otpremljene su %(count)d slike."
 msgstr[2] "Otpremljeno je %(count)d slika."
 
-#: views.py:226
+#: views.py:249
 msgid "Ezt már jelentetted, az ügyfélszolgálat hamarosan megnézi."
 msgstr "Ovo si već prijavio/la, korisnička podrška će uskoro pogledati."
 
-#: views.py:228
+#: views.py:251
 msgid "Köszönjük! A jelentést továbbítottuk az ügyfélszolgálatnak."
 msgstr "Hvala! Prijava je prosleđena korisničkoj podršci."
 
-#: views.py:243
+#: views.py:266
 msgid "A kép törölve, a törlés bekerült a naplóba."
 msgstr "Slika je obrisana, brisanje je upisano u dnevnik."
 
-#: views.py:245
+#: views.py:268
 msgid "A hirdetés törölve, a törlés bekerült a naplóba."
 msgstr "Oglas je obrisan, brisanje je upisano u dnevnik."
 
-#: views.py:254
+#: views.py:277
 msgid "Erre a hirdetésre már nem lehet jelentkezni."
 msgstr "Za ovaj oglas više nije moguće prijaviti se."
 
-#: views.py:257 views.py:267
+#: views.py:280 views.py:290
 msgid "Erre a hirdetésre már jelentkeztél."
 msgstr "Već si se prijavio/la za ovaj oglas."
 
-#: views.py:269
+#: views.py:292
 msgid "Jelentkeztél a hirdetésre."
 msgstr "Prijavio/la si se za oglas."
 
-#: views.py:278
+#: views.py:301
 msgid "A jelentkezés már nem vonható vissza."
 msgstr "Prijava se više ne može povući."
 
-#: views.py:281
+#: views.py:304
 msgid "Visszavontad a jelentkezésed."
 msgstr "Povukao/la si prijavu."
 
-#: views.py:339
-msgid "Adj meg érvényes lat és lng paramétert."
-msgstr "Unesi ispravne parametre lat i lng."
-
-#: views.py:341
-msgid "A koordináták a megengedett tartományon kívül esnek."
-msgstr "Koordinate su van dozvoljenog opsega."
-
-#: views.py:379
+#: views.py:365
 msgid "Az adataid elmentve."
 msgstr "Tvoji podaci su sačuvani."
 
-#: views.py:441 views.py:589
+#: views.py:413 views.py:556
 msgid "Mind"
 msgstr "Sve"
 
-#: views.py:469
+#: views.py:436
 msgid "A munka megkezdődött."
 msgstr "Posao je započet."
 
-#: views.py:483
+#: views.py:450
 msgid "Lezárt munkához már nem adható meg időpont."
 msgstr "Za završen posao više ne može da se zakaže termin."
 
-#: views.py:506
+#: views.py:473
 msgid "Az időpont elmentve."
 msgstr "Termin je sačuvan."
 
-#: views.py:532
+#: views.py:499
 msgid "Hét"
 msgstr "Nedelja"
 
-#: views.py:555
+#: views.py:522
 msgid "A szolgáltatás elmentve."
 msgstr "Usluga je sačuvana."
 
-#: views.py:566
+#: views.py:533
 msgid "A szolgáltatás újra aktív."
 msgstr "Usluga je ponovo aktivna."
 
-#: views.py:566
+#: views.py:533
 msgid "A szolgáltatás szüneteltetve."
 msgstr "Usluga je pauzirana."
 
-#: views.py:575
+#: views.py:542
 msgid "A szolgáltatás törölve."
 msgstr "Usluga je obrisana."
+
+#~ msgid "Adj meg érvényes lat és lng paramétert."
+#~ msgstr "Unesi ispravne parametre lat i lng."
+
+#~ msgid "A koordináták a megengedett tartományon kívül esnek."
+#~ msgstr "Koordinate su van dozvoljenog opsega."
 
 #~ msgid "Árkategória"
 #~ msgstr "Cenovni rang"

@@ -14,7 +14,7 @@ from django.utils.translation import gettext_lazy as _
 from PIL import Image, ImageOps
 
 from config.db_constraints import coordinate_constraints, not_empty, one_of
-from listings.pricing import MAX_PRICE, PriceUnit, format_price
+from listings.pricing import MAX_PRICE, PriceUnit
 
 
 class Category(models.Model):
@@ -31,6 +31,8 @@ class Category(models.Model):
 
 
 # A seedelt szakmák (0002_seed_categories) nevei a makemessages-nek: a Category.__str__ fordítja őket.
+# TODO(shortcut): csak ezek a nevek fordulnak, az adminban felvett új kategória nem; ha a kategóriák szerkeszthetők
+# lesznek, kell egy name_sr mező vagy fordítási tábla.
 CATEGORY_NAMES = (
     gettext_noop("Vízszerelő"),
     gettext_noop("Villanyszerelő"),
@@ -248,11 +250,15 @@ class Job(models.Model):
 
 IMAGE_MAX_SIDE = 1600
 IMAGE_QUALITY = 82
+# A tiny PNG can claim 12000×12000 px and take hundreds of MB to decode. Pillow refuses to open an image over twice
+# this many pixels (DecompressionBombError), and Django's ImageField turns that into an "invalid image" form error.
+Image.MAX_IMAGE_PIXELS = 40_000_000
 
 
 def shrink_image(file):
     """JPEG, a hosszabb oldal legfeljebb IMAGE_MAX_SIDE, az EXIF szerint elforgatva; az átlátszó rész fehér."""
     with Image.open(file) as source:
+        source.draft("RGB", (IMAGE_MAX_SIDE, IMAGE_MAX_SIDE))  # a JPEG is decoded at a reduced scale already
         image = ImageOps.exif_transpose(source)
         image.thumbnail((IMAGE_MAX_SIDE, IMAGE_MAX_SIDE))
         if image.mode != "RGB":
@@ -378,10 +384,6 @@ class ServiceListing(models.Model):
 
     def __str__(self):
         return self.title
-
-    @property
-    def price_text(self):
-        return format_price(self.price_amount, self.price_unit, self.price_from)
 
 
 class AppendOnlyQuerySet(models.QuerySet):

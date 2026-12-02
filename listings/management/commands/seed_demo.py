@@ -13,10 +13,9 @@ from accounts.models import Company, CompanyStatus, MasterProfile, Role, User
 from accounts.tokens import company_invitation_token_digest
 from listings.audit import delete_with_log
 from listings.geo import CITIES
-from listings.models import Ad, AdImage, Application, Category, DeletionLog, Job, Report, ServiceListing
+from listings.models import CATEGORY_NAMES, Ad, AdImage, Application, Category, DeletionLog, Job, Report, ServiceListing
 
 PASSWORD = "test1234"
-CATEGORIES = ["Villanyszerelő", "Vízszerelő", "Festő", "Asztalos", "Burkoló", "Lakatos"]
 
 # (e-mail, név, szakmák (az első a kulcsa a lenti táblákban), település, elérhető)
 MASTERS = [
@@ -164,26 +163,34 @@ class Command(BaseCommand):
                 "A seed_demo csak helyi gépen, DEBUG=1 mellett futhat: minden bemutató fiók jelszava ismert (test1234). "
                 "Éles vagy alagutas (DEBUG=0) környezetben tilos futtatni."
             )
-        categories = {name: Category.objects.get_or_create(name=name)[0] for name in CATEGORIES}
+        self.categories = {name: Category.objects.get_or_create(name=name)[0] for name in CATEGORY_NAMES}
+        self.seed_accounts()
+        self.seed_companies()
+        self.seed_ads()
+        self.seed_applications_and_jobs()
+        self.seed_services()
+        self.seed_moderation()
+        self.stdout.write(self.style.SUCCESS(f"Kész. Tesztfiókok jelszava: {PASSWORD}"))
 
-        # The saved place of the customer (Mesterek a közelben loads it after login).
+    def seed_accounts(self):
+        """Customers (the first one with a saved place: Mesterek a közelben loads it after login), support, masters."""
         lat, lng = CITIES["Szabadka"]
-        customer = self.account(CUSTOMER, "Teszt Felhasználó", Role.USER, "+381 60 100 0001",
-                                location_text="Szabadka", latitude=lat, longitude=lng)
-        support = self.account(SUPPORT, "Ügyfélszolgálat", Role.SUPPORT)
-
-        masters = {}
-        profiles = {}
+        self.customer = self.account(CUSTOMER, "Teszt Felhasználó", Role.USER, "+381 60 100 0001",
+                                     location_text="Szabadka", latitude=lat, longitude=lng)
+        self.second_customer = self.account(SECOND_CUSTOMER, "Második Felhasználó", Role.USER, "+381 60 100 0002")
+        self.support = self.account(SUPPORT, "Ügyfélszolgálat", Role.SUPPORT)
+        self.masters, self.profiles = {}, {}
         for i, (email, name, professions, city, available) in enumerate(MASTERS, start=1):
             phone = f"+381 60 200 000{i}"
             user = self.account(email, name, Role.MASTER, phone)
             lat, lng = CITIES[city]
-            profiles[email], _ = MasterProfile.objects.update_or_create(user=user, defaults={
+            self.profiles[email], _ = MasterProfile.objects.update_or_create(user=user, defaults={
                 "service_area": city, "contact": phone, "latitude": lat, "longitude": lng, "is_available": available,
             })
-            profiles[email].professions.add(*(categories[profession] for profession in professions))
-            masters[professions[0]] = user
+            self.profiles[email].professions.add(*(self.categories[profession] for profession in professions))
+            self.masters[professions[0]] = user
 
+    def seed_companies(self):
         for email, name, tax_number, office, contact, status, company_masters in COMPANIES:
             user = self.account(email, contact, Role.COMPANY)
             company, _ = Company.objects.update_or_create(user=user, defaults={
@@ -191,8 +198,8 @@ class Command(BaseCommand):
                 "status": status,
             })
             for master_email in company_masters:
-                profiles[master_email].company = company
-                profiles[master_email].save(update_fields=["company"])
+                self.profiles[master_email].company = company
+                self.profiles[master_email].save(update_fields=["company"])
             if status == CompanyStatus.APPROVED:
                 # Valid again for a week from every run (an expired one would drop off the list).
                 company.invitations.pending().update_or_create(
@@ -201,18 +208,24 @@ class Command(BaseCommand):
                                      "expires_at": timezone.now() + INVITATION_LIFETIME},
                 )
 
-        second_customer = self.account(SECOND_CUSTOMER, "Második Felhasználó", Role.USER, "+381 60 100 0002")
-
-        ads = {}
-        for owner, rows in ((customer, ADS), (second_customer, SECOND_CUSTOMER_ADS)):
+    def seed_ads(self):
+        self.ads = {}
+        for owner, rows in ((self.customer, ADS), (self.second_customer, SECOND_CUSTOMER_ADS)):
             for title, description, category, city, status, chosen in rows:
                 lat, lng = CITIES[city]
-                ads[title], _ = Ad.objects.get_or_create(owner=owner, title=title, defaults={
-                    "description": description, "category": categories[category],
+                self.ads[title], _ = Ad.objects.get_or_create(owner=owner, title=title, defaults={
+                    "description": description, "category": self.categories[category],
                     "location_text": city, "latitude": lat, "longitude": lng,
-                    "status": status, "chosen_master": masters[chosen] if chosen else None,
+                    "status": status, "chosen_master": self.masters[chosen] if chosen else None,
                 })
+        for title, names in DEMO_IMAGES:
+            self.add_images(self.ads[title], names)
 
+    def seed_applications_and_jobs(self):
+        for title, profession, message in APPLICATIONS:
+            Application.objects.get_or_create(ad=self.ads[title], master=self.masters[profession], defaults={
+                "message": message, "wants_more_images": title in WANTS_MORE_IMAGES,
+            })
         # The Munkáim page reads Jobs: one per ad that has a chosen master (an ad in progress is "assigned", the
         # done one is closed; JOB_STATUS lists the exceptions). get_or_create keeps a second run from duplicating
         # or resetting a job's state.
@@ -223,8 +236,8 @@ class Command(BaseCommand):
             now = timezone.now()
             job_status = JOB_STATUS.get(title, Job.Status.DONE if status == DONE else Job.Status.ASSIGNED)
             closed = {"closed_at": now, "customer_confirmed_at": now} if job_status == Job.Status.DONE else {}
-            job, _ = Job.objects.get_or_create(ad=ads[title], defaults={
-                "master": masters[chosen], "status": job_status, **closed,
+            job, _ = Job.objects.get_or_create(ad=self.ads[title], defaults={
+                "master": self.masters[chosen], "status": job_status, **closed,
             })
             if title in times:
                 # Only the time follows the day the seed runs (so the calendar of this week is never empty); the
@@ -235,39 +248,31 @@ class Command(BaseCommand):
                     job.scheduled_at = scheduled_at
                     job.save(update_fields=["scheduled_at"])
 
-        for title, profession, message in APPLICATIONS:
-            Application.objects.get_or_create(ad=ads[title], master=masters[profession], defaults={
-                "message": message, "wants_more_images": title in WANTS_MORE_IMAGES,
-            })
-
+    def seed_services(self):
         for profession, title, description, category, area, amount, unit, price_from in SERVICES:
-            fields = {"description": description, "category": categories[category], "service_area": area}
+            fields = {"description": description, "category": self.categories[category], "service_area": area}
             if amount is None:
                 # The old style row (no exact price): created once, never reset, so pricing it by hand sticks.
-                ServiceListing.objects.get_or_create(master=masters[profession], title=title, defaults={
+                ServiceListing.objects.get_or_create(master=self.masters[profession], title=title, defaults={
                     **fields, "price_category": ServiceListing.PriceCategory.LOW,
                 })
             else:
                 # update_or_create: a service seeded earlier (with the old price category only) gets its exact price;
                 # its old price_category is left as it is.
-                ServiceListing.objects.update_or_create(master=masters[profession], title=title, defaults={
+                ServiceListing.objects.update_or_create(master=self.masters[profession], title=title, defaults={
                     **fields, "price_amount": amount, "price_unit": unit, "price_from": price_from,
                 })
 
-        for title, names in DEMO_IMAGES:
-            self.add_images(ads[title], names)
-
+    def seed_moderation(self):
         for reporter, title, image_index, reason in REPORTS:
-            image = ads[title].images.all()[image_index] if image_index is not None else None
-            Report.objects.get_or_create(reporter=User.objects.get(email=reporter), ad=ads[title], image=image,
+            image = self.ads[title].images.all()[image_index] if image_index is not None else None
+            Report.objects.get_or_create(reporter=User.objects.get(email=reporter), ad=self.ads[title], image=image,
                                          defaults={"reason": reason})
-
         # The log is append-only, so this runs once: only while the support account has no entry yet.
-        if not DeletionLog.objects.filter(deleted_by=support).exists():
+        if not DeletionLog.objects.filter(deleted_by=self.support).exists():
             title, description, category, city = DELETED_AD
             lat, lng = CITIES[city]
-            spam = Ad.objects.create(owner=second_customer, title=title, description=description,
-                                     category=categories[category], location_text=city, latitude=lat, longitude=lng)
-            delete_with_log(support, spam, DELETION_REASON)
-
-        self.stdout.write(self.style.SUCCESS(f"Kész. Tesztfiókok jelszava: {PASSWORD}"))
+            spam = Ad.objects.create(owner=self.second_customer, title=title, description=description,
+                                     category=self.categories[category], location_text=city, latitude=lat,
+                                     longitude=lng)
+            delete_with_log(self.support, spam, DELETION_REASON)

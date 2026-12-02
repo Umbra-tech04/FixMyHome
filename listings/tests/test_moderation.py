@@ -10,7 +10,7 @@ from accounts.models import Role
 from listings.geo import CITIES
 from listings.models import Ad, AdImage, Application, DeletionLog, Report
 from listings.tests.test_reports import GIF
-from listings.tests.test_sprint1 import make_ad, make_master, make_user
+from listings.tests.test_sprint1 import make_ad, make_master, make_user, pins
 
 
 @override_settings(MEDIA_ROOT=tempfile.mkdtemp())
@@ -94,10 +94,12 @@ class SupportBrowsingTests(TestCase):
         lat, lng = CITIES["Szabadka"]
         self.assertEqual(self.client.get(reverse("listings:nearby_masters")).status_code, 200)
         self.client.post(reverse("listings:save_location"), {"location_text": "Szabadka"})
-        self.assertContains(self.client.get(reverse("listings:nearby_masters")), "<h3>bela</h3>", html=False)
-        masters = self.client.get(reverse("listings:api_masters"), {"lat": lat, "lng": lng}).json()["masters"]
-        self.assertEqual([(m["profession"], m["professions"], m["request_url"]) for m in masters],
-                         [("Vízszerelő", ["Vízszerelő"], None)])
+        response = self.client.get(reverse("listings:nearby_masters"))
+        self.assertContains(response, "<h3>bela</h3>", html=False)
+        self.assertEqual(pins(response), [(str(lat), str(lng))])
+        self.assertEqual([str(p.trade) for p in response.context["masters"]], ["Vízszerelő"])
+        # Only a customer can ask for an offer: the support's page has no link to the ad form.
+        self.assertNotContains(response, reverse("listings:ad_create"))
 
     def test_support_lists_every_ad_and_filters_by_status(self):
         owner = make_user("anna@example.com")

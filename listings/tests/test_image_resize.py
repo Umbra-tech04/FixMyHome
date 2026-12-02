@@ -53,3 +53,20 @@ class ImageResizeTests(TestCase):
         })
         stored = Image.open(AdImage.objects.get().image.path)
         self.assertEqual((stored.format, stored.size), ("JPEG", (1600, 1067)))
+
+    def test_a_decompression_bomb_is_refused_by_the_form(self):
+        # 81 megapixels in a few hundred kB: over twice Image.MAX_IMAGE_PIXELS, so Pillow does not even decode it.
+        bomb = upload("bomba.png", Image.new("L", (9000, 9000)), "PNG")
+        self.assertLess(bomb.size, 1_000_000)
+        self.client.force_login(self.ad.owner)
+        response = self.client.post(reverse("listings:ad_create"), {
+            "title": "Csap", "description": "Csöpög.", "category": Category.objects.get(name="Vízszerelő").pk,
+            "location_text": "Szabadka", "images": [bomb],
+        })
+        self.assertEqual(response.status_code, 200)
+        self.assertTrue(response.context["form"].errors["images"])
+        self.assertFalse(AdImage.objects.exists())
+
+    def test_a_big_jpeg_is_shrunk_too(self):
+        __, stored = self.stored(upload("nagy.jpg", Image.new("RGB", (4000, 3000), "blue"), "JPEG"))
+        self.assertEqual((stored.format, stored.size), ("JPEG", (1600, 1200)))

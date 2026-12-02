@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 20:22+0100\n"
+"POT-Creation-Date: 2026-12-02 21:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -18,7 +18,7 @@ msgstr ""
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
 "n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: admin.py:51 models.py:180 models.py:206
+#: admin.py:51 models.py:190 models.py:211
 msgid "szakmák"
 msgstr "zanimanja"
 
@@ -183,159 +183,163 @@ msgstr ""
 "Već pripadaš drugoj firmi. Majstor istovremeno može da pripada samo jednoj "
 "firmi."
 
-#: models.py:15
+#: models.py:16
 msgid "Felhasználó"
 msgstr "Korisnik"
 
-#: models.py:16
+#: models.py:17
 msgid "Mester"
 msgstr "Majstor"
 
-#: models.py:17
+#: models.py:18
 msgid "Ügyfélszolgálat"
 msgstr "Korisnička podrška"
 
-#: models.py:18
+#: models.py:19
 msgid "Cég"
 msgstr "Firma"
 
-#: models.py:48 models.py:144
+#: models.py:55 models.py:154
 msgid "e-mail"
 msgstr "e-pošta"
 
-#: models.py:49
+#: models.py:56
 msgid "név"
 msgstr "ime"
 
-#: models.py:51
+#: models.py:58
 msgid "telefon"
 msgstr "telefon"
 
-#: models.py:52
+#: models.py:59
 msgid "szerepkör"
 msgstr "uloga"
 
-#: models.py:55
+#: models.py:62
 msgid "e-mail megerősítve"
 msgstr "e-pošta potvrđena"
 
-#: models.py:57
+#: models.py:64
 msgid "hely"
 msgstr "mesto"
 
-#: models.py:58 models.py:183
+#: models.py:65 models.py:193
 msgid "szélesség"
 msgstr "geografska širina"
 
-#: models.py:59 models.py:184
+#: models.py:66 models.py:194
 msgid "hosszúság"
 msgstr "geografska dužina"
 
-#: models.py:72
+#: models.py:69
+msgid "nyelv"
+msgstr "jezik"
+
+#: models.py:82
 msgid "Ezzel az e-mail-címmel már van fiók."
 msgstr "Nalog sa ovom adresom e-pošte već postoji."
 
-#: models.py:74
+#: models.py:84
 msgid "Az e-mail-cím nem lehet üres."
 msgstr "Adresa e-pošte ne može biti prazna."
 
-#: models.py:75
+#: models.py:85
 msgid "Érvénytelen szerepkör."
 msgstr "Nevažeća uloga."
 
-#: models.py:98
+#: models.py:108
 msgid "Jóváhagyásra vár"
 msgstr "Čeka odobrenje"
 
-#: models.py:99
+#: models.py:109
 msgid "Jóváhagyva"
 msgstr "Odobrena"
 
-#: models.py:100
+#: models.py:110
 msgid "Elutasítva"
 msgstr "Odbijena"
 
-#: models.py:105
+#: models.py:115
 msgid "cégnév"
 msgstr "naziv firme"
 
-#: models.py:106
+#: models.py:116
 msgid "adószám (PIB)"
 msgstr "poreski broj (PIB)"
 
-#: models.py:107
+#: models.py:117
 msgid "székhely"
 msgstr "sedište"
 
-#: models.py:108
+#: models.py:118
 msgid "kapcsolattartó"
 msgstr "kontakt osoba"
 
-#: models.py:109
+#: models.py:119
 msgid "jóváhagyási állapot"
 msgstr "status odobrenja"
 
-#: models.py:110
+#: models.py:120
 msgid "elutasítás indoklása"
 msgstr "razlog odbijanja"
 
-#: models.py:113
+#: models.py:123
 msgid "cég"
 msgstr "firma"
 
-#: models.py:114
+#: models.py:124
 msgid "cégek"
 msgstr "firme"
 
-#: models.py:116
+#: models.py:126
 msgid "A cégnév nem lehet üres."
 msgstr "Naziv firme ne može biti prazan."
 
-#: models.py:117
+#: models.py:127
 msgid "Az adószám nem lehet üres."
 msgstr "PIB ne može biti prazan."
 
-#: models.py:118
+#: models.py:128
 msgid "A székhely nem lehet üres."
 msgstr "Sedište ne može biti prazno."
 
-#: models.py:119
+#: models.py:129
 msgid "A kapcsolattartó nem lehet üres."
 msgstr "Kontakt osoba ne može biti prazna."
 
-#: models.py:120
+#: models.py:130
 msgid "Érvénytelen jóváhagyási állapot."
 msgstr "Nevažeći status odobrenja."
 
-#: models.py:128
+#: models.py:138
 msgid "Aktív"
 msgstr "Aktivna"
 
-#: models.py:129
+#: models.py:139
 msgid "Lejárt"
 msgstr "Istekla"
 
-#: models.py:130
+#: models.py:140
 msgid "Visszavont"
 msgstr "Povučena"
 
-#: models.py:131
+#: models.py:141
 msgid "Elfogadott"
 msgstr "Prihvaćena"
 
-#: models.py:181
+#: models.py:191
 msgid "működési terület"
 msgstr "područje rada"
 
-#: models.py:182
+#: models.py:192
 msgid "elérhetőség"
 msgstr "kontakt"
 
-#: models.py:185
+#: models.py:195
 msgid "most elérhető"
 msgstr "trenutno dostupan"
 
-#: models.py:201 models.py:205
+#: models.py:206 models.py:210
 msgid "szakma"
 msgstr "zanimanje"
 
