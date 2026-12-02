@@ -13,6 +13,8 @@
 (() => {
   window.FMH_CONFIRM = true; // a base.html natív confirm() fallbackja így nem kérdez másodszor
 
+  // A szövegeket a Django JavaScriptCatalog (/jsi18n/) fordítja; nélküle a magyar marad.
+  const gettext = window.gettext || (s => s);
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -30,7 +32,7 @@
     setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 300); }, level === 'error' ? 6000 : 3600);
   }
 
-  function modal({ title, body = '', ok = 'Rendben', okClass = 'btn-primary', cancel = 'Mégse' }) {
+  function modal({ title, body = '', ok = gettext('Rendben'), okClass = 'btn-primary', cancel = gettext('Mégse') }) {
     return new Promise(resolve => {
       const d = document.createElement('dialog');
       d.className = 'modal';
@@ -62,15 +64,15 @@
       btn.addEventListener('click', e => {
         e.preventDefault();
         const fail = msg => { toast(msg, 'error'); text?.focus(); };
-        if (!navigator.geolocation || !lat || !lng) return fail('A helymeghatározás nem elérhető – írd be a települést.');
+        if (!navigator.geolocation || !lat || !lng) return fail(gettext('A helymeghatározás nem elérhető – írd be a települést.'));
         btn.disabled = true;
         navigator.geolocation.getCurrentPosition(
           p => {
             lat.value = p.coords.latitude.toFixed(6); lng.value = p.coords.longitude.toFixed(6);
-            if (btn.dataset.geolocate === 'fill') { btn.disabled = false; toast('Megvan a helyed – ne felejtsd el menteni.'); }
+            if (btn.dataset.geolocate === 'fill') { btn.disabled = false; toast(gettext('Megvan a helyed – ne felejtsd el menteni.')); }
             else form.submit();
           },
-          () => { btn.disabled = false; fail('Nem kaptunk helyengedélyt – írd be a települést vagy irányítószámot.'); },
+          () => { btn.disabled = false; fail(gettext('Nem kaptunk helyengedélyt – írd be a települést vagy irányítószámot.')); },
           { timeout: 10000, maximumAge: 300000 });
       });
     });
@@ -86,8 +88,8 @@
       </div>
       ${services}
       <div class="card-facts"><span>${PIN}${esc(m.city)}</span></div>
-      <p class="rating-none">Még nincs értékelés</p>
-      <div class="card-actions"><a class="btn btn-secondary btn-sm" href="${esc(m.request_url)}">Ajánlatot kérek</a></div>
+      <p class="rating-none">${esc(gettext('Még nincs értékelés'))}</p>
+      <div class="card-actions"><a class="btn btn-secondary btn-sm" href="${esc(m.request_url)}">${esc(gettext('Ajánlatot kérek'))}</a></div>
     </div>`;
   }
 
@@ -96,7 +98,7 @@
     if (!el || !window.L) return;
     let wrap = el.closest('.map-wrap');
     if (!wrap) { wrap = document.createElement('div'); wrap.className = 'map-wrap'; el.before(wrap); wrap.append(el); }
-    wrap.insertAdjacentHTML('beforeend', '<div class="sheet"><button type="button" class="btn btn-ghost btn-sm sheet-close" aria-label="Bezárás">✕</button><div class="sheet-body"></div></div>');
+    wrap.insertAdjacentHTML('beforeend', `<div class="sheet"><button type="button" class="btn btn-ghost btn-sm sheet-close" aria-label="${esc(gettext('Bezárás'))}">✕</button><div class="sheet-body"></div></div>`);
     const sheet = $('.sheet', wrap);
     $('.sheet-close', sheet).onclick = () => sheet.classList.remove('open');
 
@@ -118,7 +120,7 @@
         .then(data => {
           const color = getComputedStyle(document.body).getPropertyValue('--ink').trim();
           if (Number.isFinite(center[0])) {
-            L.marker(center, { title: 'Itt vagy', icon: L.divIcon({ className: '', html: '<div class="map-me"></div>', iconSize: [18, 18] }) }).addTo(map);
+            L.marker(center, { title: gettext('Itt vagy'), icon: L.divIcon({ className: '', html: '<div class="map-me"></div>', iconSize: [18, 18] }) }).addTo(map);
             const circle = L.circle(center, { radius: data.radius_km * 1000, color, weight: 2, fillOpacity: .06 }).addTo(map);
             map.fitBounds(circle.getBounds());
           }
@@ -133,9 +135,9 @@
               sheet.classList.add('open');
             });
           });
-          if (!data.masters.length && data.suggest_radius) toast(`Ebben a körzetben nincs mester – próbáld ${data.suggest_radius} km-rel.`, 'error');
+          if (!data.masters.length && data.suggest_radius) toast(gettext('Ebben a körzetben nincs mester – próbáld %s km-rel.').replace('%s', data.suggest_radius), 'error');
         })
-        .catch(() => toast('A térkép adatai most nem tölthetők be.', 'error'));
+        .catch(() => toast(gettext('A térkép adatai most nem tölthetők be.'), 'error'));
     };
 
     draw();
@@ -150,7 +152,7 @@
       const render = () => {
         urls.forEach(URL.revokeObjectURL);
         urls = [...input.files].map(f => URL.createObjectURL(f));
-        thumbs.innerHTML = urls.map((u, i) => `<figure><img src="${u}" alt="${esc(input.files[i].name)}"><button type="button" data-del="${i}" aria-label="Kép eltávolítása">×</button></figure>`).join('');
+        thumbs.innerHTML = urls.map((u, i) => `<figure><img src="${u}" alt="${esc(input.files[i].name)}"><button type="button" data-del="${i}" aria-label="${esc(gettext('Kép eltávolítása'))}">×</button></figure>`).join('');
       };
       input.addEventListener('change', render);
       thumbs.addEventListener('click', e => {
@@ -172,7 +174,7 @@
       const ok = await modal({
         title: form.dataset.confirm,
         body: form.dataset.confirmBody,
-        ok: form.dataset.confirmOk || sub?.textContent.trim() || 'Rendben',
+        ok: form.dataset.confirmOk || sub?.textContent.trim() || gettext('Rendben'),
         okClass: sub?.classList.contains('btn-danger') || form.querySelector('.btn-danger') ? 'btn-danger' : 'btn-primary',
       });
       if (!ok) return;

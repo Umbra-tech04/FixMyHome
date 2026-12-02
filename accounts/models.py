@@ -2,16 +2,17 @@ from django.contrib.auth.models import AbstractUser, BaseUserManager
 from django.core.exceptions import ValidationError
 from django.db import models, transaction
 from django.db.models.functions import Lower
+from django.utils.translation import gettext_lazy as _
 
 from accounts.validators import normalize_name, normalize_phone, validate_email_address, validate_name, validate_phone
 from config.db_constraints import coordinate_constraints, not_empty, one_of
 
 
 class Role(models.TextChoices):
-    USER = "user", "Felhasználó"
-    MASTER = "master", "Mester"
-    SUPPORT = "support", "Ügyfélszolgálat"
-    COMPANY = "company", "Cég"
+    USER = "user", _("Felhasználó")
+    MASTER = "master", _("Mester")
+    SUPPORT = "support", _("Ügyfélszolgálat")
+    COMPANY = "company", _("Cég")
 
 
 class UserManager(BaseUserManager):
@@ -41,14 +42,14 @@ class UserManager(BaseUserManager):
 
 class User(AbstractUser):
     username = None
-    email = models.EmailField("e-mail", unique=True, validators=[validate_email_address])
-    name = models.CharField("név", max_length=150, validators=[validate_name])
+    email = models.EmailField(_("e-mail"), unique=True, validators=[validate_email_address])
+    name = models.CharField(_("név"), max_length=150, validators=[validate_name])
     # Új adat E.164 alakban (+381641234567); a régi adatokat nem alakítjuk át, csak a következő mentéskor.
-    phone = models.CharField("telefon", max_length=30, blank=True, validators=[validate_phone])
-    role = models.CharField("szerepkör", max_length=20, choices=Role.choices, default=Role.USER)
+    phone = models.CharField(_("telefon"), max_length=30, blank=True, validators=[validate_phone])
+    role = models.CharField(_("szerepkör"), max_length=20, choices=Role.choices, default=Role.USER)
     # True by default: existing rows, seed_demo, the admin and createsuperuser all give verified accounts.
     # Only the public registration form sets it to False explicitly (accounts.forms.RegistrationForm).
-    email_verified = models.BooleanField("e-mail megerősítve", default=True)
+    email_verified = models.BooleanField(_("e-mail megerősítve"), default=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["name"]
@@ -61,10 +62,10 @@ class User(AbstractUser):
             # "Anna@x.hu" next to "anna@x.hu". unique=True stays (the admin's field error comes from it).
             models.UniqueConstraint(
                 Lower("email"), name="accounts_user_email_ci_unique",
-                violation_error_message="Ezzel az e-mail-címmel már van fiók.",
+                violation_error_message=_("Ezzel az e-mail-címmel már van fiók."),
             ),
-            not_empty("email", "accounts_user_email_not_empty", "Az e-mail-cím nem lehet üres."),
-            one_of("role", Role, "accounts_user_role_valid", "Érvénytelen szerepkör."),
+            not_empty("email", "accounts_user_email_not_empty", _("Az e-mail-cím nem lehet üres.")),
+            one_of("role", Role, "accounts_user_role_valid", _("Érvénytelen szerepkör.")),
         ]
 
     def clean(self):
@@ -87,12 +88,12 @@ class User(AbstractUser):
 
 class MasterProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name="master_profile")
-    profession = models.ForeignKey("listings.Category", on_delete=models.PROTECT, verbose_name="szakma")
-    service_area = models.CharField("működési terület", max_length=200)
-    contact = models.CharField("elérhetőség", max_length=200)
-    latitude = models.FloatField("szélesség", null=True, blank=True)
-    longitude = models.FloatField("hosszúság", null=True, blank=True)
-    is_available = models.BooleanField("most elérhető", default=True)
+    profession = models.ForeignKey("listings.Category", on_delete=models.PROTECT, verbose_name=_("szakma"))
+    service_area = models.CharField(_("működési terület"), max_length=200)
+    contact = models.CharField(_("elérhetőség"), max_length=200)
+    latitude = models.FloatField(_("szélesség"), null=True, blank=True)
+    longitude = models.FloatField(_("hosszúság"), null=True, blank=True)
+    is_available = models.BooleanField(_("most elérhető"), default=True)
 
     class Meta:
         constraints = coordinate_constraints("accounts_masterprofile")

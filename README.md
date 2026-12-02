@@ -203,6 +203,25 @@ A V2 kinézet mintája a `design-v2/`. A Django egyetlen stíluslapja a `static/
 - **Mobil (900 px alatt):** ugyanaz a kinézet, mint gépen: a `@media` blokkban csak elrendezés változhat (oszlopok, sorrend, méret, térköz), szín, keret, árnyék és animáció nem. Minden gomb és link legalább 44 px magas.
 - JS-hookok (`static/js/fixmyhome.js`): `.sb-toggle`, `[data-geolocate]`, `#map[data-api]`, `input[data-preview]`, `form[data-confirm]`.
 
+## Fordítás (magyar + szerb latin)
+
+Az app kétnyelvű: magyar (alapértelmezett) és szerb latin (`sr-latn`). A nyelvet az oldalsáv HU / SR gombja állítja (sütiben marad), ennek hiányában a böngésző `Accept-Language` fejléce. Az URL-ek mindkét nyelven magyarok.
+
+- **Új szöveg:** a forrásban mindig magyarul írd, és jelöld meg. Pythonban `gettext_lazy` (modellek, űrlapok, modulszintű konstansok) vagy `gettext` (nézetek, a kérés közben), sablonban `{% load i18n %}` + `{% translate "…" %}` / `{% blocktranslate %}`, JS-ben `gettext("…")`. Változót ne f-stringgel tegyél bele, hanem `_("… %(nev)s …") % {"nev": …}` alakban, hogy a fordító lássa.
+- **Melyik mappába kerül:** a `.py` fájlok szövegei az app saját mappájába (`accounts/locale/`, `listings/locale/`), a sablonoké és a JS-é a gyökér `locale/` mappába (`django.po`, illetve `djangojs.po`).
+- **Kigyűjtés és fordítás** (szerb fájl: `…/locale/sr_Latn/LC_MESSAGES/*.po`, a `msgstr ""` sorokat kell kitölteni):
+
+  ```bash
+  cd listings && python ../manage.py makemessages -l sr_Latn && cd ..   # ugyanígy: cd accounts
+  python manage.py makemessages -l sr_Latn -e html,txt -i '*.py' -i 'design*' -i docs   # sablonok → locale/
+  python manage.py makemessages -d djangojs -l sr_Latn -i 'design*' -i docs -i static/vendor   # JS → locale/
+  python manage.py compilemessages -l sr_Latn
+  ```
+
+- A lefordított `.mo` fájlok is a repóba kerülnek, így a többieknek nem kell fordítaniuk. A `compilemessages`-hez a `gettext` csomag kell (`sudo apt install gettext`).
+- A `makemessages` a `#, fuzzy` jelű (tippelt) sorokat nem fordítja le: ellenőrizd őket, majd töröld a jelölést.
+- **Ami nem fordul:** az adatbázisban tárolt szöveg (a hirdetések, a felhasználók adatai, a törlési napló bejegyzései) és a települések nevei. A szakmák nevei a fordítási fájlból jönnek (`Category.__str__`); új szakmánál a nevét a `listings/models.py` `CATEGORY_NAMES` listájába is fel kell venni.
+
 ## Csapatmunka (git)
 
 - A `main` ág stabil, nem commitolunk rá közvetlenül.

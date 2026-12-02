@@ -8,6 +8,7 @@ from disposable_email_domains import blocklist as DISPOSABLE_DOMAINS
 from django.core.exceptions import ValidationError
 from django.core.validators import EmailValidator
 from django.utils.deconstruct import deconstructible
+from django.utils.translation import gettext_lazy as _
 
 EMAIL_MAX_LENGTH = 254
 NAME_MIN_LENGTH, NAME_MAX_LENGTH = 2, 150
@@ -29,7 +30,7 @@ NAME_PUNCTUATION = frozenset(" -'’.")
 class StrictEmailValidator(EmailValidator):
     """Django's EmailValidator, but no "localhost" and no IP-literal domains: the domain needs a dot and a TLD."""
 
-    message = "Érvényes e-mail-címet adj meg (pl. nev@pelda.hu)."
+    message = _("Érvényes e-mail-címet adj meg (pl. nev@pelda.hu).")
 
     def __init__(self):
         super().__init__(message=self.message, allowlist=[])
@@ -51,14 +52,17 @@ def is_disposable_domain(domain: str) -> bool:
 def validate_email_address(value: str) -> None:
     email = value.strip().lower()
     if len(email) > EMAIL_MAX_LENGTH:
-        raise ValidationError(f"Az e-mail-cím legfeljebb {EMAIL_MAX_LENGTH} karakter lehet.", code="max_length")
+        raise ValidationError(
+            _("Az e-mail-cím legfeljebb %(limit)d karakter lehet."), code="max_length",
+            params={"limit": EMAIL_MAX_LENGTH},
+        )
     _strict_email(email)
     if is_disposable_domain(email.rpartition("@")[2]):
-        raise ValidationError("Eldobható e-mail-cím nem használható, adj meg egy állandó címet.", code="disposable")
+        raise ValidationError(_("Eldobható e-mail-cím nem használható, adj meg egy állandó címet."), code="disposable")
 
 
 def _parse_phone(value: str) -> phonenumbers.PhoneNumber:
-    error = ValidationError("Érvényes telefonszámot adj meg, pl. +381 64 123 4567.", code="invalid_phone")
+    error = ValidationError(_("Érvényes telefonszámot adj meg, pl. +381 64 123 4567."), code="invalid_phone")
     raw = value.strip()
     if len(raw) > PHONE_MAX_LENGTH or not PHONE_CHARS.match(raw):
         raise error
@@ -87,7 +91,7 @@ def normalize_name(value: str) -> str:
 def validate_name(value: str) -> None:
     name = normalize_name(value)
     error = ValidationError(
-        "Add meg a teljes neved: 2–150 karakter, csak betűk, szóköz, kötőjel, aposztróf és pont.",
+        _("Add meg a teljes neved: 2–150 karakter, csak betűk, szóköz, kötőjel, aposztróf és pont."),
         code="invalid_name",
     )
     if not NAME_MIN_LENGTH <= len(name) <= NAME_MAX_LENGTH:
@@ -104,4 +108,4 @@ def validate_name(value: str) -> None:
 
 def validate_no_angle_brackets(value: str) -> None:
     if "<" in value or ">" in value:
-        raise ValidationError("A < és > jel nem használható.", code="angle_brackets")
+        raise ValidationError(_("A < és > jel nem használható."), code="angle_brackets")

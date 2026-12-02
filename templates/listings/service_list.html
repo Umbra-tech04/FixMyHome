@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% load fmh %}
-{% block title %}Szolgáltatásaim{% endblock %}
+{% load fmh i18n %}
+{% block title %}{% translate "Szolgáltatásaim" %}{% endblock %}
 {% block content %}
   <div class="page-head">
-    <div><p class="eyebrow">Mester · Amit meghirdetsz</p><h1 class="page-title">Szolgáltatásaim</h1><p class="page-lead">Amit itt meghirdetsz, azt látják az ügyfelek. Szüneteltetni és törölni is tudod.</p></div>
-    <a class="btn btn-primary" href="{% url 'listings:service_create' %}">Új szolgáltatás</a>
+    <div><p class="eyebrow">{% translate "Mester · Amit meghirdetsz" %}</p><h1 class="page-title">{% translate "Szolgáltatásaim" %}</h1><p class="page-lead">{% translate "Amit itt meghirdetsz, azt látják az ügyfelek. Szüneteltetni és törölni is tudod." %}</p></div>
+    <a class="btn btn-primary" href="{% url 'listings:service_create' %}">{% translate "Új szolgáltatás" %}</a>
   </div>
   {% if services %}
     <ul class="svc-list">
@@ -18,12 +18,12 @@
           </div>
           <div class="svc-side">
             <form method="post" action="{% url 'listings:service_toggle' service.pk %}">
-              {% csrf_token %}<button type="submit" class="switch" aria-pressed="{% if service.is_active %}true{% else %}false{% endif %}"><span class="knob" aria-hidden="true"></span>{% if service.is_active %}Közzétéve<span class="sr-only"> – szüneteltetés</span>{% else %}Szünetel<span class="sr-only"> – közzététel</span>{% endif %}</button>
+              {% csrf_token %}<button type="submit" class="switch" aria-pressed="{% if service.is_active %}true{% else %}false{% endif %}"><span class="knob" aria-hidden="true"></span>{% if service.is_active %}{% translate "Közzétéve" %}<span class="sr-only"> – {% translate "szüneteltetés" %}</span>{% else %}{% translate "Szünetel" %}<span class="sr-only"> – {% translate "közzététel" %}</span>{% endif %}</button>
             </form>
             <div class="svc-actions">
-              <a class="btn btn-ghost btn-sm" href="{% url 'listings:service_edit' service.pk %}">Szerkesztés<span class="sr-only">: {{ service.title }}</span></a>
-              <form method="post" action="{% url 'listings:service_delete' service.pk %}" data-confirm="Biztosan törlöd?" data-confirm-body="A(z) „{{ service.title }}” szolgáltatás végleg törlődik." data-confirm-ok="Törlés">
-                {% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm svc-del">Törlés<span class="sr-only">: {{ service.title }}</span></button>
+              <a class="btn btn-ghost btn-sm" href="{% url 'listings:service_edit' service.pk %}">{% translate "Szerkesztés" %}<span class="sr-only">: {{ service.title }}</span></a>
+              <form method="post" action="{% url 'listings:service_delete' service.pk %}" data-confirm="{% translate "Biztosan törlöd?" %}" data-confirm-body="{% blocktranslate with title=service.title %}A(z) „{{ title }}” szolgáltatás végleg törlődik.{% endblocktranslate %}" data-confirm-ok="{% translate "Törlés" %}">
+                {% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm svc-del">{% translate "Törlés" %}<span class="sr-only">: {{ service.title }}</span></button>
               </form>
             </div>
           </div>
@@ -33,9 +33,9 @@
   {% else %}
     <div class="empty-state">
       {% icon "tool" %}
-      <h3>Még nincs szolgáltatásod</h3>
-      <p>Hirdesd meg, mit vállalsz, így az ügyfelek könnyebben megtalálnak.</p>
-      <a class="btn btn-secondary" href="{% url 'listings:service_create' %}">Új szolgáltatás</a>
+      <h3>{% translate "Még nincs szolgáltatásod" %}</h3>
+      <p>{% translate "Hirdesd meg, mit vállalsz, így az ügyfelek könnyebben megtalálnak." %}</p>
+      <a class="btn btn-secondary" href="{% url 'listings:service_create' %}">{% translate "Új szolgáltatás" %}</a>
     </div>
   {% endif %}
 {% endblock %}

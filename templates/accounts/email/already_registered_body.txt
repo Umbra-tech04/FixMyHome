@@ -1,13 +1,13 @@
-{% autoescape off %}Szia, {{ user.name }}!
+{% load i18n %}{% autoescape off %}{% blocktranslate with name=user.name %}Szia, {{ name }}!{% endblocktranslate %}
 
-Valaki ezzel az e-mail-címmel próbált regisztrálni ezen az oldalon: {{ site_name }}. Ehhez a címhez már tartozik fiók.
+{% blocktranslate %}Valaki ezzel az e-mail-címmel próbált regisztrálni ezen az oldalon: {{ site_name }}. Ehhez a címhez már tartozik fiók.{% endblocktranslate %}
 
-Ha te voltál, lépj be: {{ login_url }}
+{% blocktranslate %}Ha te voltál, lépj be: {{ login_url }}{% endblocktranslate %}
 
-Ha nem emlékszel a jelszavadra: {{ password_reset_url }}
+{% blocktranslate %}Ha nem emlékszel a jelszavadra: {{ password_reset_url }}{% endblocktranslate %}
 
-Ha nem te voltál, nincs teendőd, a fiókod biztonságban van.
+{% translate "Ha nem te voltál, nincs teendőd, a fiókod biztonságban van." %}
 
-Üdvözlettel:
+{% translate "Üdvözlettel:" %}
 {{ site_name }}
 {% endautoescape %}

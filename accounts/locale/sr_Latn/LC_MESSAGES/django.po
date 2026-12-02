@@ -1,0 +1,187 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-02 14:47+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: sr_Latn\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+#: forms.py:28
+msgid "Név"
+msgstr "Ime"
+
+#: forms.py:29 forms.py:147
+msgid "E-mail"
+msgstr "E-pošta"
+
+#: forms.py:30
+msgid "Telefon"
+msgstr "Telefon"
+
+#: forms.py:31
+msgid "Jelszó"
+msgstr "Lozinka"
+
+#: forms.py:32
+msgid "Jelszó újra"
+msgstr "Ponovite lozinku"
+
+#: forms.py:34
+msgid "Szerepkör"
+msgstr "Uloga"
+
+#: forms.py:35
+msgid "Szakma (csak mestereknek)"
+msgstr "Zanimanje (samo za majstore)"
+
+#: forms.py:39
+msgid "Működési terület (csak mestereknek)"
+msgstr "Područje rada (samo za majstore)"
+
+#: forms.py:43
+msgid "Elérhetőség (csak mestereknek)"
+msgstr "Kontakt (samo za majstore)"
+
+#: forms.py:69 forms.py:178
+msgid "A két jelszó nem egyezik."
+msgstr "Lozinke se ne podudaraju."
+
+#: forms.py:82
+msgid "Mestereknél ez a mező kötelező."
+msgstr "Za majstore je ovo polje obavezno."
+
+#: forms.py:84
+msgid "Ez a mező csak mester szerepkörnél adható meg."
+msgstr "Ovo polje se popunjava samo uz ulogu majstora."
+
+#: forms.py:129
+#, python-brace-format
+msgid ""
+"Még nem erősítetted meg az e-mail-címedet. Nyisd meg a levelünkben kapott "
+"linket, vagy <a href=\"{url}\">kérj új levelet</a>."
+msgstr "Još nisi potvrdio/la adresu e-pošte. Otvori link iz našeg mejla ili <a href=\"{url}\">zatraži novi mejl</a>."
+
+#: forms.py:182
+msgid "Új jelszó"
+msgstr "Nova lozinka"
+
+#: forms.py:183
+msgid "Új jelszó újra"
+msgstr "Ponovite novu lozinku"
+
+#: models.py:12
+msgid "Felhasználó"
+msgstr "Korisnik"
+
+#: models.py:13
+msgid "Mester"
+msgstr "Majstor"
+
+#: models.py:14
+msgid "Ügyfélszolgálat"
+msgstr "Korisnička podrška"
+
+#: models.py:15
+msgid "Cég"
+msgstr "Firma"
+
+#: models.py:45
+msgid "e-mail"
+msgstr "e-pošta"
+
+#: models.py:46
+msgid "név"
+msgstr "ime"
+
+#: models.py:48
+msgid "telefon"
+msgstr "telefon"
+
+#: models.py:49
+msgid "szerepkör"
+msgstr "uloga"
+
+#: models.py:52
+msgid "e-mail megerősítve"
+msgstr "e-pošta potvrđena"
+
+#: models.py:65
+msgid "Ezzel az e-mail-címmel már van fiók."
+msgstr "Nalog sa ovom adresom e-pošte već postoji."
+
+#: models.py:67
+msgid "Az e-mail-cím nem lehet üres."
+msgstr "Adresa e-pošte ne može biti prazna."
+
+#: models.py:68
+msgid "Érvénytelen szerepkör."
+msgstr "Nevažeća uloga."
+
+#: models.py:91
+msgid "szakma"
+msgstr "zanimanje"
+
+#: models.py:92
+msgid "működési terület"
+msgstr "područje rada"
+
+#: models.py:93
+msgid "elérhetőség"
+msgstr "kontakt"
+
+#: models.py:94
+msgid "szélesség"
+msgstr "geografska širina"
+
+#: models.py:95
+msgid "hosszúság"
+msgstr "geografska dužina"
+
+#: models.py:96
+msgid "most elérhető"
+msgstr "trenutno dostupan"
+
+#: validators.py:33
+msgid "Érvényes e-mail-címet adj meg (pl. nev@pelda.hu)."
+msgstr "Unesi ispravnu adresu e-pošte (npr. ime@primer.rs)."
+
+#: validators.py:56
+#, python-format
+msgid "Az e-mail-cím legfeljebb %(limit)d karakter lehet."
+msgstr "Adresa e-pošte može imati najviše %(limit)d karaktera."
+
+#: validators.py:61
+msgid "Eldobható e-mail-cím nem használható, adj meg egy állandó címet."
+msgstr "Privremena adresa e-pošte nije dozvoljena, unesi stalnu adresu."
+
+#: validators.py:65
+msgid "Érvényes telefonszámot adj meg, pl. +381 64 123 4567."
+msgstr "Unesi ispravan broj telefona, npr. +381 64 123 4567."
+
+#: validators.py:94
+msgid ""
+"Add meg a teljes neved: 2–150 karakter, csak betűk, szóköz, kötőjel, "
+"aposztróf és pont."
+msgstr "Unesi puno ime: 2–150 karaktera, samo slova, razmak, crtica, apostrof i tačka."
+
+#: validators.py:111
+msgid "A < és > jel nem használható."
+msgstr "Znakovi < i > nisu dozvoljeni."
+
+#: views.py:14
+msgid "Az e-mail-címedet megerősítettük, most már beléphetsz."
+msgstr "Tvoja adresa e-pošte je potvrđena, sada možeš da se prijaviš."
+
+#: views.py:15
+msgid "Jelszavad megváltozott, most már beléphetsz az új jelszóval."
+msgstr "Lozinka je promenjena, sada možeš da se prijaviš novom lozinkom."

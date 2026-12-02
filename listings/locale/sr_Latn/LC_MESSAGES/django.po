@@ -1,0 +1,492 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-02 14:47+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: sr_Latn\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+#: forms.py:23
+msgid "Érvénytelen koordináták."
+msgstr "Nevažeće koordinate."
+
+#: forms.py:29
+msgid ""
+"Ismeretlen település: válassz a listából, vagy engedélyezd a "
+"helymeghatározást."
+msgstr "Nepoznato mesto: izaberi sa liste ili dozvoli određivanje lokacije."
+
+#: forms.py:44
+#, python-format
+msgid "Legfeljebb %(limit)d képet tölthetsz fel."
+msgstr "Možeš da otpremiš najviše %(limit)d slika."
+
+#: forms.py:49
+msgid "Képek"
+msgstr "Slike"
+
+#: forms.py:54
+msgid "Cím"
+msgstr "Naslov"
+
+#: forms.py:54 forms.py:147
+msgid "Leírás"
+msgstr "Opis"
+
+#: forms.py:54 forms.py:84
+msgid "Szakma"
+msgstr "Zanimanje"
+
+#: forms.py:54 forms.py:84
+msgid "Település"
+msgstr "Mesto"
+
+#: forms.py:56
+msgid "Pl. Csöpög a konyhai csap"
+msgstr "Npr. Curi slavina u kuhinji"
+
+#: forms.py:57
+msgid "Mi a gond, mióta, mekkora a munka?"
+msgstr "U čemu je problem, od kada, koliki je posao?"
+
+#: forms.py:58
+msgid "Pl. Szabadka"
+msgstr "Npr. Subotica"
+
+#: forms.py:64
+msgid "Válassz…"
+msgstr "Izaberi…"
+
+#: forms.py:84
+msgid "Elérhetőség"
+msgstr "Kontakt"
+
+#: forms.py:85
+msgid "Most elérhető vagyok"
+msgstr "Trenutno sam dostupan"
+
+#: forms.py:99
+msgid "Település vagy cím"
+msgstr "Mesto ili adresa"
+
+#: forms.py:100
+msgid "Település vagy irsz."
+msgstr "Mesto ili poštanski broj"
+
+#: forms.py:115
+msgid "Rövid üzenet a hirdetőnek"
+msgstr "Kratka poruka oglašivaču"
+
+#: forms.py:121
+msgid "Legfeljebb 500 karakter lehet."
+msgstr "Najviše 500 karaktera."
+
+#: forms.py:126
+msgid "Mit jelentesz?"
+msgstr "Šta prijavljuješ?"
+
+#: forms.py:127
+msgid "Mi a gond vele?"
+msgstr "U čemu je problem?"
+
+#: forms.py:132
+msgid "A hirdetést"
+msgstr "Oglas"
+
+#: forms.py:133
+#, python-format
+msgid "A(z) %(number)d. képet"
+msgstr "Sliku br. %(number)d"
+
+#: forms.py:147
+msgid "Megnevezés"
+msgstr "Naziv"
+
+#: forms.py:147
+msgid "Kategória"
+msgstr "Kategorija"
+
+#: forms.py:148
+msgid "Működési terület"
+msgstr "Područje rada"
+
+#: forms.py:148
+msgid "Árkategória"
+msgstr "Cenovni rang"
+
+#: forms.py:151
+msgid "Pl. Háztartási villanyszerelés"
+msgstr "Npr. Kućne električne instalacije"
+
+#: forms.py:152
+msgid "Mit vállalsz pontosan?"
+msgstr "Šta tačno radiš?"
+
+#: forms.py:153
+msgid "Pl. Szabadka és 10 km"
+msgstr "Npr. Subotica i 10 km"
+
+#: models.py:12
+msgid "név"
+msgstr "ime"
+
+#: models.py:16
+msgid "A név nem lehet üres."
+msgstr "Ime ne može biti prazno."
+
+#: models.py:17 models.py:65 models.py:181
+msgid "kategória"
+msgstr "kategorija"
+
+#: models.py:18
+msgid "kategóriák"
+msgstr "kategorije"
+
+#: models.py:26
+msgid "Vízszerelő"
+msgstr "Vodoinstalater"
+
+#: models.py:27
+msgid "Villanyszerelő"
+msgstr "Električar"
+
+#: models.py:28
+msgid "Festő"
+msgstr "Moler"
+
+#: models.py:29
+msgid "Hegesztő"
+msgstr "Zavarivač"
+
+#: models.py:30
+msgid "Asztalos"
+msgstr "Stolar"
+
+#: models.py:31
+msgid "Kőműves"
+msgstr "Zidar"
+
+#: models.py:32
+msgid "Fűtésszerelő"
+msgstr "Instalater grejanja"
+
+#: models.py:33
+msgid "Burkoló"
+msgstr "Keramičar"
+
+#: models.py:34
+msgid "Lakatos"
+msgstr "Bravar"
+
+#: models.py:35
+msgid "Tetőfedő"
+msgstr "Krovopokrivač"
+
+#: models.py:41
+msgid "Nyitott"
+msgstr "Otvoren"
+
+#: models.py:42 views.py:321
+msgid "Folyamatban"
+msgstr "U toku"
+
+#: models.py:43 views.py:322
+msgid "Lezárva"
+msgstr "Završen"
+
+#: models.py:44
+msgid "Visszavonva"
+msgstr "Povučen"
+
+#: models.py:63
+msgid "cím"
+msgstr "naslov"
+
+#: models.py:64 models.py:180
+msgid "leírás"
+msgstr "opis"
+
+#: models.py:66
+msgid "helyszín"
+msgstr "lokacija"
+
+#: models.py:69
+msgid "állapot"
+msgstr "status"
+
+#: models.py:82
+msgid "Érvénytelen állapot."
+msgstr "Nevažeći status."
+
+#: models.py:86
+msgid "A hirdetés gazdája nem lehet a kiválasztott mester."
+msgstr "Vlasnik oglasa ne može biti izabrani majstor."
+
+#: models.py:88
+msgid "A cím nem lehet üres."
+msgstr "Naslov ne može biti prazan."
+
+#: models.py:95 models.py:258
+msgid "hirdetés"
+msgstr "oglas"
+
+#: models.py:96
+msgid "hirdetések"
+msgstr "oglasi"
+
+#: models.py:107
+#, python-format
+msgid "Ez az állapotváltás nem lehetséges: %(current)s → %(target)s."
+msgstr "Ova promena statusa nije moguća: %(current)s → %(target)s."
+
+#: models.py:137
+msgid "üzenet"
+msgstr "poruka"
+
+#: models.py:142
+msgid "jelentkezés"
+msgstr "prijava za posao"
+
+#: models.py:143
+msgid "jelentkezések"
+msgstr "prijave za posao"
+
+#: models.py:149
+msgid "Függőben"
+msgstr "Na čekanju"
+
+#: models.py:149
+msgid "Elfogadva"
+msgstr "Prihvaćeno"
+
+#: models.py:149
+msgid "Elutasítva"
+msgstr "Odbijeno"
+
+#: models.py:170
+msgid "Olcsó"
+msgstr "Povoljno"
+
+#: models.py:171
+msgid "Közepes"
+msgstr "Srednje"
+
+#: models.py:172
+msgid "Drága"
+msgstr "Skupo"
+
+#: models.py:179
+msgid "megnevezés"
+msgstr "naziv"
+
+#: models.py:182
+msgid "működési terület"
+msgstr "područje rada"
+
+#: models.py:183
+msgid "árkategória"
+msgstr "cenovni rang"
+
+#: models.py:184
+msgid "aktív"
+msgstr "aktivan"
+
+#: models.py:191
+msgid "Érvénytelen árkategória."
+msgstr "Nevažeći cenovni rang."
+
+#: models.py:192
+msgid "A megnevezés nem lehet üres."
+msgstr "Naziv ne može biti prazan."
+
+#: models.py:194
+msgid "szolgáltatás-hirdetés"
+msgstr "oglas za uslugu"
+
+#: models.py:195
+msgid "szolgáltatás-hirdetések"
+msgstr "oglasi za usluge"
+
+#: models.py:213
+msgid "törölte"
+msgstr "obrisao/la"
+
+#: models.py:216
+msgid "törölte (név, e-mail)"
+msgstr "obrisao/la (ime, e-pošta)"
+
+#: models.py:217 models.py:262
+msgid "mikor"
+msgstr "kada"
+
+#: models.py:218
+msgid "indok"
+msgstr "razlog"
+
+#: models.py:219
+msgid "típus"
+msgstr "tip"
+
+#: models.py:220
+msgid "azonosító"
+msgstr "ID"
+
+#: models.py:221
+msgid "törölt tartalom"
+msgstr "obrisani sadržaj"
+
+#: models.py:227
+msgid "Az indok nem lehet üres."
+msgstr "Razlog ne može biti prazan."
+
+#: models.py:228
+msgid "törlési naplóbejegyzés"
+msgstr "unos u dnevnik brisanja"
+
+#: models.py:229
+msgid "törlési napló"
+msgstr "dnevnik brisanja"
+
+#: models.py:244
+msgid "Sértő vagy durva tartalom"
+msgstr "Uvredljiv ili grub sadržaj"
+
+#: models.py:245
+msgid "Oda nem illő kép vagy szöveg"
+msgstr "Neprikladna slika ili tekst"
+
+#: models.py:246
+msgid "Csalás, átverés"
+msgstr "Prevara"
+
+#: models.py:247
+msgid "Reklám, kéretlen tartalom"
+msgstr "Reklama, neželjeni sadržaj"
+
+#: models.py:248
+msgid "Egyéb"
+msgstr "Ostalo"
+
+#: models.py:257
+msgid "jelentette"
+msgstr "prijavio/la"
+
+#: models.py:260
+msgid "kép"
+msgstr "slika"
+
+#: models.py:261
+msgid "ok"
+msgstr "razlog"
+
+#: models.py:267
+msgid "Válassz egy okot a listából."
+msgstr "Izaberi razlog sa liste."
+
+#: models.py:270 models.py:272
+msgid "Ezt már jelentetted."
+msgstr "Ovo si već prijavio/la."
+
+#: models.py:274
+msgid "jelentés"
+msgstr "prijava"
+
+#: models.py:275
+msgid "jelentések"
+msgstr "prijave"
+
+#: views.py:53
+msgid "A hirdetésed megjelent."
+msgstr "Tvoj oglas je objavljen."
+
+#: views.py:62
+msgid "Lezárt vagy visszavont hirdetés nem szerkeszthető."
+msgstr "Završen ili povučen oglas ne može da se menja."
+
+#: views.py:67
+msgid "A hirdetés módosítva."
+msgstr "Oglas je izmenjen."
+
+#: views.py:85
+msgid "Ismeretlen állapot."
+msgstr "Nepoznat status."
+
+#: views.py:93
+#, python-format
+msgid "A hirdetés állapota: %(status)s."
+msgstr "Status oglasa: %(status)s."
+
+#: views.py:107
+#, python-format
+msgid "Kiválasztottad: %(name)s."
+msgstr "Izabrao/la si: %(name)s."
+
+#: views.py:173
+msgid "Ezt már jelentetted, az ügyfélszolgálat hamarosan megnézi."
+msgstr "Ovo si već prijavio/la, korisnička podrška će uskoro pogledati."
+
+#: views.py:175
+msgid "Köszönjük! A jelentést továbbítottuk az ügyfélszolgálatnak."
+msgstr "Hvala! Prijava je prosleđena korisničkoj podršci."
+
+#: views.py:184
+msgid "Erre a hirdetésre már nem lehet jelentkezni."
+msgstr "Za ovaj oglas više nije moguće prijaviti se."
+
+#: views.py:187 views.py:196
+msgid "Erre a hirdetésre már jelentkeztél."
+msgstr "Već si se prijavio/la za ovaj oglas."
+
+#: views.py:198
+msgid "Jelentkeztél a hirdetésre."
+msgstr "Prijavio/la si se za oglas."
+
+#: views.py:207
+msgid "A jelentkezés már nem vonható vissza."
+msgstr "Prijava se više ne može povući."
+
+#: views.py:210
+msgid "Visszavontad a jelentkezésed."
+msgstr "Povukao/la si prijavu."
+
+#: views.py:264
+msgid "Adj meg érvényes lat és lng paramétert."
+msgstr "Unesi ispravne parametre lat i lng."
+
+#: views.py:266
+msgid "A koordináták a megengedett tartományon kívül esnek."
+msgstr "Koordinate su van dozvoljenog opsega."
+
+#: views.py:294
+msgid "Az adataid elmentve."
+msgstr "Tvoji podaci su sačuvani."
+
+#: views.py:323
+msgid "Mind"
+msgstr "Sve"
+
+#: views.py:352
+msgid "A szolgáltatás elmentve."
+msgstr "Usluga je sačuvana."
+
+#: views.py:363
+msgid "A szolgáltatás újra aktív."
+msgstr "Usluga je ponovo aktivna."
+
+#: views.py:363
+msgid "A szolgáltatás szüneteltetve."
+msgstr "Usluga je pauzirana."
+
+#: views.py:372
+msgid "A szolgáltatás törölve."
+msgstr "Usluga je obrisana."

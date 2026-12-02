@@ -7,6 +7,7 @@ from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils.html import format_html
+from django.utils.translation import gettext_lazy as _
 
 from accounts.models import MasterProfile, Role, User
 from accounts.validators import (
@@ -24,22 +25,22 @@ MASTER_ONLY_FIELDS = ("profession", "service_area", "contact")
 
 
 class RegistrationForm(forms.Form):
-    name = forms.CharField(label="Név", max_length=150, validators=[validate_name])
-    email = forms.EmailField(label="E-mail", max_length=254, validators=[validate_email_address])
-    phone = forms.CharField(label="Telefon", max_length=30, validators=[validate_phone])
-    password1 = forms.CharField(label="Jelszó", widget=forms.PasswordInput, help_text=password_validators_help_text_html())
-    password2 = forms.CharField(label="Jelszó újra", widget=forms.PasswordInput)
+    name = forms.CharField(label=_("Név"), max_length=150, validators=[validate_name])
+    email = forms.EmailField(label=_("E-mail"), max_length=254, validators=[validate_email_address])
+    phone = forms.CharField(label=_("Telefon"), max_length=30, validators=[validate_phone])
+    password1 = forms.CharField(label=_("Jelszó"), widget=forms.PasswordInput, help_text=password_validators_help_text_html())
+    password2 = forms.CharField(label=_("Jelszó újra"), widget=forms.PasswordInput)
     # Preselected "user", so the master-only fields stay hidden until "Mester vagyok" is picked; still required.
-    role = forms.ChoiceField(label="Szerepkör", choices=REGISTRATION_ROLES, initial=Role.USER.value)
-    profession = forms.ModelChoiceField(label="Szakma (csak mestereknek)", queryset=Category.objects.all(), required=False)
+    role = forms.ChoiceField(label=_("Szerepkör"), choices=REGISTRATION_ROLES, initial=Role.USER.value)
+    profession = forms.ModelChoiceField(label=_("Szakma (csak mestereknek)"), queryset=Category.objects.all(), required=False)
     # TEMPORARY: PR 3b (registration form redesign) replaces the master-only fields; until then only
     # trimming (CharField default), the length limit and the < > ban apply.
     service_area = forms.CharField(
-        label="Működési terület (csak mestereknek)", max_length=200, required=False,
+        label=_("Működési terület (csak mestereknek)"), max_length=200, required=False,
         validators=[validate_no_angle_brackets],
     )
     contact = forms.CharField(
-        label="Elérhetőség (csak mestereknek)", max_length=200, required=False,
+        label=_("Elérhetőség (csak mestereknek)"), max_length=200, required=False,
         validators=[validate_no_angle_brackets],
     )
 
@@ -65,7 +66,7 @@ class RegistrationForm(forms.Form):
         cleaned = super().clean()
         password1, password2 = cleaned.get("password1"), cleaned.get("password2")
         if password1 and password2 and password1 != password2:
-            self.add_error("password2", "A két jelszó nem egyezik.")
+            self.add_error("password2", _("A két jelszó nem egyezik."))
         elif password1:
             try:
                 # Unsaved user, so the similarity check can compare against e-mail, name and phone.
@@ -78,9 +79,9 @@ class RegistrationForm(forms.Form):
         is_master = cleaned.get("role") == Role.MASTER
         for field in MASTER_ONLY_FIELDS:
             if is_master and not cleaned.get(field):
-                self.add_error(field, "Mestereknél ez a mező kötelező.")
+                self.add_error(field, _("Mestereknél ez a mező kötelező."))
             elif cleaned.get("role") == Role.USER and cleaned.get(field):
-                self.add_error(field, "Ez a mező csak mester szerepkörnél adható meg.")
+                self.add_error(field, _("Ez a mező csak mester szerepkörnél adható meg."))
         return cleaned
 
     def save(self) -> tuple[User, bool]:
@@ -124,7 +125,7 @@ class RegistrationForm(forms.Form):
         return user
 
 
-UNVERIFIED_LOGIN_MESSAGE = (
+UNVERIFIED_LOGIN_MESSAGE = _(
     "Még nem erősítetted meg az e-mail-címedet. Nyisd meg a levelünkben kapott linket, "
     'vagy <a href="{url}">kérj új levelet</a>.'
 )
@@ -143,7 +144,7 @@ def ensure_email_verified(user: User) -> None:
 class EmailAddressForm(forms.Form):
     """One e-mail field: the verification resend and the password reset request pages."""
 
-    email = forms.EmailField(label="E-mail", max_length=254)
+    email = forms.EmailField(label=_("E-mail"), max_length=254)
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -174,9 +175,9 @@ class NewPasswordForm(SetPasswordForm):
     real account (so it cannot resemble its e-mail, name or phone), with the registration's wording.
     """
 
-    error_messages = {**SetPasswordForm.error_messages, "password_mismatch": "A két jelszó nem egyezik."}
+    error_messages = {**SetPasswordForm.error_messages, "password_mismatch": _("A két jelszó nem egyezik.")}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["new_password1"].label = "Új jelszó"
-        self.fields["new_password2"].label = "Új jelszó újra"
+        self.fields["new_password1"].label = _("Új jelszó")
+        self.fields["new_password2"].label = _("Új jelszó újra")

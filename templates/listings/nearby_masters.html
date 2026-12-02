@@ -1,28 +1,28 @@
 {% extends "base.html" %}
-{% load static fmh %}
-{% block title %}Mesterek a közelben{% endblock %}
+{% load static fmh i18n %}
+{% block title %}{% translate "Mesterek a közelben" %}{% endblock %}
 {% block extra_head %}
   <link rel="stylesheet" href="{% static 'vendor/leaflet/leaflet.css' %}">
   <script src="{% static 'vendor/leaflet/leaflet.js' %}"></script>
 {% endblock %}
 {% block content %}
-  <div class="page-head"><div><p class="eyebrow">01 / Mesterek</p><h1 class="page-title">Mesterek a közelben</h1></div></div>
+  <div class="page-head"><div><p class="eyebrow">01 / {% translate "Mesterek" %}</p><h1 class="page-title">{% translate "Mesterek a közelben" %}</h1></div></div>
 
   {# A szakma-választó a mentés utáni címet (next) adja, így a szakma és a hely egy gombbal keres, a nézet változatlan. #}
   <form method="post" action="{% url 'listings:save_location' %}" class="search" id="location-form" role="search">
     {% csrf_token %}
     <div class="form-field">
-      <label for="q-trade">Milyen mester kell?</label>
+      <label for="q-trade">{% translate "Milyen mester kell?" %}</label>
       <select id="q-trade" name="next">
-        <option value="{% url 'listings:nearby_masters' %}?r={{ radius|floatformat:'0' }}">Bármilyen</option>
-        {% for cat in categories %}<option value="{% url 'listings:nearby_masters' %}?r={{ radius|floatformat:'0' }}&amp;kat={{ cat.name|urlencode }}"{% if cat.name == category %} selected{% endif %}>{{ cat.name }}</option>{% endfor %}
+        <option value="{% url 'listings:nearby_masters' %}?r={{ radius|floatformat:'0' }}">{% translate "Bármilyen" %}</option>
+        {% for cat in categories %}<option value="{% url 'listings:nearby_masters' %}?r={{ radius|floatformat:'0' }}&amp;kat={{ cat.name|urlencode }}"{% if cat.name == category %} selected{% endif %}>{{ cat }}</option>{% endfor %}
       </select>
     </div>
     <div class="form-field{% if location_form.location_text.errors %} has-error{% endif %}">
-      <label for="{{ location_form.location_text.id_for_label }}">Hol?</label>
+      <label for="{{ location_form.location_text.id_for_label }}">{% translate "Hol?" %}</label>
       <div class="search-where">
         {{ location_form.location_text }}
-        <button type="button" class="btn btn-sm" data-geolocate aria-label="Hol vagyok? (helymeghatározás)">{% icon "locate" %}</button>
+        <button type="button" class="btn btn-sm" data-geolocate aria-label="{% translate "Hol vagyok? (helymeghatározás)" %}">{% icon "locate" %}</button>
       </div>
       {% for error in location_form.location_text.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
     </div>
@@ -33,15 +33,15 @@
       {% include "listings/_hidden_errors.html" with form=location_form %}
     {% endif %}
     {% include "listings/_cities_datalist.html" %}
-    <button type="submit" class="btn btn-primary">Keresés</button>
+    <button type="submit" class="btn btn-primary">{% translate "Keresés" %}</button>
   </form>
 
   {% if location %}
     <div class="split">
       <div class="mlist">
         <div class="mlist-head">
-          <span id="result-count" aria-live="polite">{{ masters|length }} mester{% if location.text %} · {{ location.text }}{% endif %}</span>
-          <span role="group" aria-label="Körzet">{% for r in radius_choices %}<a href="?r={{ r }}{% if category %}&amp;kat={{ category|urlencode }}{% endif %}"{% if r == radius %} aria-current="true"{% endif %}>{{ r }} km</a>{% endfor %}</span>
+          <span id="result-count" aria-live="polite">{% blocktranslate count n=masters|length %}{{ n }} mester{% plural %}{{ n }} mester{% endblocktranslate %}{% if location.text %} · {{ location.text }}{% endif %}</span>
+          <span role="group" aria-label="{% translate "Körzet" %}">{% for r in radius_choices %}<a href="?r={{ r }}{% if category %}&amp;kat={{ category|urlencode }}{% endif %}"{% if r == radius %} aria-current="true"{% endif %}>{{ r }} km</a>{% endfor %}</span>
         </div>
         {% if masters %}
           <ul>
@@ -50,13 +50,13 @@
                 <span class="sq" aria-hidden="true">{% icon profile.profession.name %}</span>
                 <div>
                   <h3>{{ profile.user.name }}</h3>
-                  <span class="meta">{{ profile.profession }} · {{ profile.area }} · {% if profile.is_available %}Most elérhető{% else %}Most nem elérhető{% endif %}</span>
+                  <span class="meta">{{ profile.profession }} · {{ profile.area }} · {% if profile.is_available %}{% translate "Most elérhető" %}{% else %}{% translate "Most nem elérhető" %}{% endif %}</span>
                   {% for service in profile.services %}
                     <span class="meta" title="{{ service.description }}"><b>{{ service.title }}</b> · {{ service.category }} · {{ service.service_area }} · {{ service.get_price_category_display }}</span>
                   {% empty %}
-                    <span class="meta">Ár megegyezés szerint · Még nincs értékelés</span>
+                    <span class="meta">{% translate "Ár megegyezés szerint · Még nincs értékelés" %}</span>
                   {% endfor %}
-                  <a class="btn btn-ghost btn-sm" href="{% url 'listings:ad_create' %}?kat={% if selected_category %}{{ selected_category.pk }}{% else %}{{ profile.profession_id }}{% endif %}">Ajánlatot kérek</a>
+                  <a class="btn btn-ghost btn-sm" href="{% url 'listings:ad_create' %}?kat={% if selected_category %}{{ selected_category.pk }}{% else %}{{ profile.profession_id }}{% endif %}">{% translate "Ajánlatot kérek" %}</a>
                 </div>
                 <span class="dist">{{ profile.distance|floatformat:1 }}<small>km</small></span>
               </li>
@@ -64,22 +64,22 @@
           </ul>
         {% else %}
           <div class="mempty">
-            <h3>Nincs mester ebben a körzetben</h3>
-            <p class="muted">{{ radius|floatformat:"0" }} km-en belül most nincs elérhető mester{% if category %} ebben a szakmában{% endif %}.</p>
-            {% if suggestion %}<a class="btn btn-secondary" href="?r={{ suggestion }}{% if category %}&amp;kat={{ category|urlencode }}{% endif %}">Próbáld {{ suggestion }} km-rel</a>
-            {% else %}<a class="btn btn-secondary" href="{% url 'listings:ad_create' %}">Hirdetés feladása</a>{% endif %}
+            <h3>{% translate "Nincs mester ebben a körzetben" %}</h3>
+            <p class="muted">{% if category %}{% blocktranslate with r=radius|floatformat:"0" %}{{ r }} km-en belül most nincs elérhető mester ebben a szakmában.{% endblocktranslate %}{% else %}{% blocktranslate with r=radius|floatformat:"0" %}{{ r }} km-en belül most nincs elérhető mester.{% endblocktranslate %}{% endif %}</p>
+            {% if suggestion %}<a class="btn btn-secondary" href="?r={{ suggestion }}{% if category %}&amp;kat={{ category|urlencode }}{% endif %}">{% blocktranslate %}Próbáld {{ suggestion }} km-rel{% endblocktranslate %}</a>
+            {% else %}<a class="btn btn-secondary" href="{% url 'listings:ad_create' %}">{% translate "Hirdetés feladása" %}</a>{% endif %}
           </div>
         {% endif %}
       </div>
       <div class="map-wrap">
-        <div id="map" aria-label="Térkép" data-api="{% url 'listings:api_masters' %}?lat={{ location.lat|stringformat:'s' }}&amp;lng={{ location.lng|stringformat:'s' }}&amp;r={{ radius|stringformat:'s' }}{% if category %}&amp;kat={{ category|urlencode }}{% endif %}" data-lat="{{ location.lat|stringformat:'s' }}" data-lng="{{ location.lng|stringformat:'s' }}" data-radius="{{ radius|stringformat:'s' }}"></div>
+        <div id="map" aria-label="{% translate "Térkép" %}" data-api="{% url 'listings:api_masters' %}?lat={{ location.lat|stringformat:'s' }}&amp;lng={{ location.lng|stringformat:'s' }}&amp;r={{ radius|stringformat:'s' }}{% if category %}&amp;kat={{ category|urlencode }}{% endif %}" data-lat="{{ location.lat|stringformat:'s' }}" data-lng="{{ location.lng|stringformat:'s' }}" data-radius="{{ radius|stringformat:'s' }}"></div>
       </div>
     </div>
   {% else %}
     <div class="empty-state">
       {% icon "pin" %}
-      <h3>Hol keresel mestert?</h3>
-      <p>Írd be a települést vagy az irányítószámot, vagy nyomd meg a helymeghatározás gombot.</p>
+      <h3>{% translate "Hol keresel mestert?" %}</h3>
+      <p>{% translate "Írd be a települést vagy az irányítószámot, vagy nyomd meg a helymeghatározás gombot." %}</p>
     </div>
   {% endif %}
 {% endblock %}

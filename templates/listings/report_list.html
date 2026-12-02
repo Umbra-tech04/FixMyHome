@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% load fmh %}
-{% block title %}Jelentések{% endblock %}
+{% load fmh i18n %}
+{% block title %}{% translate "Jelentések" %}{% endblock %}
 {% block content %}
-  <div class="page-head"><div><p class="eyebrow">Ügyfélszolgálat · Moderálás</p><h1 class="page-title">Jelentések</h1><p class="page-lead">A felhasználók által jelentett hirdetések és képek, a legfrissebb elöl.</p></div></div>
+  <div class="page-head"><div><p class="eyebrow">{% translate "Ügyfélszolgálat · Moderálás" %}</p><h1 class="page-title">{% translate "Jelentések" %}</h1><p class="page-lead">{% translate "A felhasználók által jelentett hirdetések és képek, a legfrissebb elöl." %}</p></div></div>
   {% if reports %}
     <ul class="card-list one-col">
       {% for report in reports %}
@@ -10,13 +10,13 @@
           <div class="card-top">
             <div>
               <h3><a href="{% url 'listings:ad_detail' report.ad.pk %}">{{ report.ad.title }}</a></h3>
-              <span class="trade-label">{% if report.image %}Jelentett kép{% else %}Jelentett hirdetés{% endif %}</span>
+              <span class="trade-label">{% if report.image %}{% translate "Jelentett kép" %}{% else %}{% translate "Jelentett hirdetés" %}{% endif %}</span>
             </div>
           </div>
           {% if report.image %}
-            <p><img src="{{ report.image.image.url }}" alt="A jelentett kép" class="report-thumb"></p>
+            <p><img src="{{ report.image.image.url }}" alt="{% translate "A jelentett kép" %}" class="report-thumb"></p>
           {% endif %}
-          <p><strong>Ok:</strong> {{ report.get_reason_display }}</p>
+          <p><strong>{% translate "Ok:" %}</strong> {{ report.get_reason_display }}</p>
           <div class="card-facts">
             <span>{% icon "user" %} {{ report.reporter.name }} ({{ report.reporter.email }})</span>
             <span>{% icon "clock" %} {{ report.created_at|date:"Y.m.d. H:i" }}</span>
@@ -27,8 +27,8 @@
   {% else %}
     <div class="empty-state">
       {% icon "inbox" %}
-      <h3>Nincs jelentés</h3>
-      <p>Amint valaki jelent egy hirdetést vagy képet, itt jelenik meg.</p>
+      <h3>{% translate "Nincs jelentés" %}</h3>
+      <p>{% translate "Amint valaki jelent egy hirdetést vagy képet, itt jelenik meg." %}</p>
     </div>
   {% endif %}
 {% endblock %}

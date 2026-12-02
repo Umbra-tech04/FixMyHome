@@ -1,0 +1,90 @@
+from django.conf import settings
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import translation
+
+from accounts.models import Role
+from listings.geo import CITIES
+from listings.models import ServiceListing
+from listings.tests.test_sprint1 import make_master, make_user
+
+
+class SerbianLanguageTests(TestCase):
+    """sr-latn (cookie or Accept-Language): the Python texts are Serbian, not Hungarian; Hungarian stays the default."""
+
+    def setUp(self):
+        # Middleware activates the language in this thread; later tests that call forms directly expect Hungarian.
+        self.addCleanup(translation.activate, settings.LANGUAGE_CODE)
+
+    def use_serbian(self):
+        self.client.cookies[settings.LANGUAGE_COOKIE_NAME] = "sr-latn"
+
+    def test_register_form_in_serbian(self):
+        self.use_serbian()
+        response = self.client.get(reverse("register"))
+        self.assertContains(response, '<html lang="sr-latn"')
+        self.assertContains(response, "Ponovite lozinku")
+        self.assertContains(response, "Zanimanje (samo za majstore)")
+        self.assertNotContains(response, "Jelszó újra")
+        self.assertNotContains(response, "Szakma (csak mestereknek)")
+
+    def test_accept_language_header_picks_serbian(self):
+        response = self.client.get(reverse("register"), HTTP_ACCEPT_LANGUAGE="sr-Latn,sr;q=0.9")
+        self.assertContains(response, "Ponovite lozinku")
+        self.assertNotContains(response, "Jelszó újra")
+
+    def test_hungarian_is_the_default(self):
+        response = self.client.get(reverse("register"))
+        self.assertContains(response, '<html lang="hu"')
+        self.assertContains(response, "Jelszó újra")
+
+    def test_ad_form_and_trade_names_in_serbian(self):
+        self.client.force_login(make_user("anna@example.com"))
+        self.use_serbian()
+        response = self.client.get(reverse("listings:ad_create"))
+        self.assertContains(response, "Npr. Curi slavina u kuhinji")
+        self.assertContains(response, "Vodoinstalater")  # Category.__str__ in the trade dropdown
+        self.assertNotContains(response, "Pl. Csöpög a konyhai csap")
+        self.assertNotContains(response, ">Vízszerelő<")
+
+    def test_master_pages_and_messages_in_serbian(self):
+        master = make_master("mester@example.com")
+        self.client.force_login(master)
+        self.use_serbian()
+        response = self.client.get(reverse("listings:my_jobs"))
+        self.assertContains(response, ">U toku<")
+        self.assertNotContains(response, ">Folyamatban<")
+
+        service = ServiceListing.objects.create(
+            master=master, title="Csap", description="Csapcsere.", category=master.master_profile.profession,
+            service_area="Szabadka", price_category=ServiceListing.PriceCategory.LOW,
+        )
+        response = self.client.post(reverse("listings:service_toggle", args=[service.pk]), follow=True)
+        self.assertContains(response, "Usluga je pauzirana.")
+        self.assertNotContains(response, "A szolgáltatás szüneteltetve.")
+
+    def test_language_switcher_sets_the_cookie_and_returns_to_the_page(self):
+        page = reverse("register")
+        response = self.client.post(reverse("set_language"), {"language": "sr-latn", "next": page})
+        self.assertRedirects(response, page, fetch_redirect_response=False)
+        self.assertEqual(response.cookies[settings.LANGUAGE_COOKIE_NAME].value, "sr-latn")
+        self.assertContains(self.client.get(page), "Ponovite lozinku")
+
+    def test_role_label_in_sidebar_in_serbian(self):
+        self.client.force_login(make_user("anna@example.com", Role.MASTER))
+        self.use_serbian()
+        self.assertContains(self.client.get(reverse("listings:service_list")), "<small>Majstor</small>")
+
+    def test_map_api_trade_names_in_serbian(self):
+        master = make_master("mester@example.com")
+        ServiceListing.objects.create(
+            master=master, title="Csap", description="Csapcsere.", category=master.master_profile.profession,
+            service_area="Szabadka", price_category=ServiceListing.PriceCategory.LOW,
+        )
+        self.client.force_login(make_user("anna@example.com"))
+        self.use_serbian()
+        lat, lng = CITIES["Szabadka"]
+        found = self.client.get(reverse("listings:api_masters"), {"lat": lat, "lng": lng}).json()["masters"][0]
+        self.assertEqual(found["profession"], "Vodoinstalater")
+        self.assertEqual(found["services"][0]["category"], "Vodoinstalater")
+        self.assertEqual(found["services"][0]["price"], "Povoljno")

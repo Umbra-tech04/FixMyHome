@@ -1,27 +1,27 @@
 {% extends "base.html" %}
-{% load fmh %}
-{% block title %}Hirdetések a környéken{% endblock %}
+{% load fmh i18n %}
+{% block title %}{% translate "Hirdetések a környéken" %}{% endblock %}
 {% block content %}
   <div class="page-head">
     <div>
-      <p class="eyebrow">Mester{% if profile %} · {{ trades|join:" · " }}{% endif %}</p>
-      <h1 class="page-title">Hirdetések a környéken</h1>
-      <p class="page-lead">{% if profile %}{{ radius|floatformat:"0" }} km-en belül, a legközelebbi elöl.{% else %}Add meg a szakmádat és a településedet, és megmutatjuk a neked szóló munkákat.{% endif %}</p>
+      <p class="eyebrow">{% translate "Mester" %}{% if profile %} · {{ trades|join:" · " }}{% endif %}</p>
+      <h1 class="page-title">{% translate "Hirdetések a környéken" %}</h1>
+      <p class="page-lead">{% if profile %}{% blocktranslate with r=radius|floatformat:"0" %}{{ r }} km-en belül, a legközelebbi elöl.{% endblocktranslate %}{% else %}{% translate "Add meg a szakmádat és a településedet, és megmutatjuk a neked szóló munkákat." %}{% endif %}</p>
     </div>
-    <a class="btn btn-ghost" href="{% url 'listings:master_profile' %}">Szakma módosítása</a>
+    <a class="btn btn-ghost" href="{% url 'listings:master_profile' %}">{% translate "Szakma módosítása" %}</a>
   </div>
   {% if ads is None %}
     <div class="empty-state">
       {% icon "pin" %}
-      <h3>Hiányzik a szakmád vagy a településed</h3>
-      <p>Ezek nélkül nem tudjuk, mely hirdetések szólnak neked.</p>
-      <a class="btn btn-secondary" href="{% url 'listings:master_profile' %}">Alapadatok megadása</a>
+      <h3>{% translate "Hiányzik a szakmád vagy a településed" %}</h3>
+      <p>{% translate "Ezek nélkül nem tudjuk, mely hirdetések szólnak neked." %}</p>
+      <a class="btn btn-secondary" href="{% url 'listings:master_profile' %}">{% translate "Alapadatok megadása" %}</a>
     </div>
   {% else %}
-    <div class="m-filters" role="group" aria-label="Körzet">
-      <span class="label">Körzet</span>
+    <div class="m-filters" role="group" aria-label="{% translate "Körzet" %}">
+      <span class="label">{% translate "Körzet" %}</span>
       {% for r in radius_choices %}<a href="?r={{ r }}"{% if r == radius %} aria-current="true"{% endif %}>{{ r }} km</a>{% endfor %}
-      <span class="count">{{ ads|length }} nyitott hirdetés · {{ radius|floatformat:"0" }} km</span>
+      <span class="count">{% blocktranslate count n=ads|length with r=radius|floatformat:"0" %}{{ n }} nyitott hirdetés · {{ r }} km{% plural %}{{ n }} nyitott hirdetés · {{ r }} km{% endblocktranslate %}</span>
     </div>
     {% if ads %}
       <ul class="board">
@@ -35,10 +35,10 @@
                 <p class="row-desc">{{ ad.description }}</p>
               </div>
               <div class="row-meta">
-                {{ ad.location_text }}<br>{{ ad.created_at|timesince }} ezelőtt
-                <div>{% include "listings/_ad_badge.html" %}{% if ad.pk in applied_ids %} <span class="badge badge-pending">Jelentkeztél</span>{% endif %}</div>
+                {{ ad.location_text }}<br>{% blocktranslate with since=ad.created_at|timesince %}{{ since }} ezelőtt{% endblocktranslate %}
+                <div>{% include "listings/_ad_badge.html" %}{% if ad.pk in applied_ids %} <span class="badge badge-pending">{% translate "Jelentkeztél" %}</span>{% endif %}</div>
               </div>
-              <a class="btn btn-primary" href="{% url 'listings:ad_detail' ad.pk %}">{% if ad.pk in applied_ids %}Megnézem{% else %}Jelentkezem{% endif %}<span class="sr-only">: {{ ad.title }}</span></a>
+              <a class="btn btn-primary" href="{% url 'listings:ad_detail' ad.pk %}">{% if ad.pk in applied_ids %}{% translate "Megnézem" %}{% else %}{% translate "Jelentkezem" %}{% endif %}<span class="sr-only">: {{ ad.title }}</span></a>
             </div>
           </li>
         {% endfor %}
@@ -46,9 +46,9 @@
     {% else %}
       <div class="empty-state">
         {% icon "inbox" %}
-        <h3>Nincs nyitott hirdetés a környéken</h3>
-        <p>{{ radius|floatformat:"0" }} km-en belül most senki nem keres a szakmáidban.</p>
-        {% if radius < 50 %}<a class="btn btn-secondary" href="?r=50">Keresés 50 km-en belül</a>{% endif %}
+        <h3>{% translate "Nincs nyitott hirdetés a környéken" %}</h3>
+        <p>{% blocktranslate with r=radius|floatformat:"0" %}{{ r }} km-en belül most senki nem keres a szakmáidban.{% endblocktranslate %}</p>
+        {% if radius < 50 %}<a class="btn btn-secondary" href="?r=50">{% translate "Keresés 50 km-en belül" %}</a>{% endif %}
       </div>
     {% endif %}
   {% endif %}

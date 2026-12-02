@@ -1,5 +1,6 @@
 from django import forms
 from django.db import transaction
+from django.utils.translation import gettext_lazy as _
 
 from accounts.models import MasterProfile
 from listings.geo import city_coords
@@ -19,13 +20,13 @@ def fill_coords(form, text_field):
         coords_given = False
     if coords_given:
         if not (-90 <= lat <= 90 and -180 <= lng <= 180):
-            form.add_error(text_field, "Érvénytelen koordináták.")
+            form.add_error(text_field, _("Érvénytelen koordináták."))
         return
     coords = city_coords(data.get(text_field))
     if coords:
         data["latitude"], data["longitude"] = coords
     elif text_field not in form.errors:
-        form.add_error(text_field, "Ismeretlen település: válassz a listából, vagy engedélyezd a helymeghatározást.")
+        form.add_error(text_field, _("Ismeretlen település: válassz a listából, vagy engedélyezd a helymeghatározást."))
 
 
 class MultipleImageInput(forms.ClearableFileInput):
@@ -40,27 +41,27 @@ class MultipleImageField(forms.ImageField):
     def clean(self, data, initial=None):
         files = data if isinstance(data, (list, tuple)) else [data] if data else []
         if len(files) > MAX_IMAGES:
-            raise forms.ValidationError(f"Legfeljebb {MAX_IMAGES} képet tölthetsz fel.")
+            raise forms.ValidationError(_("Legfeljebb %(limit)d képet tölthetsz fel.") % {"limit": MAX_IMAGES})
         return [super(MultipleImageField, self).clean(f, initial) for f in files]
 
 
 class AdForm(forms.ModelForm):
-    images = MultipleImageField(label="Képek", required=False)
+    images = MultipleImageField(label=_("Képek"), required=False)
 
     class Meta:
         model = Ad
         fields = ["title", "description", "category", "location_text", "latitude", "longitude"]
-        labels = {"title": "Cím", "description": "Leírás", "category": "Szakma", "location_text": "Település"}
+        labels = {"title": _("Cím"), "description": _("Leírás"), "category": _("Szakma"), "location_text": _("Település")}
         widgets = {
-            "title": forms.TextInput(attrs={"placeholder": "Pl. Csöpög a konyhai csap"}),
-            "description": forms.Textarea(attrs={"placeholder": "Mi a gond, mióta, mekkora a munka?"}),
-            "location_text": forms.TextInput(attrs={"list": "cities", "autocomplete": "off", "placeholder": "Pl. Szabadka"}),
+            "title": forms.TextInput(attrs={"placeholder": _("Pl. Csöpög a konyhai csap")}),
+            "description": forms.Textarea(attrs={"placeholder": _("Mi a gond, mióta, mekkora a munka?")}),
+            "location_text": forms.TextInput(attrs={"list": "cities", "autocomplete": "off", "placeholder": _("Pl. Szabadka")}),
             "latitude": forms.HiddenInput(), "longitude": forms.HiddenInput(),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["category"].empty_label = "Válassz…"
+        self.fields["category"].empty_label = _("Válassz…")
 
     def clean(self):
         cleaned = super().clean()
@@ -80,8 +81,8 @@ class MasterProfileForm(forms.ModelForm):
         model = MasterProfile
         fields = ["profession", "service_area", "contact", "latitude", "longitude", "is_available"]
         labels = {
-            "profession": "Szakma", "service_area": "Település", "contact": "Elérhetőség",
-            "is_available": "Most elérhető vagyok",
+            "profession": _("Szakma"), "service_area": _("Település"), "contact": _("Elérhetőség"),
+            "is_available": _("Most elérhető vagyok"),
         }
         widgets = {
             "service_area": CITY_INPUT, "latitude": forms.HiddenInput(), "longitude": forms.HiddenInput(),
@@ -95,8 +96,8 @@ class MasterProfileForm(forms.ModelForm):
 
 
 class LocationForm(forms.Form):
-    location_text = forms.CharField(label="Település vagy cím", max_length=200, required=False, widget=forms.TextInput(
-        attrs={"list": "cities", "autocomplete": "off", "placeholder": "Település vagy irsz."},
+    location_text = forms.CharField(label=_("Település vagy cím"), max_length=200, required=False, widget=forms.TextInput(
+        attrs={"list": "cities", "autocomplete": "off", "placeholder": _("Település vagy irsz.")},
     ))
     latitude = forms.FloatField(required=False, widget=forms.HiddenInput())
     longitude = forms.FloatField(required=False, widget=forms.HiddenInput())
@@ -111,25 +112,25 @@ class ApplicationForm(forms.ModelForm):
     class Meta:
         model = Application
         fields = ["message"]
-        labels = {"message": "Rövid üzenet a hirdetőnek"}
+        labels = {"message": _("Rövid üzenet a hirdetőnek")}
         widgets = {"message": forms.Textarea(attrs={"rows": 3, "maxlength": 500})}
 
     def clean_message(self):
         message = self.cleaned_data["message"].strip()
         if len(message) > 500:
-            raise forms.ValidationError("Legfeljebb 500 karakter lehet.")
+            raise forms.ValidationError(_("Legfeljebb 500 karakter lehet."))
         return message
 
 
 class ReportForm(forms.Form):
-    target = forms.ChoiceField(label="Mit jelentesz?")
-    reason = forms.ChoiceField(label="Mi a gond vele?", choices=ReportReason.choices, widget=forms.RadioSelect)
+    target = forms.ChoiceField(label=_("Mit jelentesz?"))
+    reason = forms.ChoiceField(label=_("Mi a gond vele?"), choices=ReportReason.choices, widget=forms.RadioSelect)
 
     def __init__(self, *args, ad, **kwargs):
         super().__init__(*args, **kwargs)
         self.images = list(ad.images.all())
-        self.fields["target"].choices = [("ad", "A hirdetést")] + [
-            (str(image.pk), f"A(z) {number}. képet") for number, image in enumerate(self.images, 1)
+        self.fields["target"].choices = [("ad", _("A hirdetést"))] + [
+            (str(image.pk), _("A(z) %(number)d. képet") % {"number": number}) for number, image in enumerate(self.images, 1)
         ]
 
     def clean_target(self):
@@ -143,11 +144,11 @@ class ServiceListingForm(forms.ModelForm):
         model = ServiceListing
         fields = ["title", "category", "description", "service_area", "price_category"]
         labels = {
-            "title": "Megnevezés", "category": "Kategória", "description": "Leírás",
-            "service_area": "Működési terület", "price_category": "Árkategória",
+            "title": _("Megnevezés"), "category": _("Kategória"), "description": _("Leírás"),
+            "service_area": _("Működési terület"), "price_category": _("Árkategória"),
         }
         widgets = {
-            "title": forms.TextInput(attrs={"placeholder": "Pl. Háztartási villanyszerelés"}),
-            "description": forms.Textarea(attrs={"placeholder": "Mit vállalsz pontosan?"}),
-            "service_area": forms.TextInput(attrs={"list": "cities", "autocomplete": "off", "placeholder": "Pl. Szabadka és 10 km"}),
+            "title": forms.TextInput(attrs={"placeholder": _("Pl. Háztartási villanyszerelés")}),
+            "description": forms.Textarea(attrs={"placeholder": _("Mit vállalsz pontosan?")}),
+            "service_area": forms.TextInput(attrs={"list": "cities", "autocomplete": "off", "placeholder": _("Pl. Szabadka és 10 km")}),
         }

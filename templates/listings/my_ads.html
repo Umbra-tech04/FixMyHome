@@ -1,8 +1,8 @@
 {% extends "base.html" %}
-{% load fmh %}
-{% block title %}Hirdetéseim{% endblock %}
+{% load fmh i18n %}
+{% block title %}{% translate "Hirdetéseim" %}{% endblock %}
 {% block content %}
-  <div class="page-head"><div><p class="eyebrow">02 / Hirdetéseim</p><h1 class="page-title">Hirdetéseim</h1><p class="page-lead">Itt látod a jelentkezőket, és itt választod ki a mestert.</p></div></div>
+  <div class="page-head"><div><p class="eyebrow">02 / {% translate "Hirdetéseim" %}</p><h1 class="page-title">{% translate "Hirdetéseim" %}</h1><p class="page-lead">{% translate "Itt látod a jelentkezőket, és itt választod ki a mestert." %}</p></div></div>
   {% if ads %}
     <ul class="card-list">
       {% for ad in ads %}
@@ -17,21 +17,21 @@
               <p class="card-desc">{{ ad.description }}</p>
               <div class="card-facts">
                 <span>{% icon "pin" %} {{ ad.location_text }}</span>
-                <span>{% icon "clock" %} {{ ad.created_at|timesince }} ezelőtt</span>
-                <span>{% icon "user" %} {{ ad.application_count }} jelentkező</span>
+                <span>{% icon "clock" %} {% blocktranslate with since=ad.created_at|timesince %}{{ since }} ezelőtt{% endblocktranslate %}</span>
+                <span>{% icon "user" %} {% blocktranslate count n=ad.application_count %}{{ n }} jelentkező{% plural %}{{ n }} jelentkező{% endblocktranslate %}</span>
               </div>
             </div>
           </div>
-          <div class="card-actions"><a class="btn btn-secondary btn-sm" href="{% url 'listings:ad_detail' ad.pk %}">Megnézem</a></div>
+          <div class="card-actions"><a class="btn btn-secondary btn-sm" href="{% url 'listings:ad_detail' ad.pk %}">{% translate "Megnézem" %}</a></div>
         </li>
       {% endfor %}
     </ul>
   {% else %}
     <div class="empty-state">
       {% icon "inbox" %}
-      <h3>Még nincs hirdetésed</h3>
-      <p>Írd le, mi a gond, és a közeli mesterek jelentkeznek rá.</p>
-      <a class="btn btn-secondary" href="{% url 'listings:ad_create' %}">Hirdetés feladása</a>
+      <h3>{% translate "Még nincs hirdetésed" %}</h3>
+      <p>{% translate "Írd le, mi a gond, és a közeli mesterek jelentkeznek rá." %}</p>
+      <a class="btn btn-secondary" href="{% url 'listings:ad_create' %}">{% translate "Hirdetés feladása" %}</a>
     </div>
   {% endif %}
 {% endblock %}

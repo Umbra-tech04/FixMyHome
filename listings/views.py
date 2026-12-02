@@ -9,6 +9,7 @@ from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils.http import url_has_allowed_host_and_scheme
+from django.utils.translation import gettext as _, gettext_lazy
 from django.views.decorators.http import require_GET, require_POST
 
 from accounts.models import MasterProfile, Role
@@ -49,7 +50,7 @@ def ad_create(request):
     if request.method == "POST" and form.is_valid():
         form.instance.owner = request.user
         ad = form.save()
-        messages.success(request, "A hirdetésed megjelent.")
+        messages.success(request, _("A hirdetésed megjelent."))
         return redirect("listings:ad_detail", pk=ad.pk)
     return render(request, "listings/ad_form.html", {"form": form, "cities": geo.CITIES})
 
@@ -58,12 +59,12 @@ def ad_create(request):
 def ad_edit(request, pk):
     ad = get_object_or_404(Ad, pk=pk, owner=request.user)
     if not ad.is_editable:
-        messages.error(request, "Lezárt vagy visszavont hirdetés nem szerkeszthető.")
+        messages.error(request, _("Lezárt vagy visszavont hirdetés nem szerkeszthető."))
         return redirect("listings:ad_detail", pk=ad.pk)
     form = AdForm(request.POST or None, request.FILES or None, instance=ad)
     if request.method == "POST" and form.is_valid():
         form.save()
-        messages.success(request, "A hirdetés módosítva.")
+        messages.success(request, _("A hirdetés módosítva."))
         return redirect("listings:ad_detail", pk=ad.pk)
     return render(request, "listings/ad_form.html", {"form": form, "ad": ad, "cities": geo.CITIES})
 
@@ -81,7 +82,7 @@ def ad_set_status(request, pk):
     target = request.POST.get("status")
     # A Folyamatban állapotba csak mester kiválasztásával lehet lépni (choose_master).
     if target not in (Ad.Status.WITHDRAWN, Ad.Status.DONE):
-        messages.error(request, "Ismeretlen állapot.")
+        messages.error(request, _("Ismeretlen állapot."))
         return redirect("listings:ad_detail", pk=ad.pk)
     try:
         ad.transition_to(target)
@@ -89,7 +90,7 @@ def ad_set_status(request, pk):
         messages.error(request, error.messages[0])
     else:
         ad.save(update_fields=["status"])
-        messages.success(request, f"A hirdetés állapota: {ad.get_status_display()}.")
+        messages.success(request, _("A hirdetés állapota: %(status)s.") % {"status": ad.get_status_display()})
     return redirect("listings:ad_detail", pk=ad.pk)
 
 
@@ -103,7 +104,7 @@ def choose_master(request, pk, application_pk):
     except ValidationError as error:
         messages.error(request, error.messages[0])
     else:
-        messages.success(request, f"Kiválasztottad: {application.master.name}.")
+        messages.success(request, _("Kiválasztottad: %(name)s.") % {"name": application.master.name})
     return redirect("listings:ad_detail", pk=ad.pk)
 
 
@@ -169,9 +170,9 @@ def report_ad(request, pk):
             Report.objects.create(reporter=request.user, ad=ad, image=form.cleaned_data["target"],
                                   reason=form.cleaned_data["reason"])
     except IntegrityError:  # ugyanazt már jelentette (adatbázis-szabály)
-        messages.error(request, "Ezt már jelentetted, az ügyfélszolgálat hamarosan megnézi.")
+        messages.error(request, _("Ezt már jelentetted, az ügyfélszolgálat hamarosan megnézi."))
     else:
-        messages.success(request, "Köszönjük! A jelentést továbbítottuk az ügyfélszolgálatnak.")
+        messages.success(request, _("Köszönjük! A jelentést továbbítottuk az ügyfélszolgálatnak."))
     return redirect("listings:ad_detail", pk=ad.pk)
 
 
@@ -180,10 +181,10 @@ def report_ad(request, pk):
 def apply(request, pk):
     ad = get_object_or_404(Ad, pk=pk)
     if not ad.accepts_applications:
-        messages.error(request, "Erre a hirdetésre már nem lehet jelentkezni.")
+        messages.error(request, _("Erre a hirdetésre már nem lehet jelentkezni."))
         return redirect("listings:ad_detail", pk=ad.pk)
     if ad.applications.filter(master=request.user).exists():
-        messages.error(request, "Erre a hirdetésre már jelentkeztél.")
+        messages.error(request, _("Erre a hirdetésre már jelentkeztél."))
         return redirect("listings:ad_detail", pk=ad.pk)
     form = ApplicationForm(request.POST)
     if not form.is_valid():
@@ -192,9 +193,9 @@ def apply(request, pk):
         with transaction.atomic():
             Application.objects.create(ad=ad, master=request.user, message=form.cleaned_data["message"])
     except IntegrityError:  # párhuzamos dupla kattintás
-        messages.error(request, "Erre a hirdetésre már jelentkeztél.")
+        messages.error(request, _("Erre a hirdetésre már jelentkeztél."))
     else:
-        messages.success(request, "Jelentkeztél a hirdetésre.")
+        messages.success(request, _("Jelentkeztél a hirdetésre."))
     return redirect("listings:ad_detail", pk=ad.pk)
 
 
@@ -203,10 +204,10 @@ def apply(request, pk):
 def withdraw_application(request, pk):
     ad = get_object_or_404(Ad, pk=pk)
     if not ad.accepts_applications:
-        messages.error(request, "A jelentkezés már nem vonható vissza.")
+        messages.error(request, _("A jelentkezés már nem vonható vissza."))
     elif application := ad.applications.filter(master=request.user).first():
         audit.delete_with_log(request.user, application, audit.OWN_DELETION)
-        messages.success(request, "Visszavontad a jelentkezésed.")
+        messages.success(request, _("Visszavontad a jelentkezésed."))
     return redirect("listings:ad_detail", pk=ad.pk)
 
 
@@ -260,9 +261,9 @@ def api_masters(request):
         lat = float(request.GET.get("lat", location.get("lat")))
         lng = float(request.GET.get("lng", location.get("lng")))
     except (TypeError, ValueError):
-        return JsonResponse({"error": "Adj meg érvényes lat és lng paramétert."}, status=400)
+        return JsonResponse({"error": _("Adj meg érvényes lat és lng paramétert.")}, status=400)
     if not (-90 <= lat <= 90 and -180 <= lng <= 180):
-        return JsonResponse({"error": "A koordináták a megengedett tartományon kívül esnek."}, status=400)
+        return JsonResponse({"error": _("A koordináták a megengedett tartományon kívül esnek.")}, status=400)
     radius = _radius(request, 10)
     category = request.GET.get("kat") or None
     masters = geo.nearby_masters(lat, lng, radius, category)
@@ -270,11 +271,11 @@ def api_masters(request):
     return JsonResponse({
         "radius_km": radius,
         "masters": [{
-            "id": p.user_id, "name": p.user.name, "profession": p.profession.name, "city": p.area,
+            "id": p.user_id, "name": p.user.name, "profession": str(p.profession), "city": p.area,
             "distance_km": round(p.distance, 1), "lat": p.latitude, "lng": p.longitude,
             "request_url": f"{reverse('listings:ad_create')}?kat={selected.pk if selected else p.profession_id}",
             "services": [{
-                "title": s.title, "category": s.category.name, "area": s.service_area,
+                "title": s.title, "category": str(s.category), "area": s.service_area,
                 "price": s.get_price_category_display(),
             } for s in p.services],
         } for p in masters],
@@ -290,7 +291,7 @@ def master_profile(request):
     form = MasterProfileForm(request.POST or None, instance=profile)
     if request.method == "POST" and form.is_valid():
         form.save()
-        messages.success(request, "Az adataid elmentve.")
+        messages.success(request, _("Az adataid elmentve."))
         return redirect("listings:master_profile")
     return render(request, "listings/master_profile.html", {"form": form, "cities": geo.CITIES})
 
@@ -309,7 +310,7 @@ def master_ads(request):
     if places:
         ads = geo.nearby_open_ads(places, radius)
     # A fejlécbe: "Szakma (terület)", ismétlés nélkül.
-    trades = list(dict.fromkeys(f"{category} ({area})" for category, _, area in places))
+    trades = list(dict.fromkeys(f"{category} ({area})" for category, __, area in places))
     return render(request, "listings/master_ads.html", {
         "profile": profile, "trades": trades, "ads": ads, "radius": radius, "radius_choices": (10, 20, 50),
         "applied_ids": set(Application.objects.filter(master=request.user).values_list("ad_id", flat=True)),
@@ -317,9 +318,9 @@ def master_ads(request):
 
 
 JOB_FILTERS = {
-    "in_progress": ("Folyamatban", [Ad.Status.IN_PROGRESS]),
-    "closed": ("Lezárva", [Ad.Status.DONE]),
-    "all": ("Mind", None),
+    "in_progress": (gettext_lazy("Folyamatban"), [Ad.Status.IN_PROGRESS]),
+    "closed": (gettext_lazy("Lezárva"), [Ad.Status.DONE]),
+    "all": (gettext_lazy("Mind"), None),
 }
 
 
@@ -332,7 +333,7 @@ def my_jobs(request):
     statuses = JOB_FILTERS[selected][1]
     if statuses:
         jobs = jobs.filter(status__in=statuses)
-    filters = [(key, label) for key, (label, _) in JOB_FILTERS.items()]
+    filters = [(key, label) for key, (label, __) in JOB_FILTERS.items()]
     return render(request, "listings/my_jobs.html", {"jobs": jobs, "selected": selected, "filters": filters})
 
 
@@ -348,7 +349,7 @@ def service_form(request, pk=None):
     form = ServiceListingForm(request.POST or None, instance=service)
     if request.method == "POST" and form.is_valid():
         form.save()
-        messages.success(request, "A szolgáltatás elmentve.")
+        messages.success(request, _("A szolgáltatás elmentve."))
         return redirect("listings:service_list")
     return render(request, "listings/service_form.html", {"form": form, "service": service, "cities": geo.CITIES})
 
@@ -359,7 +360,7 @@ def service_toggle(request, pk):
     service = get_object_or_404(ServiceListing, pk=pk, master=request.user)
     service.is_active = not service.is_active
     service.save(update_fields=["is_active"])
-    messages.success(request, "A szolgáltatás újra aktív." if service.is_active else "A szolgáltatás szüneteltetve.")
+    messages.success(request, _("A szolgáltatás újra aktív.") if service.is_active else _("A szolgáltatás szüneteltetve."))
     return redirect("listings:service_list")
 
 
@@ -368,7 +369,7 @@ def service_delete(request, pk):
     service = get_object_or_404(ServiceListing, pk=pk, master=request.user)
     if request.method == "POST":
         audit.delete_with_log(request.user, service, audit.OWN_DELETION)
-        messages.success(request, "A szolgáltatás törölve.")
+        messages.success(request, _("A szolgáltatás törölve."))
         return redirect("listings:service_list")
     return render(request, "listings/service_confirm_delete.html", {"service": service})
 

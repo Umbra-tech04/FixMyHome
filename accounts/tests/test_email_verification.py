@@ -11,6 +11,7 @@ from django.test import Client, TestCase, override_settings
 from django.urls import reverse
 
 from accounts.models import MasterProfile, Role, User
+from accounts.tests import without_csrf_token
 from accounts.tests.test_registration import master_data, valid_data
 from accounts.tokens import VERIFICATION_SALT, email_hash, make_verification_token
 from listings.geo import CITIES, nearby_masters
@@ -283,7 +284,7 @@ class ExistingAddressRegistrationTests(TestCase):
         self.assertEqual(existing.cookies.output(), new.cookies.output())
         existing_page = Client().get(existing["Location"])
         new_page = Client().get(new["Location"])
-        self.assertEqual(existing_page.content, new_page.content)
+        self.assertEqual(without_csrf_token(existing_page.content), without_csrf_token(new_page.content))
         self.assertEqual(dict(existing_page.headers), dict(new_page.headers))
 
     def test_master_registration_with_existing_address_looks_the_same(self):

@@ -1,18 +1,19 @@
 {% extends "base.html" %}
-{% block title %}Belépés{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Belépés" %}{% endblock %}
 {% block main_class %} auth{% endblock %}
 {% block content %}
   <div class="card">
-    <div class="page-head"><div><h1 class="page-title">Belépés</h1><p class="page-lead">Lépj be, és keress mestert a közeledben.</p></div></div>
+    <div class="page-head"><div><h1 class="page-title">{% translate "Belépés" %}</h1><p class="page-lead">{% translate "Lépj be, és keress mestert a közeledben." %}</p></div></div>
     <form method="post" class="form" novalidate>
       {% csrf_token %}
       {% for error in form.non_field_errors %}<p class="form-alert" role="alert">{{ error }}</p>{% endfor %}
       {% include "listings/_field.html" with field=form.username %}
       {% include "listings/_field.html" with field=form.password %}
       <input type="hidden" name="next" value="{{ next }}">
-      <p class="muted small" style="margin:0"><a href="{% url 'password_reset' %}">Elfelejtetted a jelszavad?</a></p>
-      <button type="submit" class="btn btn-primary btn-block">Belépek</button>
-      <p class="muted small" style="text-align:center;margin:0">Még nincs fiókod? <a href="{% url 'register' %}">Regisztráció</a></p>
+      <p class="muted small" style="margin:0"><a href="{% url 'password_reset' %}">{% translate "Elfelejtetted a jelszavad?" %}</a></p>
+      <button type="submit" class="btn btn-primary btn-block">{% translate "Belépek" %}</button>
+      <p class="muted small" style="text-align:center;margin:0">{% translate "Még nincs fiókod?" %} <a href="{% url 'register' %}">{% translate "Regisztráció" %}</a></p>
     </form>
   </div>
 {% endblock %}

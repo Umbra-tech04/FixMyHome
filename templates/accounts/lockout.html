@@ -1,11 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Belépés átmenetileg tiltva{% endblock %}
+{% load i18n %}
+{% block title %}{% translate "Belépés átmenetileg tiltva" %}{% endblock %}
 {% block main_class %} auth{% endblock %}
 {% block content %}
   <div class="card">
-    <div class="page-head"><div><h1 class="page-title">Belépés átmenetileg tiltva</h1></div></div>
-    <p class="form-alert" role="alert">Túl sok sikertelen próbálkozás. Próbáld újra {{ minutes }} perc múlva.</p>
-    <p>Ha nem emlékszel a jelszavadra, <a href="{% url 'password_reset' %}">állíts be újat</a>: ez a tiltást is feloldja.</p>
-    <a class="btn btn-primary btn-block" href="{% url 'login' %}">Vissza a belépéshez</a>
+    <div class="page-head"><div><h1 class="page-title">{% translate "Belépés átmenetileg tiltva" %}</h1></div></div>
+    <p class="form-alert" role="alert">{% blocktranslate %}Túl sok sikertelen próbálkozás. Próbáld újra {{ minutes }} perc múlva.{% endblocktranslate %}</p>
+    <p>{% url 'password_reset' as reset_url %}{% blocktranslate %}Ha nem emlékszel a jelszavadra, <a href="{{ reset_url }}">állíts be újat</a>: ez a tiltást is feloldja.{% endblocktranslate %}</p>
+    <a class="btn btn-primary btn-block" href="{% url 'login' %}">{% translate "Vissza a belépéshez" %}</a>
   </div>
 {% endblock %}

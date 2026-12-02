@@ -1,11 +1,11 @@
 {% extends "base.html" %}
-{% load fmh %}
-{% block title %}Munkáim{% endblock %}
+{% load fmh i18n %}
+{% block title %}{% translate "Munkáim" %}{% endblock %}
 {% block content %}
-  <div class="page-head"><div><p class="eyebrow">Mester · Elvállalt munkák</p><h1 class="page-title">Munkáim</h1><p class="page-lead">Azok a munkák, amelyekre a hirdető téged választott.</p></div></div>
-  <div class="m-filters" role="group" aria-label="Szűrés állapot szerint">
+  <div class="page-head"><div><p class="eyebrow">{% translate "Mester · Elvállalt munkák" %}</p><h1 class="page-title">{% translate "Munkáim" %}</h1><p class="page-lead">{% translate "Azok a munkák, amelyekre a hirdető téged választott." %}</p></div></div>
+  <div class="m-filters" role="group" aria-label="{% translate "Szűrés állapot szerint" %}">
     {% for key, label in filters %}<a href="?allapot={{ key }}"{% if key == selected %} aria-current="true"{% endif %}>{{ label }}</a>{% endfor %}
-    <span class="count">{{ jobs|length }} munka</span>
+    <span class="count">{% blocktranslate count n=jobs|length %}{{ n }} munka{% plural %}{{ n }} munka{% endblocktranslate %}</span>
   </div>
   {% if jobs %}
     <ul class="jobs">
@@ -14,16 +14,16 @@
           <p class="who">{{ ad.owner.name }} · <span class="row-trade">{{ ad.category }}</span></p>
           <h3><a href="{% url 'listings:ad_detail' ad.pk %}">{{ ad.title }}</a></h3>
           <p class="where">{{ ad.location_text }} · {{ ad.description|truncatechars:90 }}</p>
-          <div class="actions">{% include "listings/_ad_badge.html" %}<span class="mono-tag">Még nincs időpont</span></div>
+          <div class="actions">{% include "listings/_ad_badge.html" %}<span class="mono-tag">{% translate "Még nincs időpont" %}</span></div>
         </li>
       {% endfor %}
     </ul>
   {% else %}
     <div class="empty-state">
       {% icon "inbox" %}
-      <h3>Nincs ilyen munkád</h3>
-      <p>{% if selected == "closed" %}Még egy munkát sem zártak le.{% else %}Jelentkezz a környékbeli hirdetésekre, és itt látod az elvállalt munkákat.{% endif %}</p>
-      <a class="btn btn-secondary" href="{% url 'listings:master_ads' %}">Hirdetések böngészése</a>
+      <h3>{% translate "Nincs ilyen munkád" %}</h3>
+      <p>{% if selected == "closed" %}{% translate "Még egy munkát sem zártak le." %}{% else %}{% translate "Jelentkezz a környékbeli hirdetésekre, és itt látod az elvállalt munkákat." %}{% endif %}</p>
+      <a class="btn btn-secondary" href="{% url 'listings:master_ads' %}">{% translate "Hirdetések böngészése" %}</a>
     </div>
   {% endif %}
 {% endblock %}

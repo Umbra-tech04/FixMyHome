@@ -4,14 +4,15 @@ from django.contrib.auth import logout
 from django.contrib.auth.views import PasswordResetConfirmView
 from django.shortcuts import redirect, render
 from django.urls import reverse_lazy
+from django.utils.translation import gettext_lazy as _
 
 from accounts.emails import send_existing_account_notice, send_password_reset_email, send_verification_email
 from accounts.forms import EmailAddressForm, NewPasswordForm, RegistrationForm
 from accounts.models import User, mark_email_verified
 from accounts.tokens import user_from_verification_token
 
-VERIFIED_MESSAGE = "Az e-mail-címedet megerősítettük, most már beléphetsz."
-PASSWORD_CHANGED_MESSAGE = "Jelszavad megváltozott, most már beléphetsz az új jelszóval."
+VERIFIED_MESSAGE = _("Az e-mail-címedet megerősítettük, most már beléphetsz.")
+PASSWORD_CHANGED_MESSAGE = _("Jelszavad megváltozott, most már beléphetsz az új jelszóval.")
 
 
 def register(request):

@@ -1,9 +1,9 @@
-{% load static fmh %}<!DOCTYPE html>
-<html lang="hu">
+{% load static fmh i18n %}{% get_current_language as LANGUAGE_CODE %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Kezdőlap{% endblock %} – FixMyHome</title>
+  <title>{% block title %}{% translate "Kezdőlap" %}{% endblock %} – FixMyHome</title>
   <link rel="stylesheet" href="{% static 'vendor/fonts.css' %}">{# helyi betűk: net nélkül is működik #}
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="{% static 'css/base.css' %}">
@@ -12,40 +12,45 @@
 </head>
 <body>
   {% with url_name=request.resolver_match.url_name %}
-  <aside class="sb" aria-label="Oldalsáv">
+  <aside class="sb" aria-label="{% translate "Oldalsáv" %}">
     <div class="sb-top">
       <a class="logo" href="{% if user.role == 'user' %}{% url 'listings:nearby_masters' %}{% elif user.role == 'master' %}{% url 'listings:master_ads' %}{% else %}{% url 'home' %}{% endif %}">{% icon "logo" %}<span>FixMy<b>Home</b></span></a>
-      <button type="button" class="sb-toggle" aria-expanded="false" aria-controls="sb-menu">Menü</button>
+      <button type="button" class="sb-toggle" aria-expanded="false" aria-controls="sb-menu">{% translate "Menü" %}</button>
     </div>
     <div class="sb-menu" id="sb-menu">
-      <nav class="sb-nav" aria-label="Főmenü">
+      <nav class="sb-nav" aria-label="{% translate "Főmenü" %}">
         {% if user.role == "user" %}
-          <a href="{% url 'listings:nearby_masters' %}"{% if url_name in "nearby_masters home" %} aria-current="page"{% endif %}><span>Mesterek</span></a>
-          <a href="{% url 'listings:my_ads' %}"{% if url_name in "my_ads ad_detail ad_edit" %} aria-current="page"{% endif %}><span>Hirdetéseim</span></a>
+          <a href="{% url 'listings:nearby_masters' %}"{% if url_name in "nearby_masters home" %} aria-current="page"{% endif %}><span>{% translate "Mesterek" %}</span></a>
+          <a href="{% url 'listings:my_ads' %}"{% if url_name in "my_ads ad_detail ad_edit" %} aria-current="page"{% endif %}><span>{% translate "Hirdetéseim" %}</span></a>
         {% elif user.role == "master" %}
-          <a href="{% url 'listings:master_ads' %}"{% if url_name in "master_ads ad_detail home" %} aria-current="page"{% endif %}><span>Hirdetések</span></a>
-          <a href="{% url 'listings:my_jobs' %}"{% if url_name == "my_jobs" %} aria-current="page"{% endif %}><span>Munkáim</span></a>
-          <a href="{% url 'listings:service_list' %}"{% if url_name in "service_list service_create service_edit service_delete" %} aria-current="page"{% endif %}><span>Szolgáltatásaim</span></a>
+          <a href="{% url 'listings:master_ads' %}"{% if url_name in "master_ads ad_detail home" %} aria-current="page"{% endif %}><span>{% translate "Hirdetések" %}</span></a>
+          <a href="{% url 'listings:my_jobs' %}"{% if url_name == "my_jobs" %} aria-current="page"{% endif %}><span>{% translate "Munkáim" %}</span></a>
+          <a href="{% url 'listings:service_list' %}"{% if url_name in "service_list service_create service_edit service_delete" %} aria-current="page"{% endif %}><span>{% translate "Szolgáltatásaim" %}</span></a>
         {% elif user.role == "support" %}
-          <a href="{% url 'listings:report_list' %}"{% if url_name == "report_list" %} aria-current="page"{% endif %}><span>Jelentések</span></a>
-          <a href="{% url 'listings:deletion_log' %}"{% if url_name == "deletion_log" %} aria-current="page"{% endif %}><span>Törlési napló</span></a>
+          <a href="{% url 'listings:report_list' %}"{% if url_name == "report_list" %} aria-current="page"{% endif %}><span>{% translate "Jelentések" %}</span></a>
+          <a href="{% url 'listings:deletion_log' %}"{% if url_name == "deletion_log" %} aria-current="page"{% endif %}><span>{% translate "Törlési napló" %}</span></a>
         {% elif not user.is_authenticated %}
-          <a href="{% url 'login' %}"{% if url_name == "login" %} aria-current="page"{% endif %}><span>Belépés</span></a>
-          <a href="{% url 'register' %}"{% if url_name == "register" %} aria-current="page"{% endif %}><span>Regisztráció</span></a>
+          <a href="{% url 'login' %}"{% if url_name == "login" %} aria-current="page"{% endif %}><span>{% translate "Belépés" %}</span></a>
+          <a href="{% url 'register' %}"{% if url_name == "register" %} aria-current="page"{% endif %}><span>{% translate "Regisztráció" %}</span></a>
         {% endif %}
       </nav>
       {% if user.role == "user" %}
-        <div class="sb-cta"><a class="btn btn-primary btn-block btn-sm" href="{% url 'listings:ad_create' %}"{% if url_name == "ad_create" %} aria-current="page"{% endif %}>Hirdetés feladása</a></div>
+        <div class="sb-cta"><a class="btn btn-primary btn-block btn-sm" href="{% url 'listings:ad_create' %}"{% if url_name == "ad_create" %} aria-current="page"{% endif %}>{% translate "Hirdetés feladása" %}</a></div>
       {% endif %}
-      {% if user.is_authenticated %}
-        <div class="sb-foot">
+      <div class="sb-foot">
+        {% if user.is_authenticated %}
           <div class="sb-profile">{% avatar user.name %}<span><b>{{ user.name }}</b><small>{{ user.get_role_display }}</small></span></div>
           <div class="sb-links">
-            {% if user.role == "master" %}<a href="{% url 'listings:master_profile' %}"{% if url_name == "master_profile" %} aria-current="page"{% endif %}>{% icon "user" %}Alapadatok</a>{% endif %}
-            <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">Kilépés</button></form>
+            {% if user.role == "master" %}<a href="{% url 'listings:master_profile' %}"{% if url_name == "master_profile" %} aria-current="page"{% endif %}>{% icon "user" %}{% translate "Alapadatok" %}</a>{% endif %}
+            <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Kilépés" %}</button></form>
           </div>
-        </div>
-      {% endif %}
+        {% endif %}
+        <form class="sb-lang" method="post" action="{% url 'set_language' %}" aria-label="{% translate "Nyelv" %}">{% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          {% get_available_languages as languages %}
+          {% for code, name in languages %}<button type="submit" name="language" value="{{ code }}" lang="{{ code }}" title="{{ name }}" aria-pressed="{% if code == LANGUAGE_CODE %}true{% else %}false{% endif %}">{{ code|slice:":2"|upper }}</button>{% endfor %}
+        </form>
+      </div>
     </div>
   </aside>
   {% endwith %}
@@ -59,7 +64,7 @@
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="site-footer">© 2026 FixMyHome · Vajdaság</footer>
+  <footer class="site-footer">© 2026 FixMyHome · {% translate "Vajdaság" %}</footer>
 
   <script>
     // Natív megerősítés a [data-confirm] formokra, csak ha a fixmyhome.js saját modálja nem töltődött be.
@@ -68,6 +73,7 @@
       if (text && !window.FixMyHome && !window.FMH_CONFIRM && !window.confirm(text)) event.preventDefault();
     });
   </script>
+  <script src="{% url 'javascript-catalog' %}" defer></script>{# a fixmyhome.js előtt: a gettext() ebből jön #}
   <script src="{% static 'js/fixmyhome.js' %}" defer></script>
 </body>
 </html>

@@ -22,3 +22,10 @@
 .report > summary::-webkit-details-marker { display: none; }
 .report[open] > form { margin-top: 12px; padding: 16px; border: 1px solid var(--ink); background: var(--surface); max-width: none; }
 .report [type="radio"] { accent-color: var(--ink); }
+
+/* Nyelvválasztó az oldalsáv alján (base.html); telefonon a közös :where(button) szabály adja a 44 px-t. */
+.sb-lang { display: grid; grid-template-columns: 1fr 1fr; margin: 0; border: 1px solid var(--ink-line-2); }
+.sb-lang button { padding: 10px 12px; background: none; border: 0; color: var(--line); font: 600 .72rem var(--mono); letter-spacing: .12em; cursor: pointer; }
+.sb-lang button + button { border-left: 1px solid var(--ink-line-2); }
+.sb-lang button:hover { background: var(--white); color: var(--ink); }
+.sb-lang button[aria-pressed="true"] { background: var(--lime); color: var(--ink); }
