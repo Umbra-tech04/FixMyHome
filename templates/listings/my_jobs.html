@@ -22,12 +22,17 @@
               <div class="card-facts">
                 <span>{% icon "user" %} {{ ad.owner.name }}</span>
                 <span>{% icon "pin" %} {{ ad.location_text }}</span>
-                <span class="muted">{% icon "calendar" %} Még nincs időpont</span>
+                {% if job.scheduled_at %}<span>{% icon "calendar" %} {{ job.scheduled_at|job_time }}</span>{% else %}<span class="muted">{% icon "calendar" %} Még nincs időpont</span>{% endif %}
               </div>
-              {% if job.status == "assigned" %}
-                <form method="post" action="{% url 'listings:job_start' job.pk %}" class="card-actions">
-                  {% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">Munka megkezdése</button>
-                </form>
+              {% if job.status == "assigned" or job.can_schedule %}
+                <div class="card-actions">
+                  {% if job.status == "assigned" %}
+                    <form method="post" action="{% url 'listings:job_start' job.pk %}">
+                      {% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">Munka megkezdése</button>
+                    </form>
+                  {% endif %}
+                  {% if job.can_schedule %}<a class="btn btn-secondary btn-sm" href="{% url 'listings:job_schedule' job.pk %}">{% if job.scheduled_at %}Időpont módosítása{% else %}Időpont megadása{% endif %}</a>{% endif %}
+                </div>
               {% endif %}
             </div>
           </div>

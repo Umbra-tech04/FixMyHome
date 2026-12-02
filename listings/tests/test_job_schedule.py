@@ -11,7 +11,7 @@ from accounts.models import Role
 from listings import schedule
 from listings.forms import JobScheduleForm
 from listings.models import Job
-from listings.tests.test_jobs import JobTestCase, make_user
+from listings.tests.test_jobs import JobTestCase, make_ad, make_user
 
 BELGRADE = ZoneInfo("Europe/Belgrade")
 # Monday 2026-12-07, 10:03 in Belgrade (winter time, UTC+1).
@@ -190,3 +190,59 @@ class JobScheduleViewTests(JobTestCase):
 
     def test_unknown_job_is_404(self):
         self.assertEqual(self.client.get(reverse("listings:job_schedule", args=[99999])).status_code, 404)
+
+
+class ScheduledTimeShownTests(JobTestCase):
+    """The time is stored in UTC and shown in Belgrade time: 09:00 UTC in winter is 10:00 on the wall clock."""
+
+    TEXT = "2026. december 8. 10:00"
+
+    def setUp(self):
+        super().setUp()
+        self.job = self.make_job(scheduled_at=datetime(2026, 12, 8, 9, 0, tzinfo=dt_timezone.utc))
+        self.other_master = make_user("masik@example.com", Role.MASTER)
+
+    def get(self, user, url):
+        self.client.force_login(user)
+        return self.client.get(url)
+
+    def test_my_jobs_shows_the_time_instead_of_no_time_yet(self):
+        response = self.get(self.master, reverse("listings:my_jobs"))
+        self.assertContains(response, self.TEXT)
+        self.assertNotContains(response, "Még nincs időpont")
+
+    def test_my_jobs_still_says_no_time_yet_without_one(self):
+        Job.objects.filter(pk=self.job.pk).update(scheduled_at=None)
+        self.assertContains(self.get(self.master, reverse("listings:my_jobs")), "Még nincs időpont")
+
+    def test_my_jobs_card_links_to_the_form_until_the_job_is_done(self):
+        url = reverse("listings:job_schedule", args=[self.job.pk])
+        response = self.get(self.master, reverse("listings:my_jobs"))
+        self.assertContains(response, url)
+        self.assertContains(response, "Időpont módosítása")
+        Job.objects.filter(pk=self.job.pk).update(scheduled_at=None)
+        self.assertContains(self.get(self.master, reverse("listings:my_jobs")), "Időpont megadása")
+        Job.objects.filter(pk=self.job.pk).update(status=Job.Status.DONE)
+        self.assertNotContains(self.get(self.master, reverse("listings:my_jobs")), url)
+
+    def test_the_owner_sees_the_time_on_the_ad(self):
+        self.assertContains(self.get(self.owner, reverse("listings:ad_detail", args=[self.ad.pk])), self.TEXT)
+
+    def test_the_chosen_master_sees_the_time_on_the_ad(self):
+        self.assertContains(self.get(self.master, reverse("listings:ad_detail", args=[self.ad.pk])), self.TEXT)
+
+    def test_another_master_does_not_see_the_time(self):
+        response = self.get(self.other_master, reverse("listings:ad_detail", args=[self.ad.pk]))
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, self.TEXT)
+        self.assertIsNone(response.context["job"])
+
+    def test_no_time_set_shows_nothing_extra_on_the_ad(self):
+        Job.objects.filter(pk=self.job.pk).update(scheduled_at=None)
+        for user in (self.owner, self.master):
+            self.assertNotContains(self.get(user, reverse("listings:ad_detail", args=[self.ad.pk])), "Időpont:")
+
+    def test_an_ad_without_a_job_still_opens_for_the_owner_and_masters(self):
+        ad = make_ad(self.owner)
+        for user in (self.owner, self.master):
+            self.assertEqual(self.get(user, reverse("listings:ad_detail", args=[ad.pk])).status_code, 200)

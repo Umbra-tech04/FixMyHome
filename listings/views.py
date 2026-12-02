@@ -137,6 +137,7 @@ def _render_ad_detail(request, ad, application_form=None, report_form=None, stat
         context["report_open"] = report_form is not None or "jelentes" in request.GET
         context["report_form"] = report_form or ReportForm(ad=ad, initial={"target": request.GET.get("jelentes", "ad")})
     if user == ad.owner:
+        context["job"] = Job.objects.filter(ad=ad).first()
         context.update(
             applications=ad.applications.select_related("master__master_profile__profession"),
             can_withdraw=ad.can_transition_to(Ad.Status.WITHDRAWN),
@@ -151,6 +152,8 @@ def _render_ad_detail(request, ad, application_form=None, report_form=None, stat
                 distance = geo.distance_km(*coords, ad.latitude, ad.longitude)
             if distance is not None:
                 context["distance"] = distance
+        # Only the master the job belongs to sees its time, not the other masters looking at the ad.
+        context["job"] = Job.objects.filter(ad=ad, master=user).first()
         context.update(
             my_application=ad.applications.filter(master=user).first(),
             application_form=application_form or ApplicationForm(),
