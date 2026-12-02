@@ -35,6 +35,7 @@
         <div><dt class="eyebrow">{% translate "Hol" %}</dt><dd>{{ ad.location_text }}</dd></div>
         <div><dt class="eyebrow">{% translate "Feladva" %}</dt><dd>{% blocktranslate with since=ad.created_at|timesince %}{{ since }} ezelőtt{% endblocktranslate %}</dd></div>
         <div><dt class="eyebrow">{% translate "Állapot" %}</dt><dd>{% include "listings/_ad_badge.html" %}</dd></div>
+        {% if job.scheduled_at %}<div><dt class="eyebrow">{% translate "Időpont" %}</dt><dd>{{ job.scheduled_at|job_time }}</dd></div>{% endif %}
         {% if user != ad.owner %}
           <div><dt class="eyebrow">{% translate "Hirdető" %}</dt><dd>{{ ad.owner.name }}</dd></div>
           {% if distance is not None %}<div><dt class="eyebrow">{% translate "Távolság" %}</dt><dd>{{ distance|floatformat:1 }} km</dd></div>{% endif %}

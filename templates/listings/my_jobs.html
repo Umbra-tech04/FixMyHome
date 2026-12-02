@@ -9,20 +9,29 @@
   </div>
   {% if jobs %}
     <ul class="jobs">
-      {% for ad in jobs %}
-        <li class="job cat-{{ ad.category.name|slugify }}{% if ad.status == 'done' %} is-done{% endif %}" style="--i: {{ forloop.counter0 }}">
+      {% for job in jobs %}
+        {% with ad=job.ad %}
+        <li class="job cat-{{ ad.category.name|slugify }}{% if job.status == 'done' %} is-done{% endif %}" style="--i: {{ forloop.counter0 }}">
           <p class="who">{{ ad.owner.name }} · <span class="row-trade">{{ ad.category }}</span></p>
           <h3><a href="{% url 'listings:ad_detail' ad.pk %}">{{ ad.title }}</a></h3>
           <p class="where">{{ ad.location_text }} · {{ ad.description|truncatechars:90 }}</p>
-          <div class="actions">{% include "listings/_ad_badge.html" %}<span class="mono-tag">{% translate "Még nincs időpont" %}</span></div>
+          <div class="actions">
+            {% include "listings/_job_badge.html" %}
+            <span class="mono-tag">{% if job.scheduled_at %}{{ job.scheduled_at|job_time }}{% else %}{% translate "Még nincs időpont" %}{% endif %}</span>
+            {% if job.status == "assigned" %}
+              <form method="post" action="{% url 'listings:job_start' job.pk %}">{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">{% translate "Munka megkezdése" %}</button></form>
+            {% endif %}
+            {% if job.can_schedule %}<a class="btn btn-secondary btn-sm" href="{% url 'listings:job_schedule' job.pk %}">{% if job.scheduled_at %}{% translate "Időpont módosítása" %}{% else %}{% translate "Időpont megadása" %}{% endif %}</a>{% endif %}
+          </div>
         </li>
+        {% endwith %}
       {% endfor %}
     </ul>
   {% else %}
     <div class="empty-state">
       {% icon "inbox" %}
       <h3>{% translate "Nincs ilyen munkád" %}</h3>
-      <p>{% if selected == "closed" %}{% translate "Még egy munkát sem zártak le." %}{% else %}{% translate "Jelentkezz a környékbeli hirdetésekre, és itt látod az elvállalt munkákat." %}{% endif %}</p>
+      <p>{% if selected == "closed" %}{% translate "Még egy munkát sem zártak le." %}{% elif selected == "assigned" %}{% translate "Nincs elvállalt, még meg nem kezdett munkád." %}{% elif selected == "in_progress" %}{% translate "Most nincs folyamatban lévő munkád." %}{% else %}{% translate "Jelentkezz a környékbeli hirdetésekre, és itt látod az elvállalt munkákat." %}{% endif %}</p>
       <a class="btn btn-secondary" href="{% url 'listings:master_ads' %}">{% translate "Hirdetések böngészése" %}</a>
     </div>
   {% endif %}

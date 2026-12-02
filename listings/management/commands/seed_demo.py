@@ -1,9 +1,10 @@
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 
 from accounts.models import MasterProfile, Role, User
 from listings.geo import CITIES
-from listings.models import Ad, Application, Category, ServiceListing
+from listings.models import Ad, Application, Category, Job, ServiceListing
 
 PASSWORD = "test1234"
 CATEGORIES = ["Villanyszerelő", "Vízszerelő", "Festő", "Asztalos", "Burkoló", "Lakatos"]
@@ -39,7 +40,7 @@ APPLICATIONS = [
 
 
 class Command(BaseCommand):
-    help = "Bemutató adatok: tesztfiókok (jelszó: test1234), mesterek, hirdetések, jelentkezések, egy szolgáltatás. Többször futtatható."
+    help = "Bemutató adatok: tesztfiókok (jelszó: test1234), mesterek, hirdetések, jelentkezések, munkák, egy szolgáltatás. Többször futtatható."
 
     def account(self, email, name, role, phone=""):
         user, _ = User.objects.update_or_create(email=email, defaults={"name": name, "role": role, "phone": phone})
@@ -72,6 +73,18 @@ class Command(BaseCommand):
                 "description": description, "category": categories[category],
                 "location_text": city, "latitude": lat, "longitude": lng,
                 "status": status, "chosen_master": masters[chosen] if chosen else None,
+            })
+
+        # The Munkáim page reads Jobs: one per ad that has a chosen master (an ad in progress is "assigned", the
+        # done one is closed). get_or_create keeps a second run from duplicating or resetting them.
+        for title, _, _, _, status, chosen in ADS:
+            if not chosen:
+                continue
+            now = timezone.now()
+            closed = {"closed_at": now, "customer_confirmed_at": now} if status == DONE else {}
+            Job.objects.get_or_create(ad=ads[title], defaults={
+                "master": masters[chosen], "status": Job.Status.DONE if status == DONE else Job.Status.ASSIGNED,
+                **closed,
             })
 
         for title, profession, message in APPLICATIONS:
