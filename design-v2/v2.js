@@ -122,13 +122,21 @@
   document.body.insertAdjacentHTML('afterbegin', `
     <aside class="sb" aria-label="Oldalsáv">
       <a class="sb-logo" href="${MENU[role][0][0]}"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS.logo}</svg><span>FixMy<b>Home</b></span></a>
+      <button class="sb-toggle" type="button" aria-expanded="false" aria-controls="sb-menu">Menü</button>
+      <div class="sb-menu" id="sb-menu">
       <nav class="sb-nav" aria-label="Főmenü">${MENU[role].map(([h, t], i) => `<a href="${h}"${h === file ? ' aria-current="page"' : ''}><small>0${i + 1}</small><span>${t}</span></a>`).join('')}</nav>
       ${role === 'user' ? `<div class="sb-cta"><a class="bar-btn sm" href="hirdetes-uj.html"${file === 'hirdetes-uj.html' ? ' aria-current="page"' : ''}>Hirdetés feladása</a></div>` : ''}
       <div class="sb-foot">
         <div class="sb-profile"><span class="av">${initials(me[0])}</span><span><b>${me[0]}</b><small>${me[1]}</small></span></div>
         <div class="sb-role" role="group" aria-label="Szerepkör (demó)"><button data-role="user" aria-pressed="${role === 'user'}">Felhasználó</button><button data-role="mester" aria-pressed="${role === 'mester'}">Mester</button></div>
       </div>
+      </div>
     </aside>`);
+  // Mobil (900 px alatt): a menü a gombbal nyílik, Esc zárja és a fókusz visszakerül a gombra.
+  const sb = $('.sb'), sbBtn = $('.sb-toggle');
+  const sbOpen = on => { sb.classList.toggle('open', on); sbBtn.setAttribute('aria-expanded', on); };
+  sbBtn.addEventListener('click', () => sbOpen(!sb.classList.contains('open')));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && sb.classList.contains('open')) { sbOpen(false); sbBtn.focus(); } });
   $$('.sb-role [data-role]').forEach(b => b.addEventListener('click', () => {
     localStorage.setItem(ROLE_KEY, b.dataset.role);
     const own = [...MENU[b.dataset.role].map(m => m[0]), ...(b.dataset.role === 'user' ? ['hirdetes-uj.html'] : [])];
