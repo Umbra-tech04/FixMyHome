@@ -339,3 +339,10 @@ class ServiceSearchTests(TestCase):
         service.is_active = False
         service.save()
         self.assertEqual(list(self.client.get(url).context["ads"]), [])
+
+    def test_header_lists_each_trade_once(self):
+        self.make_service("Villanyszerelés", category="Villanyszerelő", city="Szabadka és környéke")
+        self.make_service("Szobafestés")
+        self.client.force_login(self.master)
+        trades = list(self.client.get(reverse("listings:master_ads")).context["trades"])
+        self.assertEqual(trades, ["Villanyszerelő (Szabadka)", "Festő (Újvidék)"])

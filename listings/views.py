@@ -309,10 +309,12 @@ def master_ads(request):
     places = _master_places(profile) if profile else []
     if places:
         ads = geo.nearby_open_ads(places, radius)
-    # A fejlécbe: "Szakma (terület)", ismétlés nélkül.
-    trades = list(dict.fromkeys(f"{category} ({area})" for category, __, area in places))
+    # A fejlécbe: "Szakma (terület)", minden szakma egyszer, az első (a profil) területével.
+    trades = {}
+    for category, __, area in places:  # a _ itt a gettext
+        trades.setdefault(category, f"{category} ({area})")
     return render(request, "listings/master_ads.html", {
-        "profile": profile, "trades": trades, "ads": ads, "radius": radius, "radius_choices": (10, 20, 50),
+        "profile": profile, "trades": trades.values(), "ads": ads, "radius": radius, "radius_choices": (10, 20, 50),
         "applied_ids": set(Application.objects.filter(master=request.user).values_list("ad_id", flat=True)),
     })
 
