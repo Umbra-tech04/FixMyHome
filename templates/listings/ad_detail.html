@@ -102,7 +102,7 @@
           {% with profile=application.master.master_profile %}
           <div class="app{% if application.badge_class == 'badge-rejected' %} is-rejected{% endif %}{% if profile %}{% with first=profile.professions.all|first %} cat-{{ first.name|slugify }}{% endwith %}{% endif %}" style="--i: {{ forloop.counter0 }}">
             <span class="rank">{{ forloop.counter|stringformat:"02d" }}</span>
-            <h3>{{ application.master.name }}<span class="badge {{ application.badge_class }}">{{ application.status_label }}</span></h3>
+            <h3 class="app-name">{% avatar application.master.name "avatar-sm" application.master.avatar_url %}{{ application.master.name }}<span class="badge {{ application.badge_class }}">{{ application.status_label }}</span></h3>
             <div>{% if profile %}<span class="trade-label">{{ profile.professions.all|join:" · " }}</span>{% endif %} <span class="rating-none">{% translate "Még nincs értékelés" %}</span></div>
             {% if application.message %}<p>„{{ application.message }}”</p>{% endif %}
             {% if application.wants_more_images %}<p class="wants-images">{% icon "image" %}{% translate "Több képet kér a munkáról." %}{% if image_form and remaining_images %} <a href="#kepek">{% translate "Képek feltöltése" %}</a>{% endif %}</p>{% endif %}

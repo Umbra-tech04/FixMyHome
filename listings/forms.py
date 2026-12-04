@@ -9,7 +9,7 @@ from django.utils import timezone
 from accounts.models import MasterProfile
 from listings.geo import GeocodingError, resolve_coords
 from listings import schedule
-from listings.models import Ad, AdImage, Application, ReportReason, ServiceListing
+from listings.models import Ad, AdImage, Application, ReferenceImage, ReportReason, ServiceListing
 from listings.pricing import MAX_PRICE, PriceUnit
 
 CITY_INPUT = forms.TextInput(attrs={"list": "cities", "autocomplete": "off"})
@@ -154,6 +154,35 @@ class MasterProfileForm(forms.ModelForm):
         profile.save(update_fields=[name for name in self.fields if name != "professions"])
         self.save_m2m()
         return profile
+
+
+class ReferenceImageForm(forms.ModelForm):
+    """US-6: a mester egy referenciaképet tölt fel rövid leírással (a kép mérete és típusa a modellben van)."""
+
+    class Meta:
+        model = ReferenceImage
+        fields = ["image", "caption"]
+        labels = {"image": _("Kép"), "caption": _("Rövid leírás")}
+        widgets = {
+            "image": forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp,image/gif"}),
+            "caption": forms.TextInput(attrs={"placeholder": _("Pl. Fürdőszoba felújítása, 2025"), "maxlength": 150}),
+        }
+
+    def __init__(self, *args, master, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.instance.master = master
+
+    def clean_caption(self):
+        return self.cleaned_data["caption"].strip()
+
+    def clean(self):
+        cleaned = super().clean()
+        if ReferenceImage.objects.filter(master=self.instance.master).count() >= ReferenceImage.MAX_COUNT:
+            raise forms.ValidationError(
+                _("Legfeljebb %(limit)d referenciaképed lehet. Törölj egyet, ha újat töltenél fel.")
+                % {"limit": ReferenceImage.MAX_COUNT},
+            )
+        return cleaned
 
 
 class LocationForm(forms.Form):

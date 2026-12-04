@@ -790,3 +790,36 @@ msgstr "Pregled na licu mesta"
 
 msgid "Megtekintés"
 msgstr "Pregled"
+
+msgid "A kép legfeljebb %(mb)d MB lehet."
+msgstr "Slika može imati najviše %(mb)d MB."
+
+msgid "Csak JPG, PNG, WebP vagy GIF képet tölthetsz fel."
+msgstr "Možeš da otpremiš samo JPG, PNG, WebP ili GIF sliku."
+
+msgid "A leírás nem lehet üres."
+msgstr "Opis ne može biti prazan."
+
+msgid "referenciakép"
+msgstr "referentna slika"
+
+msgid "referenciaképek"
+msgstr "referentne slike"
+
+msgid "Kép"
+msgstr "Slika"
+
+msgid "Rövid leírás"
+msgstr "Kratak opis"
+
+msgid "Pl. Fürdőszoba felújítása, 2025"
+msgstr "Npr. Renoviranje kupatila, 2025"
+
+msgid "Legfeljebb %(limit)d referenciaképed lehet. Törölj egyet, ha újat töltenél fel."
+msgstr "Možeš imati najviše %(limit)d referentnih slika. Obriši jednu ako bi da otpremiš novu."
+
+msgid "A referenciakép feltöltve."
+msgstr "Referentna slika je otpremljena."
+
+msgid "A referenciakép törölve."
+msgstr "Referentna slika je obrisana."

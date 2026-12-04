@@ -26,6 +26,7 @@
           <a href="{% url 'listings:my_jobs' %}"{% if url_name in "my_jobs job_schedule" %} aria-current="page"{% endif %}><span>{% translate "Munkáim" %}</span></a>
           <a href="{% url 'listings:calendar' %}"{% if url_name == "calendar" %} aria-current="page"{% endif %}><span>{% translate "Naptár" %}</span></a>
           <a href="{% url 'listings:service_list' %}"{% if url_name in "service_list service_create service_edit service_delete" %} aria-current="page"{% endif %}><span>{% translate "Szolgáltatásaim" %}</span></a>
+          <a href="{% url 'listings:reference_list' %}"{% if url_name == "reference_list" %} aria-current="page"{% endif %}><span>{% translate "Referenciáim" %}</span></a>
         {% elif user.role == "support" %}
           <a href="{% url 'listings:report_list' %}"{% if url_name in "report_list home" %} aria-current="page"{% endif %}><span>{% translate "Jelentések" %}</span></a>
           <a href="{% url 'listings:all_ads' %}"{% if url_name in "all_ads ad_detail" %} aria-current="page"{% endif %}><span>{% translate "Hirdetések" %}</span></a>

@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load fmh i18n %}
+{% block title %}{% translate "Referenciáim" %}{% endblock %}
+{% block content %}
+  <div class="page-head"><div>
+    <p class="eyebrow">{% translate "Mester · Korábbi munkáid" %}</p>
+    <h1 class="page-title">{% translate "Referenciáim" %}</h1>
+    <p class="page-lead">{% translate "Képek a korábbi munkáidról, rövid leírással. Az ügyfelek a mesterek listájában és az adatlapodon látják őket." %}</p>
+  </div></div>
+
+  {% if references|length < max_count %}
+    <form method="post" enctype="multipart/form-data" class="form card" novalidate>
+      {% csrf_token %}
+      {% include "listings/_hidden_errors.html" %}
+      <div class="form-row">
+        <div class="form-field{% if form.image.errors %} has-error{% endif %}">
+          <label for="{{ form.image.id_for_label }}">{{ form.image.label }}</label>
+          {{ form.image }}
+          <span class="hint">{% blocktranslate %}JPG, PNG, WebP vagy GIF, legfeljebb 5 MB; a feltöltéskor kicsinyítjük.{% endblocktranslate %}</span>
+          {% for error in form.image.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+        </div>
+        {% include "listings/_field.html" with field=form.caption %}
+      </div>
+      <div class="form-actions"><button type="submit" class="btn btn-primary">{% icon "plus" %}{% translate "Feltöltés" %}</button></div>
+    </form>
+  {% else %}
+    <p class="form-alert">{% blocktranslate with limit=max_count %}Elérted a {{ limit }} referenciaképet. Törölj egyet, ha újat töltenél fel.{% endblocktranslate %}</p>
+  {% endif %}
+
+  {% if references %}
+    <h2 class="section-title">{% blocktranslate with n=references|length %}Referenciaképek ({{ n }}){% endblocktranslate %}</h2>
+    <ul class="ref-grid">
+      {% for reference in references %}
+        <li class="ref-item">
+          <a href="{{ reference.image.url }}"><img src="{{ reference.image.url }}" alt="{{ reference.caption }}" loading="lazy"></a>
+          <p>{{ reference.caption }}</p>
+          <form method="post" action="{% url 'listings:reference_delete' reference.pk %}" data-confirm="{% translate "Biztosan törlöd?" %}" data-confirm-body="{% blocktranslate with caption=reference.caption %}A(z) „{{ caption }}” kép végleg törlődik.{% endblocktranslate %}" data-confirm-ok="{% translate "Törlés" %}">
+            {% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm">{% icon "x" %}{% translate "Törlés" %}<span class="sr-only">: {{ reference.caption }}</span></button>
+          </form>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty-state">
+      {% icon "image" %}
+      <h3>{% translate "Még nincs referenciaképed" %}</h3>
+      <p>{% translate "Tölts fel pár képet a korábbi munkáidról: így az ügyfelek akkor is látják, mit tudsz, ha az appban még nincs lezárt munkád." %}</p>
+    </div>
+  {% endif %}
+{% endblock %}

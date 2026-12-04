@@ -43,6 +43,7 @@
       {% include "listings/_profession_tiles.html" with field=master_form.professions %}
       {% include "listings/_field.html" with field=master_form.qualification %}
       {% include "listings/_field.html" with field=master_form.bio %}
+      <p class="muted small">{% icon "image" %}<a href="{% url 'listings:reference_list' %}">{% translate "Referenciaképek a korábbi munkáidról" %}</a></p>
       <div class="form-row">
         {% include "listings/_field.html" with field=master_form.service_area %}
         {% include "listings/_field.html" with field=master_form.contact %}
