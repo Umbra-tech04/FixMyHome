@@ -15,6 +15,7 @@
       <label for="q-trade">{% translate "Milyen mester kell?" %}</label>
       <select id="q-trade" name="next">
         <option value="{% url 'listings:nearby_masters' %}?r={{ radius|floatformat:'0' }}">{% translate "Bármilyen" %}</option>
+        {% if selected_names|length > 1 %}<option value="{% url 'listings:nearby_masters' %}?r={{ radius|floatformat:'0' }}{{ kat_query }}" selected>{% blocktranslate with n=selected_names|length %}Szakmák: {{ n }} (szűrő){% endblocktranslate %}</option>{% endif %}
         {% for cat in categories %}<option value="{% url 'listings:nearby_masters' %}?r={{ radius|floatformat:'0' }}&amp;kat={{ cat.name|urlencode }}"{% if cat.name == category %} selected{% endif %}>{{ cat }}</option>{% endfor %}
       </select>
     </div>
@@ -37,11 +38,25 @@
   </form>
 
   {% if location %}
+    <form method="get" class="trade-filter" aria-label="{% translate "Szűrés szakmára" %}">
+      <input type="hidden" name="r" value="{{ radius|floatformat:'0' }}">
+      <fieldset>
+        <legend class="label">{% translate "Szakmák" %} <span class="muted small">{% translate "(több is választható)" %}</span></legend>
+        <div class="chips">
+          {% for cat in categories %}<label class="chip cat-{{ cat.name|slugify }}"><input type="checkbox" name="kat" value="{{ cat.pk }}"{% if cat in selected_categories %} checked{% endif %}>{{ cat }}</label>{% endfor %}
+        </div>
+      </fieldset>
+      <div class="trade-filter-actions">
+        <button type="submit" class="btn btn-secondary btn-sm">{% translate "Szűrés" %}</button>
+        {% if selected_names %}<a class="btn btn-ghost btn-sm" href="?r={{ radius|floatformat:'0' }}">{% icon "x" %}{% translate "Szűrő törlése" %}</a>{% endif %}
+      </div>
+    </form>
+
     <div class="split">
       <div class="mlist">
         <div class="mlist-head">
           <span id="result-count" aria-live="polite">{% blocktranslate count n=masters|length %}{{ n }} mester{% plural %}{{ n }} mester{% endblocktranslate %}{% if location.text %} · {{ location.text }}{% endif %}</span>
-          <span role="group" aria-label="{% translate "Körzet" %}">{% for r in radius_choices %}<a href="?r={{ r }}{% if category %}&amp;kat={{ category|urlencode }}{% endif %}"{% if r == radius %} aria-current="true"{% endif %}>{{ r }} km</a>{% endfor %}</span>
+          <span role="group" aria-label="{% translate "Körzet" %}">{% for r in radius_choices %}<a href="?r={{ r }}{{ kat_query }}"{% if r == radius %} aria-current="true"{% endif %}>{{ r }} km</a>{% endfor %}</span>
         </div>
         {% if masters %}
           <ul>
@@ -67,9 +82,12 @@
         {% else %}
           <div class="mempty">
             <h3>{% translate "Nincs mester ebben a körzetben" %}</h3>
-            <p class="muted">{% if category %}{% blocktranslate with r=radius|floatformat:"0" %}{{ r }} km-en belül most nincs elérhető mester ebben a szakmában.{% endblocktranslate %}{% else %}{% blocktranslate with r=radius|floatformat:"0" %}{{ r }} km-en belül most nincs elérhető mester.{% endblocktranslate %}{% endif %}</p>
-            {% if suggestion %}<a class="btn btn-secondary" href="?r={{ suggestion }}{% if category %}&amp;kat={{ category|urlencode }}{% endif %}">{% blocktranslate %}Próbáld {{ suggestion }} km-rel{% endblocktranslate %}</a>
-            {% else %}<a class="btn btn-secondary" href="{% url 'listings:ad_create' %}">{% translate "Hirdetés feladása" %}</a>{% endif %}
+            <p class="muted">{% if category %}{% blocktranslate with r=radius|floatformat:"0" %}{{ r }} km-en belül most nincs elérhető mester ebben a szakmában.{% endblocktranslate %}{% elif selected_names %}{% blocktranslate with r=radius|floatformat:"0" %}{{ r }} km-en belül most nincs elérhető mester a kiválasztott szakmákban.{% endblocktranslate %}{% else %}{% blocktranslate with r=radius|floatformat:"0" %}{{ r }} km-en belül most nincs elérhető mester.{% endblocktranslate %}{% endif %}</p>
+            <div class="card-actions">
+              {% if suggestion %}<a class="btn btn-secondary" href="?r={{ suggestion }}{{ kat_query }}">{% blocktranslate %}Próbáld {{ suggestion }} km-rel{% endblocktranslate %}</a>
+              {% else %}<a class="btn btn-secondary" href="{% url 'listings:ad_create' %}">{% translate "Hirdetés feladása" %}</a>{% endif %}
+              {% if selected_names %}<a class="btn btn-ghost" href="?r={{ radius|floatformat:'0' }}">{% icon "x" %}{% translate "Szűrő törlése" %}</a>{% endif %}
+            </div>
           </div>
         {% endif %}
       </div>

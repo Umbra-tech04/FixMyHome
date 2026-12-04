@@ -1720,3 +1720,24 @@ msgstr "JPG ili PNG slika; pri otpremanju je smanjujemo."
 
 msgid "Mester adatlap"
 msgstr "Profil majstora"
+
+msgid "Szakmák: %(n)s (szűrő)"
+msgstr "Zanimanja: %(n)s (filter)"
+
+msgid "Szűrés szakmára"
+msgstr "Filtriranje po zanimanju"
+
+msgid "Szakmák"
+msgstr "Zanimanja"
+
+msgid "(több is választható)"
+msgstr "(može ih biti više)"
+
+msgid "Szűrés"
+msgstr "Filtriraj"
+
+msgid "Szűrő törlése"
+msgstr "Poništi filter"
+
+msgid "%(r)s km-en belül most nincs elérhető mester a kiválasztott szakmákban."
+msgstr "Do %(r)s km trenutno nema dostupnog majstora izabranih zanimanja."

@@ -282,6 +282,13 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .chip:active { transform: translate(2px, 2px); }
 .chip[aria-pressed="true"], .chip[aria-current="true"], .chip:has(input:checked) { background: var(--ink); color: var(--lime); }
 .chip input { position: absolute; opacity: 0; pointer-events: none; }
+.chip:has(input:focus-visible) { outline: 3px solid var(--lime); outline-offset: 2px; }
+/* Szakmaszűrő a közeli mesterek fölött (US-2): több szakma is választható */
+.trade-filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; margin: 24px 0 16px; }
+.trade-filter fieldset { border: 0; padding: 0; margin: 0; flex: 1 1 420px; }
+.trade-filter .label { font: 600 .8rem var(--mono); letter-spacing: .1em; text-transform: uppercase; margin-bottom: 8px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.trade-filter-actions { display: flex; gap: 8px; }
 
 /* ---------- Avatar, kapcsoló, üres állapot ---------- */
 .avatar { width: 48px; height: 48px; display: inline-grid; place-items: center; flex: none; font: 800 1rem var(--mono); color: var(--ink); background: var(--white); border: var(--b) solid var(--ink); }

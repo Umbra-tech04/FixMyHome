@@ -182,15 +182,24 @@ def _within(objects, radius_km):
     )
 
 
+def _category_names(category):
+    """None (no filter), or the set of wanted category names from one name or a list of names."""
+    if not category:
+        return None
+    return {category} if isinstance(category, str) else set(category)
+
+
 def nearby_masters(lat, lng, radius_km=None, category=None):
     """Az elérhető mesterek a körzeten belül, a legközelebbi elöl.
 
     Minden profilon (csak memóriában): `.services` (az aktív szolgáltatások), és a keresett ponthoz legközelebbi
     helyszíne a master_places() közül: `.trade` (a helyszín kategóriája: egy szakmája a profil helyén, vagy egy
     szolgáltatásáé a szolgáltatás területén), `.area` (a terület szövege), `.place_lat`/`.place_lng` (a koordinátája;
-    a profil saját latitude/longitude mezője nem változik), `.distance` (km). `category` a kategória neve.
+    a profil saját latitude/longitude mezője nem változik), `.distance` (km). `category` egy kategória neve, vagy
+    több névből álló lista (bármelyik szakma megfelel, US-2); None vagy üres lista: minden szakma.
     """
     # TODO(shortcut): a távolságot Pythonban számoljuk minden sorra, ez pár száz rekordig jó; ha több ezer lesz, kell egy bounding-box szűrés a lekérdezésben (vagy PostGIS).
+    wanted = _category_names(category)
     profiles = list(
         MasterProfile.objects.filter(is_available=True, user__is_active=True)
         .select_related("user", "company").prefetch_related("professions")
@@ -201,7 +210,7 @@ def nearby_masters(lat, lng, radius_km=None, category=None):
         profile.services = services.get(profile.user_id, [])
         places = [
             place for place in master_places(profile, profile.services)
-            if category is None or place[0].name == category
+            if wanted is None or place[0].name in wanted
         ]
         if not places:
             continue
