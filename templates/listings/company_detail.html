@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% load fmh i18n %}
+{% block title %}{{ company.name }}{% endblock %}
+{% block content %}
+  <div class="page-head"><div>
+    <p class="eyebrow">{% translate "Cég adatlap" %}</p>
+    <h1 class="page-title">{{ company.name }}</h1>
+    <p class="page-lead">{% translate "Székhely" %}: {{ company.registered_office }}</p>
+  </div></div>
+
+  <h2 class="section-title">{% translate "A cég mesterei" %}</h2>
+  {% if masters %}
+    <ul class="detail-masters">
+      {% for profile in masters %}
+        <li class="card">
+          <h3 class="mrow-name"><a href="{% url 'listings:master_detail' profile.user_id %}">{% avatar profile.user.name "avatar-sm" profile.user.avatar_url %}{{ profile.user.name }}</a></h3>
+          <span class="meta">{{ profile.professions.all|join:" · " }} · {{ profile.service_area }} · {% if profile.is_available %}{% translate "Most elérhető" %}{% else %}{% translate "Most nem elérhető" %}{% endif %}</span>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">{% translate "A cégnek még nincs mestere." %}</p>
+  {% endif %}
+{% endblock %}

@@ -7,6 +7,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
 from django.db.models import Count
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -15,7 +16,7 @@ from django.utils.translation import gettext as _, gettext_lazy, ngettext
 from django.views.decorators.http import require_GET, require_POST
 
 from accounts.forms import AccountProfileForm
-from accounts.models import MasterProfile, Role, User
+from accounts.models import Company, CompanyStatus, MasterProfile, Role, User
 from accounts.permissions import role_required
 from listings import audit, emails, geo, schedule
 from listings.forms import (
@@ -473,6 +474,36 @@ def profile(request):
     return render(request, "listings/profile.html", {
         "account_form": account_form, "master_form": master_form, "profile_user": user, "cities": geo.CITIES,
     }, status=400 if request.method == "POST" else 200)
+
+
+@login_required
+def master_detail(request, pk):
+    """US-6: a master's profile card (picture, name, trades, qualification, introduction, where they work, the
+    company, the reference pictures). Reached from the nearby masters list, the map and the applicants."""
+    profile = get_object_or_404(
+        MasterProfile.objects.select_related("user", "company__user").prefetch_related("professions"),
+        user_id=pk, user__role=Role.MASTER, user__is_active=True,
+    )
+    company = profile.company if profile.company and _company_is_public(profile.company) else None
+    return render(request, "listings/master_detail.html", {
+        "profile": profile, "master": profile.user, "company": company,
+        "references": profile.user.reference_images.all(),
+    })
+
+
+def _company_is_public(company):
+    return company.status == CompanyStatus.APPROVED and company.user.is_active
+
+
+@login_required
+def company_detail(request, pk):
+    """US-6: a company's page with its masters (each links to the master's profile card)."""
+    company = get_object_or_404(Company.objects.select_related("user"), pk=pk)
+    if not _company_is_public(company):
+        raise Http404
+    masters = (company.masters.filter(user__is_active=True, user__role=Role.MASTER)
+               .select_related("user").prefetch_related("professions").order_by("user__name", "pk"))
+    return render(request, "listings/company_detail.html", {"company": company, "masters": masters})
 
 
 def _master_places(profile):

@@ -64,7 +64,7 @@
               <li class="mrow cat-{{ profile.trade.name|slugify }}" style="--i: {{ forloop.counter0 }}"{% if profile.place_lat is not None and profile.place_lng is not None %} data-map-item data-lat="{{ profile.place_lat|stringformat:'s' }}" data-lng="{{ profile.place_lng|stringformat:'s' }}" data-title="{{ profile.user.name }}" data-pin="{{ profile.user.name }}"{% endif %}>
                 <span class="sq" aria-hidden="true">{% icon profile.trade.name %}</span>
                 <div>
-                  <h3 class="mrow-name">{% avatar profile.user.name "avatar-sm" profile.user.avatar_url %}{{ profile.user.name }}</h3>
+                  <h3 class="mrow-name"><a href="{% url 'listings:master_detail' profile.user_id %}">{% avatar profile.user.name "avatar-sm" profile.user.avatar_url %}{{ profile.user.name }}</a></h3>
                   <span class="meta">{{ profile.professions.all|join:" · " }} · {{ profile.area }} · {% if profile.is_available %}{% translate "Most elérhető" %}{% else %}{% translate "Most nem elérhető" %}{% endif %}</span>
                   {% with refs=profile.user.reference_images.all %}{% if refs %}
                     <ul class="ref-thumbs" aria-label="{% translate "Referenciaképek" %}">
@@ -72,7 +72,7 @@
                       {% if refs|length > 3 %}<li class="ref-more">+{{ refs|length|add:"-3" }}</li>{% endif %}
                     </ul>
                   {% endif %}{% endwith %}
-                  {% if profile.company %}<p class="svc"><b>{% translate "Cég" %}:</b> {{ profile.company.name }}</p>{% endif %}
+                  {% if profile.company %}<p class="svc"><b>{% translate "Cég" %}:</b> {% if profile.company.status == "approved" %}<a href="{% url 'listings:company_detail' profile.company.pk %}">{{ profile.company.name }}</a>{% else %}{{ profile.company.name }}{% endif %}</p>{% endif %}
                   {% for service in profile.services %}
                     <p class="svc"><b>{{ service.title }}</b> · {{ service.category }} · {{ service.service_area }} · {{ service|service_price }}</p>
                     {% if service.description %}<p class="svc svc-desc">{{ service.description }}</p>{% endif %}
