@@ -14,13 +14,13 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.utils.translation import gettext as _, gettext_lazy, ngettext
 from django.views.decorators.http import require_GET, require_POST
 
-from accounts.models import MasterProfile, Role
+from accounts.forms import AccountProfileForm
+from accounts.models import MasterProfile, Role, User
 from accounts.permissions import role_required
 from listings import audit, emails, geo, schedule
 from listings.forms import (
-    AdForm, AdImagesForm, ApplicationForm, JobScheduleForm, LocationForm, MasterProfileForm, ModerationForm,
-    ReportForm,
-    ServiceListingForm,
+    AdForm, AdImagesForm, ApplicationForm, InspectionForm, JobScheduleForm, LocationForm, MasterProfileForm,
+    ModerationForm, ReportForm, ServiceListingForm,
 )
 from listings.models import Ad, Application, Category, DeletionLog, Job, Report, ServiceListing
 
@@ -181,6 +181,8 @@ def _master_context(ad, user, forms):
     }
     if "application_form" not in forms:
         context["application_form"] = ApplicationForm()
+    if "inspection_form" not in forms:
+        context["inspection_form"] = InspectionForm(optional=context["my_application"] is None)
     profile = MasterProfile.objects.filter(user=user).first()
     if profile and None not in (ad.latitude, ad.longitude):
         distance = geo.distance_to_places(ad.latitude, ad.longitude, _master_places(profile), ad.category)
@@ -280,16 +282,80 @@ def apply(request, pk):
         messages.error(request, _("Erre a hirdetésre már jelentkeztél."))
         return redirect("listings:ad_detail", pk=ad.pk)
     form = ApplicationForm(request.POST)
-    if not form.is_valid():
-        return _render_ad_detail(request, ad, application_form=form, status=400)
+    inspection_form = InspectionForm(request.POST, optional=True)
+    # Both run, so a bad message and a bad inspection time are shown together.
+    if not all([form.is_valid(), inspection_form.is_valid()]):
+        return _render_ad_detail(request, ad, application_form=form, inspection_form=inspection_form, status=400)
+    inspection_at = inspection_form.cleaned_data["scheduled_at"]
     try:
         with transaction.atomic():
-            Application.objects.create(ad=ad, master=request.user, message=form.cleaned_data["message"],
-                                       wants_more_images=form.cleaned_data["wants_more_images"])
+            Application.objects.create(
+                ad=ad, master=request.user, message=form.cleaned_data["message"],
+                wants_more_images=form.cleaned_data["wants_more_images"],
+                inspection_at=inspection_at,
+                inspection_status=Application.Inspection.PROPOSED if inspection_at else "",
+            )
     except IntegrityError:  # párhuzamos dupla kattintás
         messages.error(request, _("Erre a hirdetésre már jelentkeztél."))
     else:
         messages.success(request, _("Jelentkeztél a hirdetésre."))
+    return redirect("listings:ad_detail", pk=ad.pk)
+
+
+# --- Helyszíni megtekintés (US-8): a mester időpontot javasol, a hirdető elfogadja vagy elutasítja ---------------
+
+@role_required(Role.MASTER)
+@require_POST
+def propose_inspection(request, pk):
+    """The master proposes a (new) time for the on-site look; it replaces an unanswered or rejected proposal."""
+    ad = get_object_or_404(Ad, pk=pk)
+    form = InspectionForm(request.POST)
+    if not form.is_valid():
+        return _render_ad_detail(request, ad, inspection_form=form, status=400)
+    with transaction.atomic():
+        # Locked: the owner's answer arriving at the same moment cannot be overwritten by this save.
+        application = get_object_or_404(
+            Application.objects.select_for_update(of=("self",)).select_related("ad"), ad=ad, master=request.user,
+        )
+        if not application.ad.accepts_applications:
+            messages.error(request, _("Erre a hirdetésre már nem javasolhatsz időpontot."))
+            return redirect("listings:ad_detail", pk=ad.pk)
+        try:
+            application.propose_inspection(form.cleaned_data["scheduled_at"])
+        except ValidationError as error:
+            messages.error(request, error.messages[0])
+        else:
+            application.save(update_fields=["inspection_at", "inspection_status"])
+            messages.success(request, _("Elküldted a megtekintés időpontját a hirdetőnek."))
+    return redirect("listings:ad_detail", pk=ad.pk)
+
+
+@role_required(Role.USER)
+@require_POST
+def answer_inspection(request, pk, application_pk):
+    """The owner accepts (accept=1) or rejects (accept=0) the proposed time."""
+    ad = get_object_or_404(Ad, pk=pk, owner=request.user)
+    accept = request.POST.get("accept")
+    if accept not in ("0", "1"):
+        messages.error(request, _("Ismeretlen válasz."))
+        return redirect("listings:ad_detail", pk=ad.pk)
+    with transaction.atomic():
+        application = get_object_or_404(
+            Application.objects.select_for_update(of=("self",)).select_related("ad", "master"), pk=application_pk, ad=ad,
+        )
+        if not application.ad.accepts_applications:
+            messages.error(request, _("Lezárt vagy visszavont hirdetésnél már nem válaszolhatsz."))
+            return redirect("listings:ad_detail", pk=ad.pk)
+        try:
+            application.answer_inspection(accept == "1")
+        except ValidationError as error:
+            messages.error(request, error.messages[0])
+        else:
+            application.save(update_fields=["inspection_status"])
+            if accept == "1":
+                messages.success(request, _("Elfogadtad a megtekintés időpontját: %(name)s.") % {"name": application.master.name})
+            else:
+                messages.success(request, _("Elutasítottad a megtekintés időpontját. A mester új időpontot javasolhat."))
     return redirect("listings:ad_detail", pk=ad.pk)
 
 
@@ -365,6 +431,33 @@ def master_profile(request):
         messages.success(request, _("Az adataid elmentve."))
         return redirect("listings:master_profile")
     return render(request, "listings/master_profile.html", {"form": form, "cities": geo.CITIES})
+
+
+@role_required(Role.USER, Role.MASTER)
+def profile(request):
+    """US-15: the user's own data (name, phone, e-mail, address, picture); a master also edits the data of the
+    profile card (trades, qualification, introduction, where they work, available or not) on the same page."""
+    # A fresh copy, not request.user: a refused form must not change the name or picture the sidebar shows.
+    user = User.objects.get(pk=request.user.pk)
+    data, files = (request.POST, request.FILES) if request.method == "POST" else (None, None)
+    account_form = AccountProfileForm(data, files, instance=user)
+    master_form = None
+    if user.role == Role.MASTER:
+        master = MasterProfile.objects.select_related("company").filter(user=user).first() or MasterProfile(user=user)
+        master_form = MasterProfileForm(data, instance=master, prefix="mester")
+    if request.method == "POST":
+        forms_ok = [account_form.is_valid(), master_form.is_valid() if master_form else True]
+        if all(forms_ok):
+            with transaction.atomic():
+                account_form.save()
+                if master_form:
+                    master_form.save()
+            messages.success(request, _("A profilod elmentve."))
+            return redirect("listings:profile")
+        messages.error(request, _("Nem sikerült menteni: javítsd a pirossal jelölt mezőket."))
+    return render(request, "listings/profile.html", {
+        "account_form": account_form, "master_form": master_form, "profile_user": user, "cities": geo.CITIES,
+    }, status=400 if request.method == "POST" else 200)
 
 
 def _master_places(profile):

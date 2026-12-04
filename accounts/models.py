@@ -67,6 +67,8 @@ class User(AbstractUser):
     # The language the e-mails others trigger (a moved job, a company decision) are written in: the one the user
     # last used the site in (accounts.middleware.remember_language).
     language = models.CharField(_("nyelv"), max_length=10, choices=settings.LANGUAGES, default=current_language)
+    # Profilkép (US-15). A feltöltést a profil űrlap kicsinyíti (accounts.forms.AccountProfileForm).
+    avatar = models.ImageField(_("profilkép"), upload_to="avatars/", blank=True)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["name"]
@@ -102,6 +104,11 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.email
+
+    @property
+    def avatar_url(self):
+        """The profile picture's URL, or "" without one (templates cannot call .url on an empty file)."""
+        return self.avatar.url if self.avatar else ""
 
 
 class CompanyStatus(models.TextChoices):
@@ -193,6 +200,9 @@ class MasterProfile(models.Model):
     latitude = models.FloatField(_("szélesség"), null=True, blank=True)
     longitude = models.FloatField(_("hosszúság"), null=True, blank=True)
     is_available = models.BooleanField(_("most elérhető"), default=True)
+    # US-15: a mester adatlapján látszanak.
+    qualification = models.CharField(_("képzettség"), max_length=200, blank=True)
+    bio = models.TextField(_("bemutatkozás"), max_length=1000, blank=True)
 
     class Meta:
         constraints = coordinate_constraints("accounts_masterprofile")

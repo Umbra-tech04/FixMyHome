@@ -44,9 +44,9 @@
       {% endif %}
       <div class="sb-foot">
         {% if user.is_authenticated %}
-          <div class="sb-profile">{% avatar user.name %}<span><b>{{ user.name }}</b><small>{{ user.get_role_display }}</small></span></div>
+          <div class="sb-profile">{% avatar user.name "" user.avatar_url %}<span><b>{{ user.name }}</b><small>{{ user.get_role_display }}</small></span></div>
           <div class="sb-links">
-            {% if user.role == "master" %}<a href="{% url 'listings:master_profile' %}"{% if url_name == "master_profile" %} aria-current="page"{% endif %}>{% icon "user" %}{% translate "Alapadatok" %}</a>{% endif %}
+            {% if user.role == "master" or user.role == "user" %}<a href="{% url 'listings:profile' %}"{% if url_name == "profile" or url_name == "master_profile" %} aria-current="page"{% endif %}>{% icon "user" %}{% translate "Saját profil" %}</a>{% endif %}
             <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button type="submit">{% translate "Kilépés" %}</button></form>
           </div>
         {% endif %}

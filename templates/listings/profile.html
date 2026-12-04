@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load fmh i18n %}
+{% block title %}{% translate "Saját profil" %}{% endblock %}
+{% block content %}
+  <div class="page-head"><div>
+    <p class="eyebrow">{{ profile_user.get_role_display }} · {% translate "Profil" %}</p>
+    <h1 class="page-title">{% translate "Saját profil" %}</h1>
+    <p class="page-lead">{% if master_form %}{% translate "Az adataid és az adatlapod. Amit itt megadsz, az ügyfelek az adatlapodon látják." %}{% else %}{% translate "Az adataid: így látnak a mesterek, amikor jelentkeznek a hirdetéseidre." %}{% endif %}</p>
+  </div></div>
+
+  <form method="post" enctype="multipart/form-data" class="form card profile-form" novalidate>
+    {% csrf_token %}
+    {% include "listings/_hidden_errors.html" with form=account_form %}
+
+    <h2 class="section-title">{% translate "Alapadatok" %}</h2>
+    <div class="profile-avatar">
+      {% avatar profile_user.name "avatar-lg" profile_user.avatar_url %}
+      <div class="form-field{% if account_form.avatar.errors %} has-error{% endif %}">
+        <label for="{{ account_form.avatar.id_for_label }}">{{ account_form.avatar.label }}</label>
+        {{ account_form.avatar }}
+        <span class="hint">{% translate "JPG vagy PNG kép; a feltöltéskor kicsinyítjük." %}</span>
+        {% for error in account_form.avatar.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+      </div>
+    </div>
+    <div class="form-row">
+      {% include "listings/_field.html" with field=account_form.name %}
+      {% include "listings/_field.html" with field=account_form.phone %}
+    </div>
+    {% include "listings/_field.html" with field=account_form.location_text %}
+    <div class="form-row">
+      {% include "listings/_field.html" with field=account_form.email %}
+      {% include "listings/_field.html" with field=account_form.current_password %}
+    </div>
+
+    {% if master_form %}
+      {% include "listings/_hidden_errors.html" with form=master_form %}
+      <h2 class="section-title">{% translate "Mester adatlap" %}</h2>
+      {% if master_form.instance.company %}<p>{% translate "Cég" %}: <strong>{{ master_form.instance.company.name }}</strong></p>{% endif %}
+      <div class="form-field">
+        <label class="toggle"><input type="checkbox" name="{{ master_form.is_available.html_name }}"{% if master_form.is_available.value %} checked{% endif %}><span class="track"></span>{% translate "Most elérhető vagyok" %}</label>
+        <span class="hint">{% translate "Ha kikapcsolod, nem jelensz meg a közeli mesterek között." %}</span>
+      </div>
+      {% include "listings/_profession_tiles.html" with field=master_form.professions %}
+      {% include "listings/_field.html" with field=master_form.qualification %}
+      {% include "listings/_field.html" with field=master_form.bio %}
+      <div class="form-row">
+        {% include "listings/_field.html" with field=master_form.service_area %}
+        {% include "listings/_field.html" with field=master_form.contact %}
+      </div>
+    {% endif %}
+
+    {% include "listings/_cities_datalist.html" %}
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{% translate "Mentés" %}</button>
+      <button type="button" class="btn btn-ghost" data-geolocate="fill">{% icon "locate" %}{% translate "Pontos helyem" %}</button>
+    </div>
+  </form>
+{% endblock %}

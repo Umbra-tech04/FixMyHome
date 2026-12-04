@@ -255,12 +255,12 @@ IMAGE_QUALITY = 82
 Image.MAX_IMAGE_PIXELS = 40_000_000
 
 
-def shrink_image(file):
-    """JPEG, a hosszabb oldal legfeljebb IMAGE_MAX_SIDE, az EXIF szerint elforgatva; az átlátszó rész fehér."""
+def shrink_image(file, max_side=IMAGE_MAX_SIDE):
+    """JPEG, a hosszabb oldal legfeljebb max_side, az EXIF szerint elforgatva; az átlátszó rész fehér."""
     with Image.open(file) as source:
-        source.draft("RGB", (IMAGE_MAX_SIDE, IMAGE_MAX_SIDE))  # a JPEG is decoded at a reduced scale already
+        source.draft("RGB", (max_side, max_side))  # a JPEG is decoded at a reduced scale already
         image = ImageOps.exif_transpose(source)
-        image.thumbnail((IMAGE_MAX_SIDE, IMAGE_MAX_SIDE))
+        image.thumbnail((max_side, max_side))
         if image.mode != "RGB":
             # Az átlátszó PNG sima RGB-re alakítva fekete lenne: fehér háttérre tesszük.
             rgba = image.convert("RGBA")
@@ -294,21 +294,82 @@ def delete_image_file(sender, instance, **kwargs):
     transaction.on_commit(lambda: instance.image.delete(save=False))
 
 
+# Module level for the same reason as AdStatus; use it as Application.Inspection.
+class InspectionStatus(models.TextChoices):
+    PROPOSED = "proposed", _("Javasolva")
+    ACCEPTED = "accepted", _("Elfogadva")
+    REJECTED = "rejected", _("Elutasítva")
+
+
 class Application(models.Model):
+    Inspection = InspectionStatus
+    INSPECTION_BADGES = {
+        Inspection.PROPOSED: "badge-pending",
+        Inspection.ACCEPTED: "badge-accepted",
+        Inspection.REJECTED: "badge-rejected",
+    }
+
     ad = models.ForeignKey(Ad, on_delete=models.CASCADE, related_name="applications")
     master = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="applications")
     message = models.TextField(_("üzenet"), blank=True)
     # A mester jelentkezéskor kérhet még képet; a hirdető a hirdetés oldalán tölthet fel hozzá.
     wants_more_images = models.BooleanField(_("több képet kér"), default=False)
+    # Helyszíni megtekintés: a mester javasol egy időpontot, a hirdető elfogadja vagy elutasítja.
+    # Üres állapot = nincs javaslat (ilyenkor az időpont is üres).
+    inspection_at = models.DateTimeField(_("megtekintés időpontja"), null=True, blank=True)
+    inspection_status = models.CharField(_("megtekintés állapota"), max_length=20, choices=Inspection.choices,
+                                         blank=True, default="")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        constraints = [models.UniqueConstraint(fields=["ad", "master"], name="unique_application_per_ad_and_master")]
+        constraints = [
+            models.UniqueConstraint(fields=["ad", "master"], name="unique_application_per_ad_and_master"),
+            models.CheckConstraint(
+                condition=Q(inspection_status__in=["", *InspectionStatus.values]),
+                name="listings_application_inspection_status_valid",
+                violation_error_message=_("Érvénytelen megtekintési állapot."),
+            ),
+            # Javaslat időpont nélkül (vagy időpont javaslat nélkül) nem létezhet.
+            models.CheckConstraint(
+                condition=Q(inspection_status="", inspection_at__isnull=True)
+                | (~Q(inspection_status="") & Q(inspection_at__isnull=False)),
+                name="listings_application_inspection_at_with_status",
+                violation_error_message=_("A megtekintés időpontja és állapota csak együtt adható meg."),
+            ),
+        ]
         verbose_name = _("jelentkezés")
         verbose_name_plural = _("jelentkezések")
 
     def __str__(self):
         return f"{self.master} → {self.ad}"
+
+    # --- Helyszíni megtekintés (az összes szabály itt van, a nézetek csak hívják) ---
+
+    def propose_inspection(self, at):
+        """A mester új időpontot javasol; egy elutasított vagy még meg nem válaszolt javaslatot lecserél."""
+        if self.inspection_status == self.Inspection.ACCEPTED:
+            raise ValidationError(_("A hirdető már elfogadta a megtekintés időpontját."))
+        self.inspection_at, self.inspection_status = at, self.Inspection.PROPOSED
+
+    def answer_inspection(self, accept):
+        """A hirdető elfogadja vagy elutasítja a javasolt időpontot."""
+        if self.inspection_status != self.Inspection.PROPOSED:
+            raise ValidationError(_("Nincs válaszra váró megtekintési időpont."))
+        if accept and self.inspection_at < timezone.now():
+            raise ValidationError(_("Ez az időpont már elmúlt. Várd meg, amíg a mester új időpontot javasol."))
+        self.inspection_status = self.Inspection.ACCEPTED if accept else self.Inspection.REJECTED
+
+    @property
+    def can_propose_inspection(self):
+        return self.ad.accepts_applications and self.inspection_status != self.Inspection.ACCEPTED
+
+    @property
+    def awaits_inspection_answer(self):
+        return self.ad.accepts_applications and self.inspection_status == self.Inspection.PROPOSED
+
+    @property
+    def inspection_badge_class(self):
+        return self.INSPECTION_BADGES.get(self.inspection_status, "")
 
     # Az állapot nincs tárolva: az ad.chosen_master-ből következik.
     STATUS_LABELS = {"pending": _("Függőben"), "accepted": _("Elfogadva"), "rejected": _("Elutasítva")}

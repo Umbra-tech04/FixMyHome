@@ -1663,3 +1663,60 @@ msgstr "Još nemaš nalog?"
 
 #~ msgid "Ár megegyezés szerint · Még nincs értékelés"
 #~ msgstr "Cena po dogovoru · Još nema ocena"
+
+msgid "Helyszíni megtekintés"
+msgstr "Pregled na licu mesta"
+
+msgid "Elfogadom"
+msgstr "Prihvatam"
+
+msgid "Elutasítom"
+msgstr "Odbijam"
+
+msgid "A mester új időpontot javasolhat."
+msgstr "Majstor može da predloži novi termin."
+
+msgid "A hirdető még nem válaszolt."
+msgstr "Oglašivač još nije odgovorio."
+
+msgid "A hirdető elfogadta, az időpont a naptáradban is látszik."
+msgstr "Oglašivač je prihvatio, termin se vidi i u tvom kalendaru."
+
+msgid "A hirdető elutasította. Javasolhatsz másik időpontot."
+msgstr "Oglašivač je odbio. Možeš da predložiš drugi termin."
+
+msgid "Ha előbb személyesen megnéznéd a munkát, javasolj egy időpontot."
+msgstr "Ako bi prvo lično da pogledaš posao, predloži termin."
+
+msgid "Új időpont javaslása"
+msgstr "Predloži novi termin"
+
+msgid "Időpont javaslása"
+msgstr "Predloži termin"
+
+msgid "Helyszíni megtekintés (nem kötelező)"
+msgstr "Pregled na licu mesta (nije obavezno)"
+
+msgid "Ha előbb személyesen megnéznéd a munkát, javasolj egy időpontot. A hirdető elfogadja vagy elutasítja."
+msgstr "Ako bi prvo lično da pogledaš posao, predloži termin. Oglašivač ga prihvata ili odbija."
+
+msgid "A saját munkáid és az elfogadott helyszíni megtekintések időpontjai. Munka időpontját a Munkáim oldalon adhatsz meg."
+msgstr "Termini tvojih poslova i prihvaćenih pregleda na licu mesta. Termin posla možeš da zadaš na stranici Moji poslovi."
+
+msgid "Saját profil"
+msgstr "Moj profil"
+
+msgid "Profil"
+msgstr "Profil"
+
+msgid "Az adataid és az adatlapod. Amit itt megadsz, az ügyfelek az adatlapodon látják."
+msgstr "Tvoji podaci i tvoj profil majstora. Ono što ovde uneseš, klijenti vide na tvom profilu."
+
+msgid "Az adataid: így látnak a mesterek, amikor jelentkeznek a hirdetéseidre."
+msgstr "Tvoji podaci: ovako te vide majstori kada se prijave na tvoje oglase."
+
+msgid "JPG vagy PNG kép; a feltöltéskor kicsinyítjük."
+msgstr "JPG ili PNG slika; pri otpremanju je smanjujemo."
+
+msgid "Mester adatlap"
+msgstr "Profil majstora"

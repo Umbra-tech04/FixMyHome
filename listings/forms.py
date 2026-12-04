@@ -124,15 +124,20 @@ class AdImagesForm(forms.Form):
 class MasterProfileForm(forms.ModelForm):
     class Meta:
         model = MasterProfile
-        fields = ["professions", "service_area", "contact", "latitude", "longitude", "is_available"]
+        fields = ["professions", "service_area", "contact", "latitude", "longitude", "is_available",
+                  "qualification", "bio"]
         labels = {
             "professions": _("Szakmák"), "service_area": _("Település"), "contact": _("Elérhetőség"),
-            "is_available": _("Most elérhető vagyok"),
+            "is_available": _("Most elérhető vagyok"), "qualification": _("Képzettség"), "bio": _("Bemutatkozás"),
         }
+        help_texts = {"service_area": _("Ahol dolgozol: ennek a környékén látod a hirdetéseket.")}
         widgets = {
             "professions": forms.CheckboxSelectMultiple,
             "service_area": CITY_INPUT, "latitude": forms.HiddenInput(), "longitude": forms.HiddenInput(),
             "is_available": forms.CheckboxInput(attrs={"class": "toggle"}),
+            "qualification": forms.TextInput(attrs={"placeholder": _("Pl. okleveles villanyszerelő, 15 év tapasztalat")}),
+            "bio": forms.Textarea(attrs={"rows": 4, "maxlength": 1000,
+                                         "placeholder": _("Pár mondat magadról és a munkáidról.")}),
         }
 
     def clean(self):
@@ -234,6 +239,38 @@ class JobScheduleForm(forms.Form):
             else:
                 cleaned["scheduled_at"] = scheduled_at
         return cleaned
+
+
+class InspectionForm(JobScheduleForm):
+    """The master's proposed time for an on-site look at the work: the same day + whole hour as a job's time.
+
+    optional=True (the application form): both fields may stay empty, then cleaned_data["scheduled_at"] is None.
+    The prefix keeps its field names apart from the application form's in the same <form>."""
+
+    prefix = "inspection"
+
+    def __init__(self, *args, optional=False, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.optional = optional
+        self.fields["date"].label = _("Megtekintés napja")
+        self.fields["hour"].label = _("Megtekintés órája")
+        if optional:
+            for field in self.fields.values():
+                field.required = False
+            self.fields["hour"].choices = [("", "--:--"), *self.fields["hour"].choices]
+            self.fields["hour"].empty_value = None
+
+    def clean(self):
+        if self.optional:
+            day, hour = self.cleaned_data.get("date"), self.cleaned_data.get("hour")
+            if day is None and hour is None and not self.errors:
+                self.cleaned_data["scheduled_at"] = None
+                return self.cleaned_data
+            if day is None and "date" not in self.errors:
+                self.add_error("date", _("Add meg a megtekintés napját is."))
+            if hour is None and "hour" not in self.errors:
+                self.add_error("hour", _("Add meg a megtekintés óráját is."))
+        return super().clean()
 
 
 class ServiceListingForm(forms.ModelForm):
