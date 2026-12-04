@@ -276,7 +276,7 @@ class AccountProfileForm(forms.ModelForm):
             "location_text": forms.TextInput(attrs={"list": "cities", "autocomplete": "off",
                                                     "placeholder": _("Pl. Szabadka, Korzó 1.")}),
             "latitude": forms.HiddenInput(), "longitude": forms.HiddenInput(),
-            "avatar": forms.ClearableFileInput(attrs={"accept": "image/*"}),
+            "avatar": forms.ClearableFileInput(attrs={"accept": "image/jpeg,image/png,image/webp,image/gif"}),
         }
 
     def __init__(self, *args, **kwargs):
@@ -300,7 +300,8 @@ class AccountProfileForm(forms.ModelForm):
         avatar = self.cleaned_data.get("avatar")
         # A new upload only (False = "clear" ticked; the stored file is not shrunk again).
         if isinstance(avatar, UploadedFile):
-            from listings.models import shrink_image  # listings.models is not needed at import time
+            from listings.models import shrink_image, validate_image_upload  # not needed at import time
+            validate_image_upload(avatar)  # size and type (US-6)
             return shrink_image(avatar, max_side=AVATAR_MAX_SIDE)
         return avatar
 

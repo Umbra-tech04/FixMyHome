@@ -1741,3 +1741,39 @@ msgstr "Poništi filter"
 
 msgid "%(r)s km-en belül most nincs elérhető mester a kiválasztott szakmákban."
 msgstr "Do %(r)s km trenutno nema dostupnog majstora izabranih zanimanja."
+
+msgid "Referenciáim"
+msgstr "Moje reference"
+
+msgid "Mester · Korábbi munkáid"
+msgstr "Majstor · Tvoji raniji radovi"
+
+msgid "Képek a korábbi munkáidról, rövid leírással. Az ügyfelek a mesterek listájában és az adatlapodon látják őket."
+msgstr "Slike tvojih ranijih radova, sa kratkim opisom. Klijenti ih vide na listi majstora i na tvom profilu."
+
+msgid "JPG, PNG, WebP vagy GIF, legfeljebb 5 MB; a feltöltéskor kicsinyítjük."
+msgstr "JPG, PNG, WebP ili GIF, najviše 5 MB; pri otpremanju je smanjujemo."
+
+msgid "Feltöltés"
+msgstr "Otpremi"
+
+msgid "Elérted a %(limit)s referenciaképet. Törölj egyet, ha újat töltenél fel."
+msgstr "Dostigao si %(limit)s referentnih slika. Obriši jednu ako bi da otpremiš novu."
+
+msgid "A(z) „%(caption)s” kép végleg törlődik."
+msgstr "Slika „%(caption)s” biće trajno obrisana."
+
+msgid "Még nincs referenciaképed"
+msgstr "Još nemaš referentnih slika"
+
+msgid "Tölts fel pár képet a korábbi munkáidról: így az ügyfelek akkor is látják, mit tudsz, ha az appban még nincs lezárt munkád."
+msgstr "Otpremi nekoliko slika svojih ranijih radova: tako klijenti vide šta umeš i ako u aplikaciji još nemaš završen posao."
+
+msgid "Referenciaképek"
+msgstr "Referentne slike"
+
+msgid "Referenciaképek (%(n)s)"
+msgstr "Referentne slike (%(n)s)"
+
+msgid "Referenciaképek a korábbi munkáidról"
+msgstr "Referentne slike tvojih ranijih radova"

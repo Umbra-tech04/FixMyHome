@@ -437,6 +437,15 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .inspection .badge { margin-left: 6px; }
 .inspection .card-actions { margin-top: 8px; }
 fieldset.inspection { border: 0; border-top: 1px solid var(--ink); padding: 12px 0 0; }
+/* Profilkép és referenciaképek (US-6) */
+.avatar-sm { width: 32px; height: 32px; font-size: .75rem; border-width: 2px; }
+.mrow-name, .app-name { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ref-thumbs { list-style: none; display: flex; gap: 6px; margin: 8px 0; padding: 0; }
+.ref-thumbs img, .ref-more { width: 56px; height: 56px; object-fit: cover; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 .8rem var(--mono); }
+.ref-grid { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.ref-item { border: var(--b) solid var(--ink); background: var(--white); padding: 8px; display: flex; flex-direction: column; gap: 8px; }
+.ref-item img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.ref-item p { margin: 0; flex: 1; }
 /* Saját profil (US-15) */
 img.avatar { object-fit: cover; padding: 0; }
 .avatar-lg { width: 96px; height: 96px; font-size: 1.6rem; }

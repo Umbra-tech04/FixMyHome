@@ -294,6 +294,55 @@ def delete_image_file(sender, instance, **kwargs):
     transaction.on_commit(lambda: instance.image.delete(save=False))
 
 
+# --- Profilkép és referenciaképek feltöltése (US-6) --------------------------------------------------------------
+
+MAX_UPLOAD_MB = 5
+UPLOAD_EXTENSIONS = ("jpg", "jpeg", "png", "webp", "gif")
+
+
+def validate_image_upload(file):
+    """A profilkép és a referenciakép: legfeljebb MAX_UPLOAD_MB, és csak a megszokott képtípusok.
+
+    (Hogy valóban kép-e, azt az ImageField nézi meg; a túl sok képpontú képet a Pillow-korlát.)"""
+    if file.size > MAX_UPLOAD_MB * 1024 * 1024:
+        raise ValidationError(_("A kép legfeljebb %(mb)d MB lehet.") % {"mb": MAX_UPLOAD_MB}, code="file_too_large")
+    if Path(file.name).suffix.lower().lstrip(".") not in UPLOAD_EXTENSIONS:
+        raise ValidationError(_("Csak JPG, PNG, WebP vagy GIF képet tölthetsz fel."), code="invalid_extension")
+
+
+class ReferenceImage(models.Model):
+    """A mester korábbi munkájáról készült kép, rövid leírással: akkor is látszik, ha az appban még nincs lezárt
+    munkája."""
+
+    MAX_COUNT = 12
+
+    master = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reference_images",
+                               verbose_name=_("mester"))
+    image = models.ImageField(_("kép"), upload_to="references/", validators=[validate_image_upload])
+    caption = models.CharField(_("leírás"), max_length=150)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]  # a legújabb elöl
+        constraints = [not_empty("caption", "listings_referenceimage_caption_not_empty",
+                                 _("A leírás nem lehet üres."))]
+        verbose_name = _("referenciakép")
+        verbose_name_plural = _("referenciaképek")
+
+    def __str__(self):
+        return self.caption
+
+    def save(self, *args, **kwargs):
+        if self.image and not self.image._committed:  # csak az új feltöltést kicsinyítjük
+            self.image = shrink_image(self.image)
+        super().save(*args, **kwargs)
+
+
+@receiver(post_delete, sender=ReferenceImage)
+def delete_reference_file(sender, instance, **kwargs):
+    transaction.on_commit(lambda: instance.image.delete(save=False))
+
+
 # Module level for the same reason as AdStatus; use it as Application.Inspection.
 class InspectionStatus(models.TextChoices):
     PROPOSED = "proposed", _("Javasolva")

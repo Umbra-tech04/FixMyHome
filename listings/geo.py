@@ -202,7 +202,7 @@ def nearby_masters(lat, lng, radius_km=None, category=None):
     wanted = _category_names(category)
     profiles = list(
         MasterProfile.objects.filter(is_available=True, user__is_active=True)
-        .select_related("user", "company").prefetch_related("professions")
+        .select_related("user", "company").prefetch_related("professions", "user__reference_images")
     )
     services = active_services([p.user_id for p in profiles])
     located = []

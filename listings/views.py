@@ -20,9 +20,9 @@ from accounts.permissions import role_required
 from listings import audit, emails, geo, schedule
 from listings.forms import (
     AdForm, AdImagesForm, ApplicationForm, InspectionForm, JobScheduleForm, LocationForm, MasterProfileForm,
-    ModerationForm, ReportForm, ServiceListingForm,
+    ModerationForm, ReferenceImageForm, ReportForm, ServiceListingForm,
 )
-from listings.models import Ad, Application, Category, DeletionLog, Job, Report, ServiceListing
+from listings.models import Ad, Application, Category, DeletionLog, Job, ReferenceImage, Report, ServiceListing
 
 
 def _radius(request, default):
@@ -650,6 +650,32 @@ def service_delete(request, pk):
         messages.success(request, _("A szolgáltatás törölve."))
         return redirect("listings:service_list")
     return render(request, "listings/service_confirm_delete.html", {"service": service})
+
+
+# --- Mester: referenciaképek (US-6) ------------------------------------------------------------------------------
+
+@role_required(Role.MASTER)
+def reference_list(request):
+    """The master's own reference pictures: upload one (with a short caption), see them, delete them."""
+    form = ReferenceImageForm(request.POST or None, request.FILES or None, master=request.user)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, _("A referenciakép feltöltve."))
+        return redirect("listings:reference_list")
+    references = ReferenceImage.objects.filter(master=request.user)
+    return render(request, "listings/reference_list.html", {
+        "form": form, "references": references, "max_count": ReferenceImage.MAX_COUNT,
+    }, status=400 if request.method == "POST" else 200)
+
+
+@role_required(Role.MASTER)
+@require_POST
+def reference_delete(request, pk):
+    # Only the master's own picture: another master's is a 404, as if it did not exist.
+    reference = get_object_or_404(ReferenceImage, pk=pk, master=request.user)
+    audit.delete_with_log(request.user, reference, audit.OWN_DELETION)
+    messages.success(request, _("A referenciakép törölve."))
+    return redirect("listings:reference_list")
 
 
 # --- Ügyfélszolgálat ----------------------------------------------------------------------------
