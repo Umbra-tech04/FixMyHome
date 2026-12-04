@@ -1777,3 +1777,30 @@ msgstr "Referentne slike (%(n)s)"
 
 msgid "Referenciaképek a korábbi munkáidról"
 msgstr "Referentne slike tvojih ranijih radova"
+
+msgid "Képzettség"
+msgstr "Kvalifikacija"
+
+msgid "Hol dolgozik"
+msgstr "Gde radi"
+
+msgid "Elérhetőség"
+msgstr "Kontakt"
+
+msgid "Bemutatkozás"
+msgstr "Predstavljanje"
+
+msgid "A mester még nem írt bemutatkozást."
+msgstr "Majstor još nije napisao predstavljanje."
+
+msgid "Még nincs referenciakép."
+msgstr "Još nema referentnih slika."
+
+msgid "Cég adatlap"
+msgstr "Profil firme"
+
+msgid "A cégnek még nincs mestere."
+msgstr "Firma još nema majstora."
+
+msgid "Így látják az ügyfelek az adatlapodat"
+msgstr "Ovako klijenti vide tvoj profil"

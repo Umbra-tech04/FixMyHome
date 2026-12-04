@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load fmh i18n %}
+{% block title %}{{ master.name }}{% endblock %}
+{% block content %}
+  <div class="page-head"><div>
+    <p class="eyebrow">{% translate "Mester adatlap" %}</p>
+    <h1 class="page-title detail-name">{% avatar master.name "avatar-lg" master.avatar_url %}{{ master.name }}</h1>
+    <p class="page-lead">{{ profile.professions.all|join:" · " }} · {% if profile.is_available %}{% translate "Most elérhető" %}{% else %}{% translate "Most nem elérhető" %}{% endif %}</p>
+  </div></div>
+
+  <section class="card detail-card">
+    <dl class="detail-list">
+      <dt>{% translate "Szakmák" %}</dt><dd>{{ profile.professions.all|join:", "|default:"–" }}</dd>
+      <dt>{% translate "Képzettség" %}</dt><dd>{{ profile.qualification|default:"–" }}</dd>
+      <dt>{% translate "Hol dolgozik" %}</dt><dd>{{ profile.service_area|default:"–" }}</dd>
+      {% if profile.company %}
+        <dt>{% translate "Cég" %}</dt>
+        <dd>{% if company %}<a href="{% url 'listings:company_detail' company.pk %}">{{ company.name }}</a>{% else %}{{ profile.company.name }}{% endif %}</dd>
+      {% endif %}
+      <dt>{% translate "Elérhetőség" %}</dt><dd>{{ profile.contact|default:"–" }}</dd>
+    </dl>
+    <h2 class="section-title">{% translate "Bemutatkozás" %}</h2>
+    {% if profile.bio %}<p class="detail-bio">{{ profile.bio|linebreaksbr }}</p>{% else %}<p class="muted">{% translate "A mester még nem írt bemutatkozást." %}</p>{% endif %}
+  </section>
+
+  <h2 class="section-title">{% translate "Referenciaképek" %}</h2>
+  {% if references %}
+    <ul class="ref-grid">
+      {% for reference in references %}
+        <li class="ref-item">
+          <a href="{{ reference.image.url }}"><img src="{{ reference.image.url }}" alt="{{ reference.caption }}" loading="lazy"></a>
+          <p>{{ reference.caption }}</p>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">{% translate "Még nincs referenciakép." %}</p>
+  {% endif %}
+{% endblock %}

@@ -451,6 +451,16 @@ img.avatar { object-fit: cover; padding: 0; }
 .avatar-lg { width: 96px; height: 96px; font-size: 1.6rem; }
 .profile-avatar { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
 .profile-form .section-title:first-of-type { margin-top: 0; }
+/* Mester és cég adatlapja (US-6) */
+.detail-name { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+.detail-card .section-title { margin-top: 20px; }
+.detail-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 0; }
+.detail-list dt { font-weight: 700; }
+.detail-list dd { margin: 0; }
+.detail-bio { margin: 0; }
+.detail-masters { list-style: none; padding: 0; display: grid; gap: 12px; }
+.detail-masters .mrow-name { margin: 0 0 4px; }
+.mrow-name a, .app-name a { display: inline-flex; align-items: center; gap: 10px; color: inherit; }
 /* Képnézegető (fixmyhome.js: initGallery): teljes képernyő, lapozó gombok, húzás */
 dialog.lightbox { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--white); overflow: hidden; }
 dialog.lightbox::backdrop { background: var(--ink); }
