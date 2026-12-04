@@ -709,3 +709,84 @@ msgstr "Usluga je obrisana."
 
 #~ msgid "Árkategória"
 #~ msgstr "Cenovni rang"
+
+msgid "megtekintés időpontja"
+msgstr "termin pregleda"
+
+msgid "megtekintés állapota"
+msgstr "status pregleda"
+
+msgid "Javasolva"
+msgstr "Predloženo"
+
+msgid "Érvénytelen megtekintési állapot."
+msgstr "Nevažeći status pregleda."
+
+msgid "A megtekintés időpontja és állapota csak együtt adható meg."
+msgstr "Termin i status pregleda mogu se zadati samo zajedno."
+
+msgid "A hirdető már elfogadta a megtekintés időpontját."
+msgstr "Oglašivač je već prihvatio termin pregleda."
+
+msgid "Nincs válaszra váró megtekintési időpont."
+msgstr "Nema predloženog termina pregleda koji čeka odgovor."
+
+msgid "Ez az időpont már elmúlt. Várd meg, amíg a mester új időpontot javasol."
+msgstr "Ovaj termin je već prošao. Sačekaj da majstor predloži novi termin."
+
+msgid "Megtekintés napja"
+msgstr "Dan pregleda"
+
+msgid "Megtekintés órája"
+msgstr "Sat pregleda"
+
+msgid "Add meg a megtekintés napját is."
+msgstr "Unesi i dan pregleda."
+
+msgid "Add meg a megtekintés óráját is."
+msgstr "Unesi i sat pregleda."
+
+msgid "Képzettség"
+msgstr "Kvalifikacija"
+
+msgid "Bemutatkozás"
+msgstr "Predstavljanje"
+
+msgid "Ahol dolgozol: ennek a környékén látod a hirdetéseket."
+msgstr "Gde radiš: vidiš oglase u okolini ovog mesta."
+
+msgid "Pl. okleveles villanyszerelő, 15 év tapasztalat"
+msgstr "Npr. diplomirani električar, 15 godina iskustva"
+
+msgid "Pár mondat magadról és a munkáidról."
+msgstr "Nekoliko rečenica o sebi i svom radu."
+
+msgid "Erre a hirdetésre már nem javasolhatsz időpontot."
+msgstr "Za ovaj oglas više ne možeš da predložiš termin."
+
+msgid "Elküldted a megtekintés időpontját a hirdetőnek."
+msgstr "Poslao si oglašivaču termin pregleda."
+
+msgid "Ismeretlen válasz."
+msgstr "Nepoznat odgovor."
+
+msgid "Lezárt vagy visszavont hirdetésnél már nem válaszolhatsz."
+msgstr "Na zatvoren ili povučen oglas više ne možeš da odgovoriš."
+
+msgid "Elfogadtad a megtekintés időpontját: %(name)s."
+msgstr "Prihvatio si termin pregleda: %(name)s."
+
+msgid "Elutasítottad a megtekintés időpontját. A mester új időpontot javasolhat."
+msgstr "Odbio si termin pregleda. Majstor može da predloži novi termin."
+
+msgid "A profilod elmentve."
+msgstr "Tvoj profil je sačuvan."
+
+msgid "Nem sikerült menteni: javítsd a pirossal jelölt mezőket."
+msgstr "Čuvanje nije uspelo: ispravi polja označena crvenom bojom."
+
+msgid "Helyszíni megtekintés"
+msgstr "Pregled na licu mesta"
+
+msgid "Megtekintés"
+msgstr "Pregled"

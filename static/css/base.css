@@ -424,6 +424,17 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .image-upload .form { max-width: none; }
 .wants-images { font-weight: 700; } /* sima szövegsor, hogy keskeny kártyán az ikon a szöveggel maradjon */
 .wants-images .icon { vertical-align: -3px; margin-right: 6px; }
+/* Helyszíni megtekintés (US-8): a jelentkezés kártyáján és a mester oldalsávjában */
+.inspection { margin: 12px 0; padding-top: 12px; border-top: 1px solid var(--ink); }
+.inspection .icon { vertical-align: -3px; margin-right: 6px; }
+.inspection .badge { margin-left: 6px; }
+.inspection .card-actions { margin-top: 8px; }
+fieldset.inspection { border: 0; border-top: 1px solid var(--ink); padding: 12px 0 0; }
+/* Saját profil (US-15) */
+img.avatar { object-fit: cover; padding: 0; }
+.avatar-lg { width: 96px; height: 96px; font-size: 1.6rem; }
+.profile-avatar { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; }
+.profile-form .section-title:first-of-type { margin-top: 0; }
 /* Képnézegető (fixmyhome.js: initGallery): teljes képernyő, lapozó gombok, húzás */
 dialog.lightbox { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: transparent; color: var(--white); overflow: hidden; }
 dialog.lightbox::backdrop { background: var(--ink); }

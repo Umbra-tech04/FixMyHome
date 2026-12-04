@@ -4,6 +4,7 @@ from django.contrib.auth.forms import AuthenticationForm, SetPasswordForm
 from django.contrib.auth.hashers import make_password
 from django.contrib.auth.password_validation import password_validators_help_text_html, validate_password
 from django.core.exceptions import ValidationError
+from django.core.files.uploadedfile import UploadedFile
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils.html import format_html
@@ -245,6 +246,87 @@ class AdminEmailAuthenticationForm(AdminAuthenticationForm):
         super().confirm_login_allowed(user)
         ensure_company_approved(user)
         ensure_email_verified(user)
+
+
+AVATAR_MAX_SIDE = 512
+
+
+class AccountProfileForm(forms.ModelForm):
+    """US-15: the logged-in user (customer or master) edits their own account data.
+
+    Changing the e-mail address needs the current password: the address is the login name and where a password
+    reset goes, so someone at a browser left logged in must not be able to take the account over with it.
+    TODO(shortcut): the new address is not verified again by e-mail.
+    """
+
+    current_password = forms.CharField(
+        label=_("Jelenlegi jelszó"), required=False, strip=False,
+        widget=forms.PasswordInput(attrs={"autocomplete": "current-password"}),
+        help_text=_("Csak az e-mail-cím módosításához kell."),
+    )
+
+    class Meta:
+        model = User
+        fields = ["name", "phone", "email", "location_text", "latitude", "longitude", "avatar"]
+        labels = {
+            "name": _("Név"), "phone": _("Telefon"), "email": _("E-mail"), "location_text": _("Cím vagy település"),
+            "avatar": _("Profilkép"),
+        }
+        widgets = {
+            "location_text": forms.TextInput(attrs={"list": "cities", "autocomplete": "off",
+                                                    "placeholder": _("Pl. Szabadka, Korzó 1.")}),
+            "latitude": forms.HiddenInput(), "longitude": forms.HiddenInput(),
+            "avatar": forms.ClearableFileInput(attrs={"accept": "image/*"}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["name"].widget.attrs["autocomplete"] = "name"
+        self.fields["email"].widget.attrs["autocomplete"] = "email"
+        self.fields["phone"].widget.attrs.update({"inputmode": "tel", "autocomplete": "tel"})
+        self.old_avatar = self.instance.avatar.name if self.instance.avatar else ""
+
+    def clean_name(self):
+        return normalize_name(self.cleaned_data["name"])
+
+    def clean_phone(self):
+        phone = self.cleaned_data["phone"].strip()
+        return normalize_phone(phone) if phone else ""
+
+    def clean_email(self):
+        return self.cleaned_data["email"].strip().lower()
+
+    def clean_avatar(self):
+        avatar = self.cleaned_data.get("avatar")
+        # A new upload only (False = "clear" ticked; the stored file is not shrunk again).
+        if isinstance(avatar, UploadedFile):
+            from listings.models import shrink_image  # listings.models is not needed at import time
+            return shrink_image(avatar, max_side=AVATAR_MAX_SIDE)
+        return avatar
+
+    def clean(self):
+        cleaned = super().clean()
+        if "email" in self.changed_data and "email" not in self.errors:
+            password = cleaned.get("current_password")
+            if not password:
+                self.add_error("current_password", _("Az e-mail-cím módosításához add meg a jelenlegi jelszavad."))
+            elif not self.instance.check_password(password):
+                self.add_error("current_password", _("A jelszó nem megfelelő."))
+        if (cleaned.get("location_text") or "").strip():
+            from listings.forms import fill_coords  # avoids a circular import (listings.forms -> accounts.models)
+            fill_coords(self, "location_text")
+        else:
+            cleaned["location_text"], cleaned["latitude"], cleaned["longitude"] = "", None, None
+        return cleaned
+
+    def save(self, commit=True):
+        user = super().save(commit)
+        old = self.old_avatar
+        if commit and old and old != (user.avatar.name if user.avatar else ""):
+            # The replaced (or cleared) picture's file goes too, after the save is committed.
+            storage = user.avatar.storage
+            transaction.on_commit(lambda: storage.delete(old))
+        return user
 
 
 class NewPasswordForm(SetPasswordForm):

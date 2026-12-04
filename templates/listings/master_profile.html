@@ -12,6 +12,8 @@
       <span class="hint">{% translate "Ha kikapcsolod, nem jelensz meg a közeli mesterek között." %}</span>
     </div>
     {% include "listings/_profession_tiles.html" with field=form.professions %}
+    {% include "listings/_field.html" with field=form.qualification %}
+    {% include "listings/_field.html" with field=form.bio %}
     <div class="form-row">
       {% include "listings/_field.html" with field=form.service_area %}
       {% include "listings/_field.html" with field=form.contact %}

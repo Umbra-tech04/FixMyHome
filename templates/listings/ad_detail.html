@@ -106,6 +106,25 @@
             <div>{% if profile %}<span class="trade-label">{{ profile.professions.all|join:" · " }}</span>{% endif %} <span class="rating-none">{% translate "Még nincs értékelés" %}</span></div>
             {% if application.message %}<p>„{{ application.message }}”</p>{% endif %}
             {% if application.wants_more_images %}<p class="wants-images">{% icon "image" %}{% translate "Több képet kér a munkáról." %}{% if image_form and remaining_images %} <a href="#kepek">{% translate "Képek feltöltése" %}</a>{% endif %}</p>{% endif %}
+            {% if application.inspection_status %}
+              <div class="inspection" id="megtekintes-{{ application.pk }}">
+                <p>{% icon "calendar" %}{% translate "Helyszíni megtekintés" %}: <strong>{{ application.inspection_at|job_time }}</strong> <span class="badge {{ application.inspection_badge_class }}">{{ application.get_inspection_status_display }}</span></p>
+                {% if application.awaits_inspection_answer %}
+                  <div class="card-actions">
+                    <form method="post" action="{% url 'listings:answer_inspection' ad.pk application.pk %}">
+                      {% csrf_token %}<input type="hidden" name="accept" value="1">
+                      <button type="submit" class="btn btn-secondary btn-sm">{% icon "ok" %}{% translate "Elfogadom" %}</button>
+                    </form>
+                    <form method="post" action="{% url 'listings:answer_inspection' ad.pk application.pk %}">
+                      {% csrf_token %}<input type="hidden" name="accept" value="0">
+                      <button type="submit" class="btn btn-ghost btn-sm">{% icon "x" %}{% translate "Elutasítom" %}</button>
+                    </form>
+                  </div>
+                {% elif application.inspection_status == "rejected" and ad.accepts_applications %}
+                  <p class="muted small">{% translate "A mester új időpontot javasolhat." %}</p>
+                {% endif %}
+              </div>
+            {% endif %}
             {% if ad.accepts_applications %}
               <form method="post" action="{% url 'listings:choose_master' ad.pk application.pk %}" data-confirm="{% blocktranslate with name=application.master.name %}{{ name }} kiválasztása{% endblocktranslate %}" data-confirm-body="{% translate "A többi jelentkezést elutasítjuk, a hirdetés Folyamatban állapotba kerül." %}" data-confirm-ok="{% translate "Kiválasztom" %}">
                 {% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm">{% translate "Kiválasztom" %}</button>
@@ -125,6 +144,28 @@
             <span class="badge {{ my_application.badge_class }}">{{ my_application.status_label }}</span>
             {% if my_application.message %}<p>„{{ my_application.message }}”</p>{% endif %}
             {% if my_application.wants_more_images %}<p class="wants-images">{% icon "image" %}{% translate "Több képet kértél a hirdetőtől." %}</p>{% endif %}
+            <div class="inspection" id="megtekintes">
+              <h3 class="eyebrow">{% translate "Helyszíni megtekintés" %}</h3>
+              {% if my_application.inspection_status %}
+                <p>{% icon "calendar" %}<strong>{{ my_application.inspection_at|job_time }}</strong> <span class="badge {{ my_application.inspection_badge_class }}">{{ my_application.get_inspection_status_display }}</span></p>
+                {% if my_application.inspection_status == "proposed" %}<p class="muted small">{% translate "A hirdető még nem válaszolt." %}</p>
+                {% elif my_application.inspection_status == "accepted" %}<p class="muted small">{% translate "A hirdető elfogadta, az időpont a naptáradban is látszik." %}</p>
+                {% elif my_application.inspection_status == "rejected" %}<p class="muted small">{% translate "A hirdető elutasította. Javasolhatsz másik időpontot." %}</p>{% endif %}
+              {% else %}
+                <p class="muted small">{% translate "Ha előbb személyesen megnéznéd a munkát, javasolj egy időpontot." %}</p>
+              {% endif %}
+              {% if my_application.can_propose_inspection %}
+                <form method="post" action="{% url 'listings:propose_inspection' ad.pk %}" class="form" novalidate>
+                  {% csrf_token %}
+                  {% include "listings/_hidden_errors.html" with form=inspection_form %}
+                  <div class="form-row">
+                    {% include "listings/_field.html" with field=inspection_form.date %}
+                    {% include "listings/_field.html" with field=inspection_form.hour %}
+                  </div>
+                  <button type="submit" class="btn btn-secondary btn-sm">{% if my_application.inspection_status %}{% translate "Új időpont javaslása" %}{% else %}{% translate "Időpont javaslása" %}{% endif %}</button>
+                </form>
+              {% endif %}
+            </div>
             {% if ad.accepts_applications %}
               <form method="post" action="{% url 'listings:withdraw_application' ad.pk %}" data-confirm="{% translate "Visszavonod a jelentkezést?" %}" data-confirm-ok="{% translate "Visszavonás" %}">
                 {% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm">{% translate "Jelentkezés visszavonása" %}</button>
@@ -139,6 +180,15 @@
                 <label class="toggle"><input type="checkbox" name="{{ application_form.wants_more_images.html_name }}" id="{{ application_form.wants_more_images.id_for_label }}"{% if application_form.wants_more_images.value %} checked{% endif %}><span class="track"></span>{{ application_form.wants_more_images.label }}</label>
                 <span class="hint">{{ application_form.wants_more_images.help_text }}</span>
               </div>
+              <fieldset class="inspection">
+                <legend class="eyebrow">{% translate "Helyszíni megtekintés (nem kötelező)" %}</legend>
+                <p class="hint">{% translate "Ha előbb személyesen megnéznéd a munkát, javasolj egy időpontot. A hirdető elfogadja vagy elutasítja." %}</p>
+                {% include "listings/_hidden_errors.html" with form=inspection_form %}
+                <div class="form-row">
+                  {% include "listings/_field.html" with field=inspection_form.date %}
+                  {% include "listings/_field.html" with field=inspection_form.hour %}
+                </div>
+              </fieldset>
               <button type="submit" class="btn btn-primary btn-block">{% translate "Jelentkezem" %}</button>
             </form>
           {% else %}

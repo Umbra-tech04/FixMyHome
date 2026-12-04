@@ -5,10 +5,12 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from itertools import chain
 
+from django.db.models import Q
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import gettext
 
-from listings.models import Job
+from listings.models import Ad, Application, Job
 
 # First and last start hour, both inclusive. One constant for the schedule form and the day view of the
 # calendar, so a time the form accepts can always be shown there.
@@ -116,9 +118,30 @@ def job_events(user, start, end):
     ]
 
 
-# Each source is a function (user, start, end) -> list of CalendarEvent; a later kind of event (site visits) is
-# one more function here.
-EVENT_SOURCES = (job_events,)
+def inspection_events(user, start, end):
+    """The master's accepted on-site looks (US-8). Not for a withdrawn ad, nor once another master was chosen;
+    the look books its hour only while the ad is still open."""
+    applications = (
+        Application.objects.filter(master=user, inspection_status=Application.Inspection.ACCEPTED,
+                                   inspection_at__gte=start, inspection_at__lt=end)
+        .exclude(ad__status=Ad.Status.WITHDRAWN)
+        .exclude(Q(ad__chosen_master__isnull=False) & ~Q(ad__chosen_master=user))
+        .select_related("ad__category")
+    )
+    return [
+        CalendarEvent(
+            start=application.inspection_at, title=application.ad.title,
+            detail=f"{gettext('Helyszíni megtekintés')} · {application.ad.location_text}",
+            url=reverse("listings:ad_detail", args=[application.ad_id]),
+            badge_label=gettext("Megtekintés"), badge_class="badge-pending",
+            blocks_slot=application.ad.accepts_applications,
+        )
+        for application in applications
+    ]
+
+
+# Each source is a function (user, start, end) -> list of CalendarEvent.
+EVENT_SOURCES = (job_events, inspection_events)
 
 
 def events_between(user, start, end):

@@ -61,7 +61,10 @@ def icon(name, css_class=""):
 
 
 @register.simple_tag
-def avatar(name, css_class=""):
+def avatar(name, css_class="", image=""):
+    """The profile picture (image: its URL, e.g. user.avatar_url) or, without one, the initials on a colour."""
+    if image:
+        return format_html('<img class="avatar {}" src="{}" alt="" aria-hidden="true">', css_class, image)
     name = str(name or "?")
     initials = "".join(word[0] for word in name.split() if word)[:2]
     color = AV_COLORS[sum(map(ord, name)) % len(AV_COLORS)]

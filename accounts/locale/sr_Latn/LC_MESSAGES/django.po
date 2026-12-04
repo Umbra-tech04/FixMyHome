@@ -441,3 +441,33 @@ msgstr "Tvoja adresa e-pošte je potvrđena."
 #: views.py:338
 msgid "Jelszavad megváltozott."
 msgstr "Lozinka ti je promenjena."
+
+msgid "profilkép"
+msgstr "profilna slika"
+
+msgid "képzettség"
+msgstr "kvalifikacija"
+
+msgid "bemutatkozás"
+msgstr "predstavljanje"
+
+msgid "Jelenlegi jelszó"
+msgstr "Trenutna lozinka"
+
+msgid "Csak az e-mail-cím módosításához kell."
+msgstr "Potrebna je samo za promenu e-mail adrese."
+
+msgid "Cím vagy település"
+msgstr "Adresa ili mesto"
+
+msgid "Profilkép"
+msgstr "Profilna slika"
+
+msgid "Pl. Szabadka, Korzó 1."
+msgstr "Npr. Subotica, Korzo 1."
+
+msgid "Az e-mail-cím módosításához add meg a jelenlegi jelszavad."
+msgstr "Za promenu e-mail adrese unesi trenutnu lozinku."
+
+msgid "A jelszó nem megfelelő."
+msgstr "Lozinka nije tačna."
