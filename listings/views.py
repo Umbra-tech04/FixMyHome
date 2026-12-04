@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import IntegrityError, transaction
-from django.db.models import Count
+from django.db.models import Count, F
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -485,9 +485,14 @@ def master_detail(request, pk):
         user_id=pk, user__role=Role.MASTER, user__is_active=True,
     )
     company = profile.company if profile.company and _company_is_public(profile.company) else None
+    # US-6 "Korábbi munkák": the master's closed jobs with the ad's pictures (photos of the finished work and the
+    # ratings come in sprint 3), the newest first; jobs migrated from old ads have no closed_at, they go last.
+    past_jobs = (Job.objects.filter(master=profile.user, status=Job.Status.DONE)
+                 .select_related("ad__category").prefetch_related("ad__images")
+                 .order_by(F("closed_at").desc(nulls_last=True), "-pk"))
     return render(request, "listings/master_detail.html", {
         "profile": profile, "master": profile.user, "company": company,
-        "references": profile.user.reference_images.all(),
+        "references": profile.user.reference_images.all(), "past_jobs": past_jobs,
     })
 
 
