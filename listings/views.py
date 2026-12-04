@@ -375,21 +375,36 @@ def withdraw_application(request, pk):
 
 
 
+def _selected_categories(request, categories):
+    """?kat= (repeatable, US-2): the chosen trades in the order of `categories`; unknown values are dropped.
+
+    A value is a trade's name (the links) or its id (the filter's checkboxes: the page never shows the Hungarian
+    name of a trade in another language, not even in an attribute)."""
+    wanted = set(request.GET.getlist("kat"))
+    return [category for category in categories if category.name in wanted or str(category.pk) in wanted]
+
+
 def _nearby_masters_page(request, location_form=None, status=200):
     location = _session_location(request)
     radius = _radius(request, 10)
-    category = request.GET.get("kat") or None
+    categories = list(Category.objects.all())
+    selected = _selected_categories(request, categories)
+    names = [category.name for category in selected]
     masters = suggestion = None
     if location:
-        masters = geo.nearby_masters(location["lat"], location["lng"], radius, category)
+        masters = geo.nearby_masters(location["lat"], location["lng"], radius, names)
         if not masters:
-            suggestion = geo.suggest_radius(location["lat"], location["lng"], radius, category)
+            suggestion = geo.suggest_radius(location["lat"], location["lng"], radius, names)
     form = location_form or LocationForm(initial={"location_text": (location or {}).get("text", "")})
     return render(request, "listings/nearby_masters.html", {
         "location": location, "radius": radius, "radius_choices": (5, 10, 20),
         "masters": masters, "suggestion": suggestion, "location_form": form, "cities": geo.CITIES,
-        "categories": Category.objects.all(), "category": category,
-        "selected_category": Category.objects.filter(name=category).first(),
+        "categories": categories, "selected_categories": selected, "selected_names": names,
+        # The filter as query string ("&kat=A&kat=B"), so the radius and suggestion links keep it.
+        "kat_query": "".join(f"&{urlencode({'kat': name})}" for name in names),
+        # One trade chosen: the search bar's dropdown shows it, and "Ajánlatot kérek" asks in it.
+        "category": names[0] if len(names) == 1 else None,
+        "selected_category": selected[0] if len(selected) == 1 else None,
     }, status=status)
 
 
