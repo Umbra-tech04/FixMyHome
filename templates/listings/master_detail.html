@@ -18,10 +18,33 @@
         <dd>{% if company %}<a href="{% url 'listings:company_detail' company.pk %}">{{ company.name }}</a>{% else %}{{ profile.company.name }}{% endif %}</dd>
       {% endif %}
       <dt>{% translate "Elérhetőség" %}</dt><dd>{{ profile.contact|default:"–" }}</dd>
+      <dt>{% translate "Értékelés" %}</dt><dd class="rating-none">{% translate "Még nincs értékelés" %}</dd>
     </dl>
     <h2 class="section-title">{% translate "Bemutatkozás" %}</h2>
     {% if profile.bio %}<p class="detail-bio">{{ profile.bio|linebreaksbr }}</p>{% else %}<p class="muted">{% translate "A mester még nem írt bemutatkozást." %}</p>{% endif %}
   </section>
+
+  {# Lezárt munkák a hirdetés képeivel; a kész munkáról készült fotók és az értékelés a 3. sprintben jönnek. #}
+  <h2 class="section-title">{% blocktranslate with n=past_jobs|length %}Korábbi munkák ({{ n }}){% endblocktranslate %}</h2>
+  {% if past_jobs %}
+    <ul class="past-jobs">
+      {% for job in past_jobs %}
+        <li class="card past-job">
+          <h3>{{ job.ad.title }}</h3>
+          <span class="meta">{{ job.ad.category }}{% if job.closed_at %} · {% translate "Lezárva" %}: {{ job.closed_at|date:"SHORT_DATE_FORMAT" }}{% endif %}</span>
+          {% with images=job.ad.images.all %}{% if images %}
+            <ul class="ref-thumbs" aria-label="{% translate "A hirdetés képei" %}">
+              {% for picture in images|slice:":4" %}<li><a href="{{ picture.image.url }}"><img src="{{ picture.image.url }}" alt="{{ job.ad.title }}" loading="lazy"></a></li>{% endfor %}
+              {% if images|length > 4 %}<li class="ref-more">+{{ images|length|add:"-4" }}</li>{% endif %}
+            </ul>
+          {% endif %}{% endwith %}
+          <p class="rating-none">{% translate "Még nincs értékelés" %}</p>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="muted">{% translate "Még nincs lezárt munkája az appban." %}</p>
+  {% endif %}
 
   <h2 class="section-title">{% translate "Referenciaképek" %}</h2>
   {% if references %}

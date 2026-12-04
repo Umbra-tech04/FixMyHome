@@ -1804,3 +1804,15 @@ msgstr "Firma još nema majstora."
 
 msgid "Így látják az ügyfelek az adatlapodat"
 msgstr "Ovako klijenti vide tvoj profil"
+
+msgid "Értékelés"
+msgstr "Ocena"
+
+msgid "Korábbi munkák (%(n)s)"
+msgstr "Raniji poslovi (%(n)s)"
+
+msgid "A hirdetés képei"
+msgstr "Slike oglasa"
+
+msgid "Még nincs lezárt munkája az appban."
+msgstr "Još nema završenih poslova u aplikaciji."

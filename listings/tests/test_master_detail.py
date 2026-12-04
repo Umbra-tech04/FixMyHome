@@ -1,14 +1,20 @@
 """Mester és cég adatlapja (US-6, 2. sprint): a mester adatlapján a profilkép, a név, a szakmák, a képzettség, a
-bemutatkozás, hol dolgozik és a cége (linkkel a cég oldalára); a cég oldalán a cég mesterei. A közeli mesterek
-listájából (így a térképről is) és a jelentkezők közül is el lehet jutni ide."""
+bemutatkozás, hol dolgozik és a cége (linkkel a cég oldalára), a korábbi (lezárt) munkái a hirdetés képeivel és a
+referenciaképei; a cég oldalán a cég mesterei. A közeli mesterek listájából (így a térképről is) és a jelentkezők
+közül is el lehet jutni ide."""
 
+from datetime import timedelta
+
+from django.db import connection
 from django.test import TestCase, override_settings
+from django.test.utils import CaptureQueriesContext
 from django.urls import reverse
+from django.utils import timezone
 
 from accounts.models import Company, CompanyStatus, MasterProfile, Role, User
 from listings.geo import CITIES
-from listings.models import Application
-from listings.tests.test_references import MEDIA, make_reference
+from listings.models import Ad, AdImage, Application, Job
+from listings.tests.test_references import MEDIA, make_reference, picture
 from listings.tests.test_sprint1 import make_ad, make_master, make_user
 
 
@@ -92,6 +98,72 @@ class MasterDetailTests(TestCase):
     def test_own_profile_links_to_the_card(self):
         self.client.force_login(self.master)
         self.assertContains(self.client.get(reverse("listings:profile")), f'href="{detail_url(self.master)}"')
+
+
+@override_settings(MEDIA_ROOT=MEDIA)
+class PastJobsTests(TestCase):
+    """Korábbi munkák az adatlapon (US-6): a lezárt munkák a hirdetés képeivel, értékelés helyett „Még nincs
+    értékelés”; a még nem lezárt munkák és más mesterek munkái nem látszanak."""
+
+    def setUp(self):
+        self.master = make_master("bela@example.com")
+        self.customer = make_user("anna@example.com")
+        self.client.force_login(self.customer)
+
+    def job(self, title, status=Job.Status.DONE, master=None, closed_at=None, images=0):
+        ad = make_ad(self.customer, status=Ad.Status.DONE if status == Job.Status.DONE else Ad.Status.IN_PROGRESS)
+        Ad.objects.filter(pk=ad.pk).update(title=title)
+        for _ in range(images):
+            AdImage.objects.create(ad=ad, image=picture())
+        if status == Job.Status.DONE and closed_at is None:
+            closed_at = timezone.now()
+        return Job.objects.create(ad=ad, master=master or self.master, status=status, closed_at=closed_at)
+
+    def test_closed_jobs_with_the_ad_pictures_newest_first(self):
+        old = self.job("Régi csap", closed_at=timezone.now() - timedelta(days=30), images=1)
+        new = self.job("Új bojler", images=6)
+        response = self.client.get(detail_url(self.master))
+        self.assertContains(response, "Korábbi munkák (2)")
+        content = response.content.decode()
+        self.assertLess(content.index("Új bojler"), content.index("Régi csap"))
+        for picture_ in list(new.ad.images.all())[:4] + list(old.ad.images.all()):
+            self.assertContains(response, picture_.image.url)
+        self.assertNotContains(response, list(new.ad.images.all())[4].image.url)
+        self.assertContains(response, '<li class="ref-more">+2</li>', html=True)
+        self.assertContains(response, "Még nincs értékelés", count=3)  # the card and the two jobs
+
+    def test_open_jobs_and_other_masters_jobs_are_left_out(self):
+        self.job("Folyamatban lévő", status=Job.Status.IN_PROGRESS)
+        self.job("Cili munkája", master=make_master("cili@example.com"))
+        response = self.client.get(detail_url(self.master))
+        self.assertContains(response, "Korábbi munkák (0)")
+        self.assertContains(response, "Még nincs lezárt munkája az appban.")
+        self.assertNotContains(response, "Folyamatban lévő")
+        self.assertNotContains(response, "Cili munkája")
+
+    def test_job_without_closing_date_or_pictures_shows_no_error(self):
+        Job.objects.create(ad=make_ad(self.customer, status=Ad.Status.DONE), master=self.master,
+                           status=Job.Status.DONE)
+        response = self.client.get(detail_url(self.master))
+        self.assertContains(response, "Korábbi munkák (1)")
+        self.assertContains(response, "Csöpög a csap")
+
+    def test_references_are_shown_too(self):
+        make_reference(self.master, "Fürdőszoba felújítás")
+        self.job("Új bojler")
+        response = self.client.get(detail_url(self.master))
+        self.assertContains(response, "Új bojler")
+        self.assertContains(response, "Fürdőszoba felújítás")
+
+    def test_no_extra_query_per_job(self):
+        self.job("Első", images=2)
+        self.client.get(detail_url(self.master))
+        with CaptureQueriesContext(connection) as first:
+            self.client.get(detail_url(self.master))
+        self.job("Második", images=2)
+        self.job("Harmadik", images=1)
+        with self.assertNumQueries(len(first)):
+            self.client.get(detail_url(self.master))
 
 
 class CompanyDetailTests(TestCase):
