@@ -1,0 +1,121 @@
+﻿7cae62892b834c55d89d77aecd7827040154293dkolityadrian2026-12-04T21:49:54+01:00feat: korabbi munkak a mester adatlapjan (US-6) (#30)
+58246ba3e77727b1016d91441df24ab876c7a246kolityadrian2026-12-04T21:39:59+01:00feat: korabbi munkak a mester adatlapjan (US-6)
+789813af76dd3f25ed242e1f98ac4b0c0a187efdkolityadrian2026-12-04T21:23:56+01:00feat: mester es ceg adatlapja (US-6) (#29)
+8b7f53cd5f76c7c4d21a7e16924a45eae847003bkolityadrian2026-12-04T21:21:54+01:00feat: mester es ceg adatlapja (US-6)
+90f35028205293b0da016b0945c935010d2592bekolityadrian2026-12-04T21:13:20+01:00feat: mester profilkepe es referenciakepei (US-6) (#28)
+55df21c468f61f783899ec47a497fc56cf3ed32dkolityadrian2026-12-04T21:11:48+01:00feat: mester profilkepe es referenciakepei (US-6)
+a75c119e422fa6c4e620ba4ababcf68a4f0b0060kolityadrian2026-12-04T21:01:18+01:00feat: mesterek szurese tobb szakma szerint (US-2) (#27)
+57375a7bf6fb59daf913b0d27d54ab84e0a94d3fkolityadrian2026-12-04T20:59:30+01:00feat: mesterek szurese tobb szakma szerint (US-2)
+79b53751751ea6be17b7a5ffd6573d9abe857093kolityadrian2026-12-04T20:15:34+01:00feat: helyszini megtekintes (US-8) es sajat profil szerkesztese (US-15) (#26)
+f201da1d5b0a33d95df609bc4f8da8300d612614kolityadrian2026-12-04T19:59:19+01:00feat: helyszini megtekintes (US-8) es sajat profil szerkesztese (US-15)
+9ba51c20ecf437b3f16f16c46dbfba00bec13d0fnobex-hub2026-12-02T21:59:45+01:00Javítás: tokenes oldalak (mestermeghívó, lejárt megerősítő link) (#25) #14
+786fea57d1b633c10846af11c33e93620f9e1ce4Fehér Norbert2026-12-02T21:59:28+01:00fix: a hosszú egyszavas auth-cím (Mestermeghívó, Mesterregisztráció) elfér a kártyában, térköz a lejárt link oldalán #14
+d185a1be1bb74241c1e1d4c356c8284cde2763d2nobex-hub2026-12-02T21:42:38+01:00Norbi, 2. sprint: V2 kinézet, kétnyelvű app (magyar + szerb), több szakma, moderálás, mester térképe (#24) #1
+8f2c81cae9a62ddad81a534b082d462c6fa33db2Fehér Norbert2026-12-02T21:41:48+01:00fix: accounts migrációk Filip merge-migrációja után számozva (0012 több szakma, 0013 nyelv), a külön merge-migráció törölve #1
+75feeed10e195627113700f3d172d299c2895b75Fehér Norbert2026-12-02T21:30:51+01:00Merge origin/main (#23 Filip US-14 merge-migrációval) a V2 + i18n branchbe #14
+98af71187cd8fd132be91ea0f1fca24ab20081cbFehér Norbert2026-12-02T21:30:47+01:00refactor: egy stíluslap (django.css a base.css-be), régi design/ törölve, lenyíló közös maggal, térkép a lista elemeiből, 44 px-es buborékbezáró #1
+6c846f77f9735e64a069de49d5ef411e19a2c5a5Fehér Norbert2026-12-02T21:30:44+01:00refactor: kódminőségi kör (térkép API nélkül, ad_detail kontextus szerepkörönként, közös állapotszűrő, profil mentése a formban, seed_demo szakaszokra bontva) + képméret-korlát és e-mailek a címzett nyelvén #1
+985803d9d1448c638edc1c1a6215e0ad05572e1bnobex-hub2026-12-02T21:09:31+01:00US-14: cég regisztrációja, jóváhagyás és mestermeghívók (Filip) (#23) #14
+6aaa01e299ce904c7022af9e503355ba9d5b4c65Fehér Norbert2026-12-02T21:04:06+01:00fix: accounts merge-migráció (Sasa mentett helye + Filip cégei, mindkettő a 0006-ból indul) #14
+147f560e629b0cd16ef523473f41d75fe374c37eFehér Norbert2026-12-02T21:04:05+01:00Merge origin/main a cégregisztrációs ágba (US-14 előtt friss main) #14
+04a17114e94fb63401281c33e44433b28b6136fbFehér Norbert2026-12-02T20:43:44+01:00fix: V2 a beolvasztott oldalakon (kártyaadatok teljes szöveggel, 44 px-es érintési felületek, galéria, figyelmeztetések az űrlapon belül) és a teljes szerb fordítás #1
+5fcc139b3c0394a062118bd50735baf473ab1ddaFehér Norbert2026-12-02T20:36:42+01:00feat: Filip, Kriszti és a #20–#22 Python-szövegei fordíthatók, szerb fordítással (K1, K3, K5) #1
+168f158205257589cb675ffd724990c5d53bf1f6Fehér Norbert2026-12-02T20:36:42+01:00feat: demóadatok minden képernyőhöz – több szakmás mesterek, hirdetések minden állapotban fotókkal, cégek, jelentések, törlési napló (B3) #1
+b64f1990142498223b2ef47457c40cb1d70fc654Fehér Norbert2026-12-02T20:12:48+01:00Merge origin/main (#20 galéria, #21 mentett hely, #22 áthelyezés és pontos ár) a V2 + i18n branchbe #1
+3b110166261097c8e7b1bdb02fb6c0ce33e115efUmbra-tech042026-12-02T17:52:47+01:00Feat/sprint2 rest (#22)
+2c19450a9ba0bcec10ea748b550c542e64300239Sasa67672026-12-02T17:12:58+01:00Cim alapu koordinata es helymentes (#21)
+24846a2cdcb1be59a94a6b3ccdd06e0cd0ea9c91sasa2026-12-02T16:51:34+01:00Merge main
+f70a8c42589e79b794238c5df0b3a42802df02a1sasa2026-12-02T16:37:40+01:00Cim alapu koordinata es helymentes
+1ec7c83839b62e1517b0b1a04c04516cd8f6b91bkolityadrian2026-12-02T16:27:51+01:00feat: hirdetés képei nagyban, képkérés a jelentkezésben, utólagos képfeltöltés (#20)
+43d204c0bd6cc67287b3cdb5a40b62c2ac5394c7kolityadrian2026-12-02T16:26:20+01:00feat: hirdetés képei nagyban, képkérés a jelentkezésben, utólagos képfeltöltés
+da0fc2774fe2687fce1124a2d3c6a14e815d9976Fehér Norbert2026-12-02T16:23:49+01:00WIP: 2. kör (B1–B5, F1–F7, K1–K4) – félkész, nincs átnézve; holnap rendes commitokra bontva #1
+47b920aafea8849a4d03cdbb360da20058abd3e2Fehér Norbert2026-12-02T16:09:54+01:00Merge Filip US-14 (cég regisztrációja, jóváhagyás, meghívók) a V2 + i18n branchbe #14
+c6eb5ce7ce9c3992055c08de144bbc8189e3e1b7Fehér Norbert2026-12-02T15:55:35+01:00Merge origin/main (Kriszti: Job tábla, időpont és naptár) a V2 + i18n branchbe #1
+d843df640780978c99d52a439927ee9940f07d40Umbra-tech042026-12-02T15:35:52+01:00Feat/job calendar (#19)
+56e1509ea3e22aa58de7dfc565d95275e3336c2aFehér Norbert2026-12-02T15:22:43+01:00fix: a mester hirdetéseinek fejlécében minden szakma csak egyszer szerepel #1
+beec3050086fdd1b13e6703f8421b681d4a75e5aCodex2026-12-02T06:11:54-08:00fix(accounts): preserve same-origin CSRF checks in invitation forms
+5d96398575047e94413b50ce90499e0c071cb078Codex2026-12-02T06:10:03-08:00fix(accounts): keep company approval denials out of login lockouts
+4a2a79449d2303a5ae5b5ca3e6c79dbd146589a0Codex2026-12-02T05:58:18-08:00feat(accounts): accept company master invitations
+0fdd7203eef56060a04f7a4a48958c9133f43611Codex2026-12-02T05:51:45-08:00feat(accounts): send and manage company invitations
+4c7e49762b8bcb63b94309ed860bbf8e7e16845bCodex2026-12-02T05:25:10-08:00feat(accounts): review company registrations
+56996c11b85d7b965bb96d1cca5ebc6d128b24b1Codex2026-12-02T05:14:42-08:00feat(accounts): add company registration for US-14
+bfece2de8e6206106fa045341b5119e50e9e7cd7Fehér Norbert2026-12-02T15:02:50+01:00fix: nem vágódnak le a cím ékezetei, jobban látszik az oldalsáv Alapadatok/Kilépés gombja #1
+fb886cd05da67da9c4924e3f03a97d7bbda024f2Fehér Norbert2026-12-02T14:58:58+01:00feat: kétnyelvű app – magyar és szerb latin (Django i18n, nyelvválasztó az oldalsávban, fordított sablonok, űrlapok, e-mailek és JS) #1
+798c7f4e48227331c759b8a5f6a8ad2a608a49a4Umbra-tech042026-12-02T14:38:12+01:00Feat/job table (#18)
+320dbc746384ddf554cc60a004808a74ac1c2134Fehér Norbert2026-12-02T14:33:52+01:00fix: telefonon 44 px-es helymeghatározás gomb, nem levágott „Hol?” helykitöltő #1
+93055596de0393a5d0314fa349e325c2a7429a37Fehér Norbert2026-12-02T14:19:55+01:00feat: az 1. sprint oldalai V2 felépítésben – keresősáv lista+térképpel, hirdetés részletei oldalpanellel, mester oldalai, mobil menü Esc-kel #1
+d3a3c17668893ff656e0acd447e8d38a4045c345Fehér Norbert2026-12-02T14:14:13+01:00fix: a mesterek listájából a mester adatlapja nyílik (US-6), friss cache-verzió a V2 CSS/JS linkeken #6
+76469759b4fb0f09229b618192145d5f02ab2846Fehér Norbert2026-12-02T14:13:16+01:00feat: a 2. sprint képernyőtervei V2-ben – mester adatlapja, naptár, profil, cég regisztrációja és oldala (asztali + mobil) #1
+cfba73f56d2ed33bd85d08059e4ce4db7411632bFehér Norbert2026-12-02T14:03:38+01:00feat: V2 közös elemek – oldalsó menü szerepkörönként, minden szín és betű tokenben a base.css :root-jában #1
+e491fc04d8ff004bb68367675fe810581f1a25fbFehér Norbert2026-12-02T14:03:38+01:00feat: a V2 terv mobil nézete (900 px alatt felső sáv, Menü gomb, egy oszlop, 44 px-es célpontok) #1
+8b8d2429a82e461c715814e7d314a436d4dce228Sasa67672026-12-01T18:02:21+01:00Jelentesek lista (#17)
+0cbf271ff8ed4a1200a9a98ff52efb19ca2a124fsasa2026-12-01T17:49:48+01:00Jelentesek lista
+197d2430f199b05570ebd0c0b7c3b97a13f00121nobex-hub2026-12-01T12:42:55+01:00Merge pull request #16 from Umbra-tech04/feature/filip-jelentes-gomb
+4ac3f6534f64596b7a127dfcca9549a2aec9ac0cFehér Norbert2026-12-01T12:41:25+01:00feat: jelentés gomb sértő hirdetésekre és képekre #12
+1e2d16c56472f84256961a50f3477a928c22416bkolityadrian2026-11-29T22:51:09+01:00feat: minden torles elmentese naploba (#15)
+d4cedb861b3879c6445739e0bdf9eeb7c6e6ae59kolityadrian2026-11-29T22:46:16+01:00feat: minden torles elmentese naploba
+0861c0fb8b497fa7e3eac37543b1b0d01c8befd9kolityadrian2026-11-29T21:28:49+01:00feat: mesterek szolgáltatásai megjelennek a keresésben (#14)
+662f0ad6d310aed1cfc34a36280b94a86c25a3a2kolityadrian2026-11-29T21:08:38+01:00feat: mesterek szolgáltatásai megjelennek a keresésben
+278d733b807de0f56ab4cb4c8351af82e165d266Umbra-tech042026-11-28T16:33:28+01:00chore: alapból a „Felhasználó” szerepkör, FixMyHome név a leveleken (SITE_NAME) (#13)
+9148f796432d9fb2dedf96892e6c0b7e43c248e0Umbra-tech042026-11-28T14:41:00+01:00Feat/db constraints (#12)
+70afa1db4ca11545ca3adf24c781ef0d26131fbcUmbra-tech042026-11-28T13:17:15+01:00Feat/password reset (#11)
+5c57c57938d7ec9b59668d8845b92e237f61e6fdUmbra-tech042026-11-28T10:31:10+01:00Feat/email verification (#10)
+5430781904c56104c123fe42cc43becf596de11fUmbra-tech042026-11-27T17:20:58+01:00fix(accounts): regisztráció ellenőrzései (e-mail, telefon, név, jelszó) (#9)
+e3f0a7d51b4220ed99615d0b5ba34dc1c399d088Umbra-tech042026-11-27T16:51:46+01:00feat(accounts): jelszótippelés elleni védelem (django-axes) (#8)
+02b604087697e80645f57be30b252215162c467bUmbra-tech042026-11-27T13:49:07+01:00Fix/settings hardening (#7)
+17689bc050b2bdf433ffdc43d3e3560cdee0eb8anobex-hub2026-11-27T10:19:13+01:00chore: csak a C „Brutál” téma marad – az A és B (és a régi C „Műhely”, D „Éjszakai”) témák, a témaváltó és a fölösleges betűk törölve #1 (#6)
+a92d57c1e4cbf8f68e18a0b467ed4d81ccd830a3Fehér Norbert2026-11-27T10:18:48+01:00chore: csak a C „Brutál” téma marad – az A és B (és a régi C „Műhely”, D „Éjszakai”) témák, a témaváltó és a fölösleges betűk törölve #1
+d69fa47433be4f56185f12de7141e3957250175enobex-hub2026-11-27T09:56:19+01:001. sprint: Norbi, Sasa és Filip kártyái (hirdetés, jelentkezés, közeli mesterek, Munkáim, szolgáltatások, design) (#3)
+d66495ed4ccc98f0713f73f11117da90168f1076Fehér Norbert2026-11-27T09:55:30+01:00feat: a C „Brutál” (szürke–fekete–lime) az alapértelmezett téma, az A „Építkezés” kivéve #1
+74c5d4d42d0cecb5a985433e3b40491a5f9c7e09Fehér Norbert2026-11-27T09:55:25+01:00Merge origin/main: regisztrációs korlátozások és CSRF_TRUSTED_ORIGINS beolvasztása #16
+b4d3a1c36b49dc215256c2a1eaede0a148effa3dFehér Norbert2026-11-25T15:51:32+01:00fix: V2 élő mezőellenőrzés javításkor, cache-busting verziószám a CSS/JS linkeken #7
+c2dfe9c74f63589af6689a64dcafc6aa59554268Fehér Norbert2026-11-25T15:48:52+01:00fix: V2 árak ezres tagolással, nem törő szóközzel (3 000 din/óra) #1
+3985236750fde5e2e9ef5fe51e12e127628a6d69Fehér Norbert2026-11-25T15:48:03+01:00feat: V2 Szolgáltatásaim – pontos ár (din) egységgel és -tól jelölővel a 3 árkategória helyett #7
+8586b7cca277c334034491da7a8dd3271810823cFehér Norbert2026-11-25T15:42:57+01:00fix: V2 görgetősáv – fekete vonal, szürke, fekete csúszka, szürke, fekete vonal, szimmetrikusan #1
+f754ef010496913cac8273601816522e1bcde437Fehér Norbert2026-11-25T15:34:31+01:00feat: Django offline mód – Leaflet és a három téma betűi helyben, térkép-tartalék rács #1
+98900f8c523dc72cf01d89c88a564e8ad1e65a55Fehér Norbert2026-11-25T15:33:52+01:00feat: V2 offline mód – Leaflet és betűk helyben, térkép-tartalék rács net nélkül #1
+04016ad55a2947198d9b3dbeefdbeb10d5f1c06aFehér Norbert2026-11-25T15:30:48+01:00fix: V2 28px görgetősáv a lista mellett (nem takar), kurzor csak gépelés közben látszik #1
+168dd6a7fc869f6a48c33433590be50eea80617aFehér Norbert2026-11-25T15:25:43+01:00fix: V2 vastag, szögletes görgetősáv Chrome-ban (scrollbar-width csak Firefoxnak) #1
+b6c7b3d16ab16b24cb51739d3cc9a4ee01133589Fehér Norbert2026-11-25T15:25:23+01:00fix: V2 – kurzor választás után, chevron a városválasztón, cím pont nélkül, Leaflet a V2 stílusában #1
+c3d10ad845d79bb57032e2df4a49daf7c7e8589bFehér Norbert2026-11-25T15:10:32+01:00feat: V2 egyedi legördülők, stílusos görgetősáv, 16 település magyar és szerb névvel #1
+74c94bb6f47c75ba0b61b0a9bb7924aa4fdf9e67Fehér Norbert2026-11-25T15:09:43+01:00feat: több vajdasági település, szerb nevek és ékezet nélküli keresés a helymegadásnál #1
+fa5ca79611413f2a524ec5354b9972b52cc71b37Umbra-tech042026-11-25T15:03:33+01:00feat: CSRF_TRUSTED_ORIGINS környezeti változóból (alagúton át elérhető oldalhoz) (#5)
+f93ef90e71fa6d5cfad4e3dd5a5cacc0efc0108cUmbra-tech042026-11-25T15:02:52+01:00feat: regisztrációs korlátozások (mester-mezők, telefon, név, jelszó-súgó) (#4)
+a21acaf6453099b0a7c18c71d96a08e0d92199abUmbra-tech042026-11-25T14:59:45+01:00feat: CSRF_TRUSTED_ORIGINS környezeti változóból (alagúton át elérhető oldalhoz)
+93fc9f27b3832735b5a6ada508a250977ae02d4aFehér Norbert2026-11-25T14:57:00+01:00feat: V2 egységes oldalsáv, nagybetűs címek, index #9
+010ed380c5faf71e59a3b09bc77ed2d6ea4a7684Fehér Norbert2026-11-25T14:56:26+01:00feat: V2 prototípus – mester Szolgáltatásaim (soron belüli kapcsoló, szerkesztő panel, inline törlés) #7
+0cde6d3e6098559e40fdf8007527e384be6c9147Fehér Norbert2026-11-25T14:55:40+01:00feat: V2 prototípus – oldalsáv-navigáció, osztott Mesterek nézet, hirdetésfeladás élő előnézettel, idővonalas saját hirdetés #9
+ff372bccf7b0a9929b2888db77a4800677c3a86bFehér Norbert2026-11-25T14:54:33+01:00feat: V2 prototípus – mester hirdetés-tábla (accordion jelentkezés) és Munkáim kanban #10
+f95a382d9af9a002197162904d00ea8a0dedc0cbUmbra-tech042026-11-25T14:53:28+01:00feat: regisztrációs korlátozások (mester-mezők, telefon, név, jelszó-súgó)
+2f0f10db1bf96141c7cf21e7ddf3225febc66a9eFehér Norbert2026-11-25T14:50:57+01:00fix: C téma kártyarács-vonalak, állapotcímke szélesség, alapértelmezett téma a JS-ben #9
+66bd7a45be7cfa2f5d452d28c8d25b9f0f7b8db5Fehér Norbert2026-11-25T14:49:58+01:00test: végponttól végpontig teszt a bemutató fő útjára; alapértelmezett téma egy helyen #9
+a711c95286bfb51b84f5c6dbbd9aa29fc9e7d751Fehér Norbert2026-11-25T14:48:33+01:00feat: C Brutál téma a Django-oldalak témaváltójában #9
+e54c6efcb93b30f9162c87f6a3bb790418cbdc6fFehér Norbert2026-11-25T14:48:02+01:00feat: C Brutál téma – betonszürke, fekete, lime, Space Grotesk + JetBrains Mono, rácsvonalak, ticker #9
+f59be66549d49b49c409142419699bb05ad81c40Fehér Norbert2026-11-25T14:46:27+01:00docs: README indítás seed_demo-val, venv-tipp, tesztfiókok; .playwright-mcp a gitignore-ban #9
+4fac1034995e9fdef7f3160f0d0b685abeaac31eFehér Norbert2026-11-25T14:46:02+01:00feat: mobilnézet (≤768px) minden oldalon #1
+68d8e45a9fac4dda297b62322860b4b7145645efFehér Norbert2026-11-25T14:45:40+01:00feat: új fejléc profil-lenyílóval, szerepkör szerinti kezdőlap, FixMyHome nyitóoldal, title javítás #9
+f81a5a277776abf73c36873c4792cb6ef02abe1eUmbra-tech042026-11-25T14:45:12+01:00feat: MesterKereső alapok (adatbázis, regisztráció, belépés) (#2)
+a8e4fb5d0f9f9a6cbf4cb44d934d7bac38c94882Fehér Norbert2026-11-25T14:44:07+01:00fix: egyforma kártyák, gombok egy sorban, távolság fix helyen, kártyaárnyék nélkül #9
+2c451991ae71de1f7eb76e130457dbda8b9935f7Umbra-tech042026-11-25T14:43:31+01:00Chore/no slop (#1)
+84f83196bc20170a804aad5effdbf96b603eceb8Fehér Norbert2026-11-25T14:42:08+01:00fix: menü-aláhúzás témaváltás után, szín a további szakmáknak #9
+ecd295ebcfe59f601ad390d6192b2891550d7da5Fehér Norbert2026-11-25T14:40:15+01:00feat: színkódos kártyák a Django-oldalakon (mester, hirdetés, jelentkező, munka, szolgáltatás) #9
+ff6437a7b0012a96219df3987bf4fe37ba37a20eFehér Norbert2026-11-25T14:39:57+01:00feat: régi logó, nagybetűs főmenü, profil-blokk lenyíló menüvel; CSS átmásolva a Djangóba #9
+e65a816966c2891d531e5560e6cf1281abbf09daUmbra-tech042026-11-25T14:39:05+01:00chore: felesleges kód és kommentek eltávolítása (maradék fájlok)
+083c8fefa42edd59bcd59a2a6a8626ae6effbba3Fehér Norbert2026-11-25T14:38:57+01:00feat: szakma-színkódos kártyák nagy ikoncsempével, színes állapotcímkék, mobil @media #9
+fb1928d271962700be3bcdd6cb7112d3ed1506bcFehér Norbert2026-11-25T14:38:48+01:00feat: Django-oldalak az egyszerűsített design szerint (fejléc, kártyák, űrlapok, A/B téma) #9
+2798a193aa6e0834f02412eca0d5db2d53852a98Umbra-tech042026-11-25T14:37:42+01:00chore: felesleges kód és kommentek eltávolítása
+68bee6108fcd9b7b438fe1342dda163a10db0a47Fehér Norbert2026-11-25T14:35:40+01:00feat: térkép (OSM Referrer-Policy javítás) és a Django-oldalak JS-e: témaváltó, helymeghatározás, lista/térkép, képelőnézet, megerősítés #1
+4b5a04aeae4ec3a0858ead8c510b1c296c9e3f8cFehér Norbert2026-11-25T14:32:33+01:00feat: egyszerűsített prototípus – logikus navigáció, nagyobb betű, 3 szín, szögletes forma, új B (Acél) téma #9
+70bb6277f43b9b0a58c2847034fc9efba9e15ea1Fehér Norbert2026-11-25T14:31:00+01:00fix: mester koordinátája a működési területből, irányítószámos hely, Trello-ellenőrzés javításai #1
+1174b84352271e2b0643ea082796ec6bb0ae7f34Fehér Norbert2026-11-25T14:28:43+01:00feat: bővebb demóadat a bemutatóhoz (folyamatban lévő, lezárt, függő jelentkezés) #9
+f5ade285db8b7113bc20100ac07f4fac6a33af8aFehér Norbert2026-11-25T14:27:53+01:00feat: statikus fájlok, téma-betöltés és JS-hookok a Django-sablonokban #9
+757e95b4839f36503d848fb50d2371f5a94fe80eFehér Norbert2026-11-25T14:25:20+01:00feat: C (Műhely) és D (Éjszakai műhely) téma a prototípusban #9
+21a0f3ad1a3d2bd46868e4f86e2b9d651c63a906Fehér Norbert2026-11-25T14:23:46+01:00feat: hirdetésfeladás, jelentkezés, kiválasztás, állapotok, közeli mesterek, Munkáim, szolgáltatások nézetei #9
+2cfd450cdda22e146d7355e265c735fa5e853be2Fehér Norbert2026-11-25T14:22:09+01:00feat: kattintható FixMyHome prototípus két témával (A, B), 12 képernyő #9
+439ce8ca6829a12d50f7023eba3f013026f2aa00Fehér Norbert2026-11-25T14:19:54+01:00feat: mester elérhetősége, jelentkezés üzenete, hirdetés-állapotszabályok, távolságszámítás, demóadat #9
+e84cebbf28b8ad3c4d67f67aa60d3bd703cc49d5Umbra-tech042026-11-25T14:06:50+01:00fix: admin e-mail ütközés, e-mail hosszkorlát, biztonságos beállítások (.env betöltés)
+2769664541f66b8fcc6a155c69829f3962098f56Umbra-tech042026-11-25T14:02:58+01:00feat: belépés, kilépés és szerepkör-alapú jogosultság
+7083a337cf049fd134a3df805f4e796955bfbbb5Umbra-tech042026-11-25T14:01:19+01:00feat: regisztráció felhasználónak és mesternek
+69a87eff0508b8c99552908b7f13fade1b234dafUmbra-tech042026-11-25T14:00:32+01:00feat: adatmodell (kategóriák, hirdetés, jelentkezés, szolgáltatás, mester-profil)
+f05ccbe7db704915d0ad60cad4733c5bdd6e3cd9Umbra-tech042026-11-25T13:59:22+01:00feat: Django-projekt, egyedi User modell, README
+567657b4d08b135afbcf2643569862e26f689f03Umbra-tech042026-11-25T13:54:59+01:00Initial commit

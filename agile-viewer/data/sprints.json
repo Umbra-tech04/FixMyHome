@@ -1,0 +1,5 @@
+[
+  { "id": 1, "name": "Sprint 1", "start": "2026-11-25", "end": "2026-12-01", "board": "1.Sprint" },
+  { "id": 2, "name": "Sprint 2", "start": "2026-12-02", "end": "2026-12-09", "board": "2.Sprint" },
+  { "id": 3, "name": "Sprint 3", "start": "2026-12-10", "end": "2026-12-16", "board": "3.Sprint", "provisional": true }
+]

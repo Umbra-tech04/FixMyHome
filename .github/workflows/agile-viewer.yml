@@ -1,0 +1,84 @@
+# Builds the agile viewer (agile-viewer/) and publishes it on GitHub Pages.
+# Runs on a schedule, on every push to main that touches agile-viewer/, and by hand (Actions → Run workflow).
+# On pull requests it only builds (no secret, no deploy), so a broken build shows up before merge.
+#
+# One-time setup by the repo owner (see agile-viewer/README.md):
+#   1. Settings → Pages → Build and deployment → Source: "GitHub Actions".
+#   2. Settings → Secrets and variables → Actions → New repository secret
+#      PROJECT_TOKEN = a classic personal access token with only the "read:project" scope.
+#      Without it the page is still built, but from the committed snapshot (no live card moves).
+name: Agile viewer
+
+on:
+  schedule:
+    - cron: "17 */3 * * *" # every 3 hours
+  push:
+    branches: [main]
+    paths: ["agile-viewer/**", ".github/workflows/agile-viewer.yml"]
+  pull_request:
+    paths: ["agile-viewer/**", ".github/workflows/agile-viewer.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: agile-viewer-${{ github.event_name == 'pull_request' && github.ref || 'pages' }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: agile-viewer
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # full history for the commit list
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Commit list
+        run: git log --all --date=iso-strict --format="%H%x1f%an%x1f%ad%x1f%s" > data/git-log.tsv
+
+      - name: Live data from the GitHub Project
+        if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::warning::PROJECT_TOKEN secret is not set; building from the committed snapshot."
+          else
+            node sync-github.js || echo "::warning::sync-github.js failed; building from the committed snapshot."
+          fi
+
+      - name: Build
+        run: |
+          if ! node build.js; then
+            echo "::warning::Build failed on the live data; retrying from the committed snapshot."
+            git checkout -- data/github-prs.json
+            rm -f data/github-project.json
+            node build.js
+          fi
+
+      - uses: actions/upload-pages-artifact@v3
+        if: github.event_name != 'pull_request'
+        with:
+          path: agile-viewer/dist
+
+  deploy:
+    if: github.event_name != 'pull_request'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

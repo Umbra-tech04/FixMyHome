@@ -1,0 +1,11 @@
+# Output of `node build.js --fixture` (offline proof of the GitHub merge): never commit it.
+dist/index.fixture.html
+
+# Build output and local working files
+dist/
+.briefs/
+data/github-project.json
+data/links.suggested.json
+
+# The root .gitignore ignores lib/; this folder's lib/ is source code
+!lib/
