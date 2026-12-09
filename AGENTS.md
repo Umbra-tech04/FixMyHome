@@ -20,7 +20,7 @@ Ezek a szabályok minden kódoló ügynökre vonatkoznak (Claude Code, Codex stb
 
 ## Push és PR előtt (ügynököknek kötelező)
 
-1. Futtasd a teszteket: `python manage.py test` (PYTHONUTF8 nélkül, lásd README). Ha modellt módosítottál: `python manage.py makemigrations --check`.
+1. Futtasd a teszteket: `python manage.py test` (PYTHONUTF8 nélkül, lásd README: E-mail-megerősítés). Csak dokumentációs változtatásnál elhagyható. Ha modellt módosítottál: `python manage.py makemigrations --check`.
 2. Nézd át a teljes diffet a cél ághoz képest: nincs-e benne titok (`.env`, jelszó, kulcs, token), oda nem illő fájl vagy véletlen változtatás.
 3. Mondd el a felhasználónak, mi kerül fel (ág, commitok, tesztek eredménye), és **csak a jóváhagyása után** pusholj vagy nyiss PR-t. Merge-elni csak kifejezett kérésre szabad.
 4. Ne használj `--force` pusht közös ágon, és ne kapcsold ki a hookokat.
