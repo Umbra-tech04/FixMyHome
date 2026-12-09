@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% load fmh i18n %}
+{% block title %}{{ ticket.subject }}{% endblock %}
+{% block content %}
+  <div class="page-head"><div>
+    <p class="eyebrow">{% if is_sender %}<a href="{% url 'tickets:my_tickets' %}">{% translate "Saját hibajegyeim" %}</a>{% else %}<a href="{% url 'tickets:support_tickets' %}">{% translate "Hibajegyek" %}</a>{% endif %} · #{{ ticket.pk }}</p>
+    <h1 class="page-title">{{ ticket.subject }}</h1>
+    <p class="page-lead">{% include "tickets/_ticket_badge.html" %}</p>
+  </div></div>
+
+  <section class="card detail-card">
+    <dl class="detail-list">
+      {% if not is_sender %}<dt>{% translate "Küldte" %}</dt><dd>{{ ticket.author.name }} ({{ ticket.author.email }}) · {{ ticket.author.get_role_display }}</dd>{% endif %}
+      <dt>{% translate "Beküldve" %}</dt><dd>{{ ticket.created_at|job_time }}</dd>
+      <dt>{% translate "Állapot" %}</dt><dd>{{ ticket.get_status_display }}</dd>
+      {% if ticket.job %}<dt>{% translate "Munka" %}</dt><dd>{% if user == ticket.job.ad.owner or user == ticket.job.master or user.role == "support" %}<a href="{% url 'listings:ad_detail' ticket.job.ad_id %}">{{ ticket.job.ad.title }}</a>{% else %}{{ ticket.job.ad.title }}{% endif %}</dd>{% endif %}
+    </dl>
+    <h2 class="section-title">{% translate "Leírás" %}</h2>
+    <p class="detail-bio">{{ ticket.description|linebreaksbr }}</p>
+    {% if ticket.image %}<p><a href="{{ ticket.image.url }}"><img class="report-thumb" src="{{ ticket.image.url }}" alt="{% translate "A hibajegyhez csatolt kép" %}"></a></p>{% endif %}
+  </section>
+
+  {% if status_form %}
+    <section class="card" id="allapot" aria-labelledby="allapot-cim">
+      <h2 class="eyebrow" id="allapot-cim">{% translate "Állapot váltása" %}</h2>
+      <form method="post" action="{% url 'tickets:ticket_status' ticket.pk %}" class="form" novalidate>
+        {% csrf_token %}
+        {% include "listings/_hidden_errors.html" with form=status_form %}
+        {% include "listings/_field.html" with field=status_form.status %}
+        {% include "listings/_field.html" with field=status_form.reason %}
+        <div class="form-actions"><button type="submit" class="btn btn-primary">{% translate "Mentés" %}</button></div>
+      </form>
+    </section>
+  {% endif %}
+
+  <h2 class="section-title">{% translate "Előzmények" %}</h2>
+  <ol class="ticket-history">
+    <li><time datetime="{{ ticket.created_at|date:'c' }}">{{ ticket.created_at|job_time }}</time> · {% translate "Beküldve" %} <span class="badge badge-open">{% translate "Új" %}</span></li>
+    {% for change in history %}
+      <li><time datetime="{{ change.created_at|date:'c' }}">{{ change.created_at|job_time }}</time> · {% if change.is_reopen %}{% translate "Újranyitva" %}{% else %}{% translate "Állapotváltás" %}{% endif %}: {{ change.get_old_status_display }} → <b>{{ change.get_new_status_display }}</b>{% if not is_sender %} · {{ change.changed_by.name|default:_("Törölt fiók") }}{% endif %}{% if change.reason %}<br><span class="muted">{% translate "Indoklás" %}: {{ change.reason }}</span>{% endif %}</li>
+    {% endfor %}
+  </ol>
+
+  <h2 class="section-title">{% blocktranslate with n=ticket_messages|length %}Üzenetek ({{ n }}){% endblocktranslate %}</h2>
+  {% if ticket_messages %}
+    <ol class="ticket-messages">
+      {% for message in ticket_messages %}
+        <li class="ticket-message{% if message.author == user %} is-mine{% endif %}">
+          <p class="meta"><b>{% if message.author == user %}{% translate "Te" %}{% elif message.author.role == "support" %}{% translate "Ügyfélszolgálat" %}{% elif message.author %}{{ message.author.name }}{% else %}{% translate "Törölt fiók" %}{% endif %}</b> · <time datetime="{{ message.created_at|date:'c' }}">{{ message.created_at|job_time }}</time></p>
+          <p>{{ message.body|linebreaksbr }}</p>
+        </li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p class="muted">{% translate "Még nincs válasz. Az ügyfélszolgálat hamarosan megnézi a hibajegyedet." %}</p>
+  {% endif %}
+
+  {% if message_form %}
+    <form method="post" action="{% url 'tickets:ticket_message' ticket.pk %}" class="form card" novalidate>
+      {% csrf_token %}
+      {% include "listings/_hidden_errors.html" with form=message_form %}
+      {% include "listings/_field.html" with field=message_form.body %}
+      <div class="form-actions"><button type="submit" class="btn btn-secondary">{% translate "Üzenet küldése" %}</button></div>
+    </form>
+  {% elif is_sender %}
+    <p class="muted">{% translate "A hibajegy lezárva. Ha a gond megmaradt, küldj új hibajegyet." %}</p>
+  {% endif %}
+{% endblock %}

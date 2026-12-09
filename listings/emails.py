@@ -50,3 +50,14 @@ def send_job_rescheduled_email(request, job, old_time):
             ad_url=request.build_absolute_uri(reverse("listings:ad_detail", args=[job.ad_id])),
         )
     transaction.on_commit(lambda: _deliver("job_rescheduled", owner, subject, body))
+
+
+def send_offer_request_email(request, master, ad):
+    if not master.is_active:
+        return
+    with translation.override(master.language):
+        subject, body = _render(
+            "offer_request", user=master, ad=ad, customer_name=ad.owner.name,
+            ad_url=request.build_absolute_uri(reverse("listings:ad_detail", args=[ad.pk])),
+        )
+    transaction.on_commit(lambda: _deliver("offer_request", master, subject, body))

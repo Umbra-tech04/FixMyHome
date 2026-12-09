@@ -1816,3 +1816,256 @@ msgstr "Slike oglasa"
 
 msgid "Még nincs lezárt munkája az appban."
 msgstr "Još nema završenih poslova u aplikaciji."
+
+#: templates/listings/ad_form.html:15
+#, python-format
+msgid ""
+"Ajánlatot kérsz tőle: <b>%(name)s</b>. A hirdetés feladása után értesítjük, "
+"és jelentkezhet rá."
+msgstr ""
+"Tražiš ponudu od: <b>%(name)s</b>. Kada objaviš oglas, obavestićemo ga/je i "
+"moći će da se prijavi."
+
+#: templates/listings/ad_form.html:15
+msgid "Adatlap"
+msgstr "Profil"
+
+#: templates/listings/email/offer_request_body.txt:3
+#, python-format
+msgid ""
+"%(name)s a te adatlapodról adott fel hirdetést, és ajánlatot kér tőled: "
+"„%(title)s”."
+msgstr ""
+"%(name)s je sa tvog profila postavio/la oglas i traži ponudu od tebe: "
+"„%(title)s”."
+
+#: templates/listings/email/offer_request_body.txt:5
+msgid "Helyszín:"
+msgstr "Lokacija:"
+
+#: templates/listings/email/offer_request_body.txt:6
+msgid "A hirdetés:"
+msgstr "Oglas:"
+
+#: templates/listings/email/offer_request_body.txt:8
+msgid "Ha elvállalnád, jelentkezz rá egy rövid üzenettel."
+msgstr "Ako bi prihvatio/la posao, prijavi se kratkom porukom."
+
+#: templates/listings/email/offer_request_subject.txt:1
+#, python-format
+msgid "%(site_name)s: %(name)s ajánlatot kér tőled"
+msgstr "%(site_name)s: %(name)s traži ponudu od tebe"
+#: templates/base.html:24 templates/base.html:31 templates/base.html:40
+#: templates/tickets/my_tickets.html:38 templates/tickets/ticket_form.html:3
+#: templates/tickets/ticket_form.html:7
+msgid "Segítség / hibajelentés"
+msgstr "Pomoć / prijava problema"
+
+#: templates/base.html:54 templates/tickets/my_tickets.html:3
+#: templates/tickets/my_tickets.html:7 templates/tickets/ticket_detail.html:6
+#: templates/tickets/ticket_form.html:6
+msgid "Saját hibajegyeim"
+msgstr "Moji tiketi"
+
+#: templates/tickets/my_tickets.html:6
+msgid "Segítség"
+msgstr "Pomoć"
+
+#: templates/tickets/my_tickets.html:8
+msgid ""
+"Az ügyfélszolgálatnak küldött hibajegyeid, a legújabb elöl. Nyisd meg, hogy "
+"lásd a válaszokat."
+msgstr ""
+"Tiketi koje si poslao/la korisničkoj podršci, najnoviji prvi. Otvori tiket da"
+" vidiš odgovore."
+
+#: templates/tickets/my_tickets.html:10
+msgid "Új hibajelentés"
+msgstr "Nova prijava problema"
+
+#: templates/tickets/my_tickets.html:18 templates/tickets/ticket_detail.html:15
+msgid "Munka"
+msgstr "Posao"
+
+#: templates/tickets/my_tickets.html:28
+msgid "Megnyitás"
+msgstr "Otvori"
+
+#: templates/tickets/my_tickets.html:36
+msgid "Még nincs hibajegyed"
+msgstr "Još nemaš tiketa"
+
+#: templates/tickets/my_tickets.html:37
+msgid "Ha valami nem működik, vagy segítség kell, írj az ügyfélszolgálatnak."
+msgstr "Ako nešto ne radi ili ti treba pomoć, piši korisničkoj podršci."
+
+#: templates/tickets/ticket_detail.html:13
+msgid "Beküldve"
+msgstr "Poslato"
+
+#: templates/tickets/ticket_detail.html:17
+msgid "Leírás"
+msgstr "Opis"
+
+#: templates/tickets/ticket_detail.html:19
+msgid "A hibajegyhez csatolt kép"
+msgstr "Slika priložena uz tiket"
+
+#: templates/tickets/ticket_detail.html:22
+#, python-format
+msgid "Üzenetek (%(n)s)"
+msgstr "Poruke (%(n)s)"
+
+#: templates/tickets/ticket_detail.html:27
+msgid "Te"
+msgstr "Ti"
+
+#: templates/tickets/ticket_detail.html:27
+msgid "Ügyfélszolgálat"
+msgstr "Korisnička podrška"
+
+#: templates/tickets/ticket_detail.html:27
+msgid "Törölt fiók"
+msgstr "Obrisan nalog"
+
+#: templates/tickets/ticket_detail.html:33
+msgid "Még nincs válasz. Az ügyfélszolgálat hamarosan megnézi a hibajegyedet."
+msgstr "Još nema odgovora. Korisnička podrška će uskoro pogledati tvoj tiket."
+
+#: templates/tickets/ticket_detail.html:41
+msgid "Üzenet küldése"
+msgstr "Pošalji poruku"
+
+#: templates/tickets/ticket_detail.html:44
+msgid "A hibajegy lezárva. Ha a gond megmaradt, küldj új hibajegyet."
+msgstr "Tiket je zatvoren. Ako problem i dalje postoji, pošalji novi tiket."
+
+#: templates/tickets/ticket_form.html:8
+msgid ""
+"Írd meg, miben segíthetünk, vagy mi nem működik. Az ügyfélszolgálat válaszát "
+"a Saját hibajegyeim oldalon látod."
+msgstr ""
+"Napiši u čemu možemo da pomognemo ili šta ne radi. Odgovor korisničke podrške"
+" vidiš na stranici Moji tiketi."
+
+#: templates/tickets/ticket_form.html:18
+msgid "Pl. képernyőkép a hibáról. JPG, PNG, WebP vagy GIF, legfeljebb 5 MB."
+msgstr "Npr. snimak ekrana sa greškom. JPG, PNG, WebP ili GIF, najviše 5 MB."
+
+#: templates/tickets/ticket_form.html:22
+msgid "Küldés"
+msgstr "Pošalji"
+
+#: templates/base.html:36 templates/tickets/support_tickets.html:3
+#: templates/tickets/support_tickets.html:6
+#: templates/tickets/ticket_detail.html:6
+msgid "Hibajegyek"
+msgstr "Tiketi"
+
+#: templates/tickets/support_tickets.html:6
+msgid "A felhasználók, mesterek és cégek hibajegyei, a legújabb elöl."
+msgstr "Tiketi korisnika, majstora i firmi, najnoviji prvi."
+
+#: templates/tickets/support_tickets.html:27
+msgid "Nincs hibajegy"
+msgstr "Nema tiketa"
+
+#: templates/tickets/ticket_detail.html:13
+msgid "Küldte"
+msgstr "Poslao/la"
+
+#: templates/tickets/ticket_detail.html:25
+msgid "Állapot váltása"
+msgstr "Promena statusa"
+
+#: templates/tickets/ticket_detail.html:36
+msgid "Előzmények"
+msgstr "Istorija"
+
+#: templates/tickets/ticket_detail.html:38
+msgid "Új"
+msgstr "Nov"
+
+#: templates/tickets/ticket_detail.html:40
+msgid "Újranyitva"
+msgstr "Ponovo otvoren"
+
+#: templates/tickets/ticket_detail.html:40
+msgid "Állapotváltás"
+msgstr "Promena statusa"
+
+#: templates/tickets/ticket_detail.html:40
+msgid "Indoklás"
+msgstr "Obrazloženje"
+
+#: templates/listings/ad_detail.html:58 templates/tickets/complaint_form.html:3
+#: templates/tickets/complaint_form.html:7
+msgid "Probléma van"
+msgstr "Postoji problem"
+
+#: templates/listings/ad_detail.html:62
+msgid ""
+"Panaszt tettél erre a munkára. Az ügyfélszolgálat megvizsgálja; amíg nem "
+"döntenek, a munka nem zárható le."
+msgstr ""
+"Uložio/la si žalbu na ovaj posao. Korisnička podrška će je razmotriti; dok ne"
+" odluče, posao se ne može zatvoriti."
+
+#: templates/listings/ad_detail.html:62
+msgid "A hibajegyed"
+msgstr "Tvoj tiket"
+
+#: templates/listings/email/complaint_body.txt:3
+#, python-format
+msgid ""
+"%(name)s panaszt tett a(z) „%(title)s” munkára. A munka vitatott lett, és "
+"amíg az ügyfélszolgálat nem dönt, nem zárható le."
+msgstr ""
+"%(name)s je uložio/la žalbu na posao „%(title)s”. Posao je sada sporan i ne "
+"može se zatvoriti dok korisnička podrška ne odluči."
+
+#: templates/listings/email/complaint_body.txt:5
+msgid "A panasz:"
+msgstr "Žalba:"
+
+#: templates/listings/email/complaint_body.txt:10
+msgid "Az ügyfélszolgálat hamarosan felveszi veled a kapcsolatot."
+msgstr "Korisnička podrška će te uskoro kontaktirati."
+
+#: templates/listings/email/complaint_subject.txt:1
+#, python-format
+msgid "%(site_name)s: panasz érkezett a(z) „%(title)s” munkára"
+msgstr "%(site_name)s: stigla je žalba na posao „%(title)s”"
+
+#: templates/tickets/complaint_form.html:8
+#, python-format
+msgid ""
+"Nem vagy elégedett %(name)s munkájával? Írd le, mi a gond. A panaszból "
+"hibajegy lesz az ügyfélszolgálatnak, a munka vitatott lesz, és amíg nem "
+"döntenek, nem zárható le. A mester e-mailben értesítést kap."
+msgstr ""
+"Nisi zadovoljan/na radom majstora %(name)s? Opiši u čemu je problem. Od žalbe"
+" nastaje tiket za korisničku podršku, posao postaje sporan i ne može se "
+"zatvoriti dok ne odluče. Majstor dobija obaveštenje imejlom."
+
+#: templates/tickets/complaint_form.html:17
+msgid "Pl. fénykép a hibáról. JPG, PNG, WebP vagy GIF, legfeljebb 5 MB."
+msgstr "Npr. fotografija problema. JPG, PNG, WebP ili GIF, najviše 5 MB."
+
+#: templates/tickets/complaint_form.html:21
+msgid "Panasz küldése"
+msgstr "Pošalji žalbu"
+
+#: templates/listings/master_detail.html:30
+#, python-format
+msgid "Értékelések (%(n)s)"
+msgid_plural "Értékelések (%(n)s)"
+msgstr[0] "Ocene (%(n)s)"
+msgstr[1] "Ocene (%(n)s)"
+msgstr[2] "Ocene (%(n)s)"
+
+#: templates/listings/master_detail.html:34
+#: templates/listings/master_detail.html:56
+#, python-format
+msgid "%(n)s csillag"
+msgstr "Broj zvezdica: %(n)s"

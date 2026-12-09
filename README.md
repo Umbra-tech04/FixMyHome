@@ -100,7 +100,7 @@ Ha már fut egy PostgreSQL, elég a `DATABASE_URL`-t beállítani. A tesztekhez 
 | `asztalos@fixmyhome.test` | mester (Zenta, nem elérhető; asztalos és lakatos) | 1 szolgáltatás darabárral (a közeli mesterek között nem jelenik meg) |
 | `ceg@fixmyhome.test` | cég (Bácskai Felújító Kft., jóváhagyva) | 1 mester (`festo@`), 1 függő meghívó (`meghivott.mester@example.com`) |
 | `ceg2@fixmyhome.test` | cég (Tisza Szerviz Kft., jóváhagyásra vár) | nem tud belépni; az ügyfélszolgálat Cégregisztrációk listájában vár |
-| `ugyfelszolgalat@fixmyhome.test` | ügyfélszolgálat | 2 jelentés (egy hirdetés és egy kép), 1 bejegyzés a törlési naplóban, a függő cég |
+| `ugyfelszolgalat@fixmyhome.test` | ügyfélszolgálat | 2 jelentés (egy hirdetés és egy kép), 1 bejegyzés a törlési naplóban, a függő cég, 3 hibajegy |
 
 **Mit hol látni** (a `villanyszerelo@` mesterrel belépve, ha nincs másképp megadva)
 
@@ -227,8 +227,13 @@ A belépés oldalon (és a tiltás oldalán) az „Elfelejtetted a jelszavad?”
 - `config/` – Django-beállítások, URL-ek
 - `accounts/` – felhasználók, regisztráció, e-mail-megerősítés, belépés, elfelejtett jelszó, jogosultságok
 - `listings/` – kategóriák, hirdetések, jelentkezések, munkák (`Job`), szolgáltatás-hirdetések
+- `tickets/` – hibajegyek (panaszok, problémák az ügyfélszolgálatnak) és a válaszok
 - `templates/` – közös sablonok
 - `docs/superpowers/` – terv és megvalósítási terv
+
+## Ajánlatkérés egy mestertől
+
+A közeli mesterek listáján és a mester adatlapján az „Ajánlatot kérek” gomb a hirdetésfeladásra visz, de már nem üresen: az űrlap fölött látszik, kitől kér ajánlatot a felhasználó (`/hirdetes/uj/?kat=<szakma>&mester=<mester azonosítója>`, a mester rejtett mezőben marad, ha az űrlap hibával tér vissza). A hirdetés feladása után a mester e-mailt kap a hirdetés címével, helyével és linkjével (`emails.send_offer_request_email`, sablon: `templates/listings/email/offer_request_*.txt`), és jelentkezhet rá a szokásos módon. Ismeretlen, inaktív vagy nem mester azonosító esetén az oldal a sima hirdetésfeladás.
 
 ## Szolgáltatás ára
 
@@ -243,7 +248,7 @@ A mester pontos árat ad meg dinárban egy szolgáltatásnál (Szolgáltatásaim
 
 Amikor a hirdető kiválaszt egy mestert (`Ad.choose`), ugyanabban a tranzakcióban létrejön a hirdetés `Job`-ja **Elvállalva** állapotban. Egy hirdetéshez egy munka tartozik; ha a Job létrehozása nem sikerül, a hirdetés állapota sem változik.
 
-- **Állapotok:** Elvállalva (`assigned`) → Folyamatban (`in_progress`) → Lezárva (`done`). Csak előre, csak ebben a sorrendben (`Job.TRANSITIONS`, `can_transition_to`, `transition_to`); a Lezárva végállapot.
+- **Állapotok:** Elvállalva (`assigned`) → Folyamatban (`in_progress`) → Lezárva (`done`). Csak előre, csak ebben a sorrendben (`Job.TRANSITIONS`, `can_transition_to`, `transition_to`); a Lezárva végállapot. A még le nem zárt munka panasz után **Vitatott** (`disputed`) lesz (lásd: Hibajegyek).
 - **Megkezdés:** a mester a Munkáim oldalon a „Munka megkezdése” gombbal (POST `/munkaim/<id>/megkezdes/`) léptet Elvállalva → Folyamatban. Csak a saját munkáját érheti el (más mester munkájára 404, nem mesterre 403).
 - **Lezárás:** továbbra is a hirdetőnél van (a hirdetés „Lezárás” gombja). Ilyenkor a Job is Lezárva lesz, a `closed_at` és a `customer_confirmed_at` kitöltésével. Ha a mester még nem kezdte meg, a Job ugyanabban a tranzakcióban végigmegy mindkét lépcsőn (a sorrend így is megmarad). Ha a hirdetésnek nincs Jobja (a mester fiókját törölték), a lezárás ettől még működik.
 - **Munkáim:** a `Job` táblából olvas. Fülek: Elvállalva / Folyamatban / Lezárva / Mind (alapértelmezett: Mind, `?allapot=assigned|in_progress|closed|all`); a kártyán a Job állapota látszik. Ha a munkának van időpontja, az látszik a „Még nincs időpont” helyén; a le nem zárt munkán „Időpont megadása” (ha még nincs időpont) vagy „Áthelyezés” (ha van) gomb van. A két igazolás (`customer_confirmed_at`, `master_confirmed_at`) egyelőre csak mező: a kezelőfelületük későbbi feladat.
@@ -253,6 +258,28 @@ Amikor a hirdető kiválaszt egy mestert (`Ad.choose`), ugyanabban a tranzakció
 - **Naptár** (`/naptar/`, menü: „Naptár”, csak mesternek): a saját munkák időpontjai. `?nezet=het|nap&datum=ÉÉÉÉ-HH-NN`: heti nézet (alapértelmezett, hétfői kezdéssel, a hét bármelyik napja megadható) vagy napi nézet, Előző / Következő / Ma gombokkal. A hét és a nap határa helyi éjfél (Europe/Belgrade). Hibás `nezet` vagy `datum` esetén a mai hétre esik vissza; a `datum` 2000-01-01 és 2100-12-31 között fogadható el. A napi nézet 07:00–19:00 óránként mutatja, mi **Foglalt** és mi **Szabad**: az Elvállalva és Folyamatban lévő munka foglalja a kezdő óráját, a lezárt munka látszik, de nem foglal. (`TODO(shortcut)`: egy munka csak a kezdő óráját foglalja, a hossza nincs tárolva.) A sávon kívüli időpontok (pl. adminból megadott 21:00) a napi nézet alján, a „Sávon kívül” listában látszanak. Keskeny képernyőn (900 px alatt) a heti rács napok szerinti listává esik össze. Egy lekérdezés tölti be az eseményeket, a munkák számától függetlenül.
 - **Más események a naptárban:** a naptár nem munkákat, hanem `listings.schedule.CalendarEvent` elemeket mutat, amelyeket az `EVENT_SOURCES` forrásfüggvényei adnak (`(user, start, end) -> [CalendarEvent]`). Újfajta esemény (pl. helyszíni megtekintés) egy új forrásfüggvény és egy sor a listában, a nézethez és a sablonhoz nem kell nyúlni.
 - **Két forrás:** a `Job.master` és az `Ad.chosen_master` két külön oszlop, adatbázis-szabály nem köti őket össze. Az admin, a shell vagy egy törölt fiók eltérítheti őket egymástól; a Munkáim oldalon a `Job.master` számít.
+
+## Értékelések (US-3)
+
+A mester értékelései (`listings.Rating`: munkánként egy, 1–5 csillag és vélemény; migráció: `listings/0015_rating`) a mester adatlapján jelennek meg: a kártyán az átlag és a darabszám („★ 4,5 · 3 értékelés”), alatta a legutóbbi 5 értékelés, a Korábbi munkák listáján pedig minden munka saját értékelése. Ugyanez az átlag látszik a közeli mesterek kártyáján (és így a térkép felugró lapján, amely a kártya másolata) és a hirdető jelentkezői között. Értékelés nélkül marad a „Még nincs értékelés” felirat.
+
+- **Az átlag nincs tárolva:** a `listings/ratings.py` minden oldalbetöltéskor a `Rating` táblából számolja (egy lekérdezés egy egész listára, `ratings.attach`), ezért egy új értékelés után rögtön mindenhol az új átlag látszik. A szöveget egy sablontag írja: `{% rating osszegzes %}` (`{% load fmh %}`), a csillagokat a `{{ n|stars }}` szűrő.
+- **Ami nem ez a kártya:** az értékelés tábla és a „ki értékelhet” szabály (Kriszti), valamint az értékelő űrlap (Norbi). A `Rating` modell itt csak a megjelenítéshez szükséges minimum; ha az ő kártyáik bekerülnek, ezt kell bővíteni. Addig értékelés az adminban vagy a `seed_demo`-val kerül be (a bemutató adatokban a „Villanyóra-szekrény cseréje” munka 5 csillagos).
+
+## Hibajegyek (`tickets`)
+
+Panaszok és problémák az ügyfélszolgálatnak (US-13, US-4), külön appban (`tickets/`).
+
+- **`Ticket`:** ki küldte (`author`), melyik munkához tartozik (`job`, nem kötelező: csak a munka miatti panasznál), tárgy, leírás, kép (nem kötelező, feltöltéskor kicsinyítve, mint a hirdetésképek), állapot, beküldés és utolsó módosítás ideje. Állapotok: **Új** (`new`) → **Folyamatban** (`in_progress`) → **Lezárva** (`closed`).
+- **`TicketMessage`:** a hibajegy üzenetei (az ügyfélszolgálat válaszai és a küldő további üzenetei), időrendben. Ha a szerző fiókját törlik, az üzenet megmarad (szerző nélkül).
+- **Adatbázis-szabályok:** az állapot csak a felsoroltak egyike, a tárgy, a leírás és az üzenet nem lehet üres. A munka törlése a hibajegyet nem törli (`SET_NULL`), a küldő fiókjának törlése igen (`CASCADE`, naplózva: a `tickets` app is a törlési naplóba kerül).
+- **Bemutató adatok:** a `seed_demo` 3 hibajegyet tölt be, mindhárom állapotban (egy a felhasználótól munka nélkül, egy a villanyszerelőtől egy munkához válaszokkal, egy lezárt a felhasználótól). Egy már betöltött hibajegyet nem ír felül.
+- Az adminban (`/admin/`) a hibajegyek az üzeneteikkel együtt szerkeszthetők.
+- **Beküldés** (`/hibajegyek/uj/`, menü: „Segítség / hibajelentés”): a felhasználó, a mester és a (jóváhagyott) cég írhat az ügyfélszolgálatnak tárggyal, leírással és nem kötelező képpel (JPG, PNG, WebP, GIF, legfeljebb 5 MB). Az ügyfélszolgálat nem küld hibajegyet (403).
+- **Saját hibajegyeim** (`/hibajegyek/`, az oldalsáv alján): a saját hibajegyek állapottal, a legújabb elöl. Megnyitva (`/hibajegyek/<id>/`) a leírás, a kép és az üzenetek látszanak; amíg a hibajegy nincs lezárva, a küldő válaszolhat is (`/hibajegyek/<id>/uzenet/`). Más hibajegye 404, mintha nem létezne.
+- **Állapotváltás** (csak az ügyfélszolgálat, a hibajegy oldalán; POST `/hibajegyek/<id>/allapot/`): Új → Folyamatban → Lezárva, egyesével (`Ticket.TRANSITIONS`, `Ticket.change_status`). Lezárt hibajegy újranyitható (vissza Folyamatban), de csak indoklással. Minden váltás a `TicketStatusChange` táblába kerül (ki, mikor, miről mire, miért); az oldal „Előzmények” része ezt mutatja a küldőnek és az ügyfélszolgálatnak is (a küldő nem látja, ki váltott). A sor zárolva változik, így két ügyintéző nem lépteti ugyanabból az állapotból egyszerre. A `seed_demo` a bemutató hibajegyekhez is betölti az előzményeket.
+- **Az ügyfélszolgálat listája** (`/ugyfelszolgalat/hibajegyek/`, menü: „Hibajegyek”): egyelőre csak az összes hibajegy, a legújabb elöl, hogy az állapotváltás elérhető legyen. A szűrés és a válaszírás Adrian kártyái.
+- **Panasz egy munkára** (US-4, a hirdetés oldalán a „Probléma van” gomb, `/hirdetes/<id>/panasz/`): a hirdető a lezárás (igazolás) helyett panaszt tehet szöveggel és nem kötelező képpel, amíg a munka Elvállalva vagy Folyamatban van. Egy tranzakcióban: a munkából hibajegy lesz (`Ticket.job` kitöltve, tárgy: „Panasz: <a hirdetés címe>”), a munka új állapota **Vitatott** (`Job.Status.DISPUTED`, migráció: `listings/0014_job_disputed`), a mester pedig e-mailt kap (`tickets/emails.py`, sablon: `templates/listings/email/complaint_*.txt`; a tranzakció után megy ki, inaktív mesternek nem). Vitatott munkára nem lehet újra panaszt tenni, és a hirdetés nem zárható le (`Ad.close` hibát ad, a gomb eltűnik), a mester sem kezdheti meg. A vitatott munka a Munkáim „Mind” fülén látszik. Hogy mi lesz a vitatott munkával, azt az ügyfélszolgálat dönti el (Kriszti kártyája): addig a Vitatott végállapot. Az igazolás (Filip kártyája, „Mindkét fél igazolja”) még nincs a mainben, ezért a gomb most a lezárás mellett van.
 
 ## Közös elemek (kinézet)
 

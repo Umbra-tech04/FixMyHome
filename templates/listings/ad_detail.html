@@ -35,6 +35,7 @@
         <div><dt class="eyebrow">{% translate "Feladva" %}</dt><dd>{% blocktranslate with since=ad.created_at|timesince %}{{ since }} ezelőtt{% endblocktranslate %}</dd></div>
         <div><dt class="eyebrow">{% translate "Állapot" %}</dt><dd>{% include "listings/_ad_badge.html" %}</dd></div>
         {% if job.scheduled_at %}<div><dt class="eyebrow">{% translate "Időpont" %}</dt><dd>{{ job.scheduled_at|job_time }}</dd></div>{% endif %}
+        {% if job.status == "disputed" and user != ad.owner %}<div><dt class="eyebrow">{% translate "Munka" %}</dt><dd>{% include "listings/_job_badge.html" %}</dd></div>{% endif %}
         {% if user != ad.owner %}
           <div><dt class="eyebrow">{% translate "Hirdető" %}</dt><dd>{{ ad.owner.name }}</dd></div>
           {% if distance is not None %}<div><dt class="eyebrow">{% translate "Távolság" %}</dt><dd>{{ distance|floatformat:1 }} km</dd></div>{% endif %}
@@ -54,8 +55,12 @@
               <button type="submit" class="btn btn-ghost">{% translate "Hirdetés visszavonása" %}</button>
             </form>
           {% endif %}
+          {% if can_complain %}<a class="btn btn-ghost" href="{% url 'tickets:complain' ad.pk %}">{% icon "flag" %}{% translate "Probléma van" %}</a>{% endif %}
           {% if ad.is_editable %}<a class="btn btn-ghost" href="{% url 'listings:ad_edit' ad.pk %}">{% translate "Szerkesztés" %}</a>{% endif %}
         </div>
+        {% if job.status == "disputed" %}
+          <p class="dispute-note" role="status">{% translate "Panaszt tettél erre a munkára. Az ügyfélszolgálat megvizsgálja; amíg nem döntenek, a munka nem zárható le." %}{% if complaint %} <a href="{% url 'tickets:ticket_detail' complaint.pk %}">{% translate "A hibajegyed" %}</a>{% endif %}</p>
+        {% endif %}
       {% endif %}
 
       {% if image_form %}
@@ -103,7 +108,7 @@
           <div class="app{% if application.badge_class == 'badge-rejected' %} is-rejected{% endif %}{% if profile %}{% with first=profile.professions.all|first %} cat-{{ first.name|slugify }}{% endwith %}{% endif %}" style="--i: {{ forloop.counter0 }}">
             <span class="rank">{{ forloop.counter|stringformat:"02d" }}</span>
             <h3 class="app-name">{% if profile and application.master.is_active %}<a href="{% url 'listings:master_detail' application.master_id %}">{% avatar application.master.name "avatar-sm" application.master.avatar_url %}{{ application.master.name }}</a>{% else %}{% avatar application.master.name "avatar-sm" application.master.avatar_url %}{{ application.master.name }}{% endif %}<span class="badge {{ application.badge_class }}">{{ application.status_label }}</span></h3>
-            <div>{% if profile %}<span class="trade-label">{{ profile.professions.all|join:" · " }}</span>{% endif %} <span class="rating-none">{% translate "Még nincs értékelés" %}</span></div>
+            <div>{% if profile %}<span class="trade-label">{{ profile.professions.all|join:" · " }}</span>{% endif %} {% rating application.rating %}</div>
             {% if application.message %}<p>„{{ application.message }}”</p>{% endif %}
             {% if application.wants_more_images %}<p class="wants-images">{% icon "image" %}{% translate "Több képet kér a munkáról." %}{% if image_form and remaining_images %} <a href="#kepek">{% translate "Képek feltöltése" %}</a>{% endif %}</p>{% endif %}
             {% if application.inspection_status %}

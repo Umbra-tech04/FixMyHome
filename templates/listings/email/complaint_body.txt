@@ -1,0 +1,14 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with name=user.name %}Szia, {{ name }}!{% endblocktranslate %}
+
+{% blocktranslate with name=customer_name title=ad.title %}{{ name }} panaszt tett a(z) „{{ title }}” munkára. A munka vitatott lett, és amíg az ügyfélszolgálat nem dönt, nem zárható le.{% endblocktranslate %}
+
+{% translate "A panasz:" %}
+{{ complaint }}
+
+{% translate "A hirdetés:" %} {{ ad_url }}
+
+{% translate "Az ügyfélszolgálat hamarosan felveszi veled a kapcsolatot." %}
+
+{% translate "Üdvözlettel:" %}
+{{ site_name }}
+{% endautoescape %}

@@ -823,3 +823,56 @@ msgstr "Referentna slika je otpremljena."
 
 msgid "A referenciakép törölve."
 msgstr "Referentna slika je obrisana."
+
+#: views.py:85
+#, python-format
+msgid ""
+"A hirdetésed megjelent. %(name)s értesítést kapott róla, és jelentkezhet rá."
+msgstr ""
+"Tvoj oglas je objavljen. %(name)s je dobio/la obaveštenje i može da se "
+"prijavi."
+
+#: models.py:147
+msgid "A munka vitatott: amíg az ügyfélszolgálat nem dönt, nem zárható le."
+msgstr ""
+"Posao je sporan: dok korisnička podrška ne odluči, ne može se zatvoriti."
+
+#: models.py:171
+msgid "Vitatott"
+msgstr "Sporan"
+
+#: models.py:278
+msgid "csillag"
+msgstr "zvezdice"
+
+#: models.py:279
+msgid "vélemény"
+msgstr "komentar"
+
+#: models.py:287
+msgid "Az értékelés 1 és 5 csillag között lehet."
+msgstr "Ocena može biti od 1 do 5 zvezdica."
+
+#: models.py:290
+msgid "értékelés"
+msgstr "ocena"
+
+#: models.py:291
+msgid "értékelések"
+msgstr "ocene"
+
+#: templatetags/fmh.py:72
+msgid "Még nincs értékelés"
+msgstr "Još nema ocena"
+
+#: templatetags/fmh.py:73
+#, python-format
+msgid "%(count)d értékelés"
+msgid_plural "%(count)d értékelés"
+msgstr[0] "%(count)d ocena"
+msgstr[1] "%(count)d ocene"
+msgstr[2] "%(count)d ocena"
+
+#: templatetags/fmh.py:75
+msgid "Átlagos értékelés"
+msgstr "Prosečna ocena"
