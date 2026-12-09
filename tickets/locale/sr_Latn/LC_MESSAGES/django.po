@@ -231,3 +231,15 @@ msgid ""
 msgstr ""
 "Tvoja žalba je prosleđena korisničkoj podršci. Dok ne odluče, posao se ne "
 "može zatvoriti."
+
+#: views.py:113
+msgid "Mind"
+msgstr "Svi"
+
+#: views.py:117
+msgid "Legújabb elöl"
+msgstr "Najnoviji prvi"
+
+#: views.py:118
+msgid "Legrégebbi elöl"
+msgstr "Najstariji prvi"

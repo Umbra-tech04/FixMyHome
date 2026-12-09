@@ -15,3 +15,15 @@ def send_complaint_email(request, job, ticket):
             ad_url=request.build_absolute_uri(reverse("listings:ad_detail", args=[job.ad_id])),
         )
     transaction.on_commit(lambda: _deliver("complaint", master, subject, body))
+
+
+def send_ticket_reply_email(request, ticket, message):
+    author = ticket.author
+    if not author.is_active:
+        return
+    with translation.override(author.language):
+        subject, body = _render(
+            "ticket_reply", user=author, ticket=ticket, reply=message.body,
+            ticket_url=request.build_absolute_uri(reverse("tickets:ticket_detail", args=[ticket.pk])),
+        )
+    transaction.on_commit(lambda: _deliver("ticket_reply", author, subject, body))

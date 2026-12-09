@@ -1,12 +1,11 @@
 from django.contrib import messages
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Count, Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, gettext_lazy, override
 from django.views.decorators.http import require_GET, require_POST
-
-from django.utils.translation import override
 
 from accounts.models import Role
 from accounts.permissions import role_required
@@ -39,13 +38,15 @@ def ticket_create(request):
 @role_required(*SENDER_ROLES)
 @require_GET
 def my_tickets(request):
-    tickets = Ticket.objects.filter(author=request.user).select_related("job__ad")
+    tickets = (Ticket.objects.filter(author=request.user).select_related("job__ad")
+               .annotate(reply_count=Count("messages", filter=~Q(messages__author=request.user)))
+               .order_by("-created_at", "-pk"))
     return render(request, "tickets/my_tickets.html", {"tickets": tickets})
 
 
 def _render_detail(request, ticket, message_form=None, status_form=None, status=200):
     is_sender = ticket.author_id == request.user.pk
-    can_write = is_sender and ticket.status != Ticket.Status.CLOSED
+    can_write = (is_sender or request.user.role == Role.SUPPORT) and ticket.status != Ticket.Status.CLOSED
     context = {
         "ticket": ticket,
         "is_sender": is_sender,
@@ -64,7 +65,7 @@ def ticket_detail(request, pk):
     return _render_detail(request, _visible_ticket(request, pk))
 
 
-@role_required(*SENDER_ROLES)
+@role_required(*SENDER_ROLES, Role.SUPPORT)
 @require_POST
 def ticket_message(request, pk):
     ticket = _visible_ticket(request, pk)
@@ -75,8 +76,11 @@ def ticket_message(request, pk):
     if not form.is_valid():
         return _render_detail(request, ticket, message_form=form, status=400)
     form.instance.ticket, form.instance.author = ticket, request.user
-    form.save()
-    ticket.save(update_fields=["updated_at"])
+    with transaction.atomic():
+        message = form.save()
+        ticket.save(update_fields=["updated_at"])
+        if request.user.role == Role.SUPPORT:
+            emails.send_ticket_reply_email(request, ticket, message)
     messages.success(request, _("Az üzenetet elküldtük."))
     return redirect("tickets:ticket_detail", pk=ticket.pk)
 
@@ -110,11 +114,35 @@ def complain(request, pk):
                   status=400 if request.method == "POST" else 200)
 
 
+SUPPORT_FILTERS = {
+    "all": (gettext_lazy("Mind"), None),
+    **{status.value: (status.label, status.value) for status in Ticket.Status},
+}
+SUPPORT_ORDERS = {
+    "uj": (gettext_lazy("Legújabb elöl"), ("-created_at", "-pk")),
+    "regi": (gettext_lazy("Legrégebbi elöl"), ("created_at", "pk")),
+}
+
+
 @role_required(Role.SUPPORT)
 @require_GET
 def support_tickets(request):
-    tickets = Ticket.objects.select_related("author", "job__ad")
-    return render(request, "tickets/support_tickets.html", {"tickets": tickets})
+    selected = request.GET.get("allapot", "all")
+    if selected not in SUPPORT_FILTERS:
+        selected = "all"
+    order = request.GET.get("rendezes", "uj")
+    if order not in SUPPORT_ORDERS:
+        order = "uj"
+    tickets = Ticket.objects.select_related("author", "job__ad").order_by(*SUPPORT_ORDERS[order][1])
+    if status := SUPPORT_FILTERS[selected][1]:
+        tickets = tickets.filter(status=status)
+    counts = dict(Ticket.objects.values_list("status").annotate(n=Count("pk")))
+    filters = [(key, label, sum(counts.values()) if value is None else counts.get(value, 0))
+               for key, (label, value) in SUPPORT_FILTERS.items()]
+    return render(request, "tickets/support_tickets.html", {
+        "tickets": tickets, "filters": filters, "selected": selected, "order": order,
+        "orders": [(key, label) for key, (label, __) in SUPPORT_ORDERS.items()],
+    })
 
 
 @role_required(Role.SUPPORT)

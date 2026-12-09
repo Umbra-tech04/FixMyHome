@@ -22,6 +22,7 @@
           <p class="card-desc">{{ ticket.description }}</p>
           <div class="card-facts">
             <span>{% icon "clock" %} <time datetime="{{ ticket.created_at|date:'c' }}">{{ ticket.created_at|job_time }}</time></span>
+            <span>{% icon "inbox" %} {% blocktranslate count n=ticket.reply_count %}{{ n }} válasz{% plural %}{{ n }} válasz{% endblocktranslate %}</span>
           </div>
           <div class="card-actions">
             {% include "tickets/_ticket_badge.html" %}

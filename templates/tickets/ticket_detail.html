@@ -46,7 +46,7 @@
     <ol class="ticket-messages">
       {% for message in ticket_messages %}
         <li class="ticket-message{% if message.author == user %} is-mine{% endif %}">
-          <p class="meta"><b>{% if message.author == user %}{% translate "Te" %}{% elif message.author.role == "support" %}{% translate "Ügyfélszolgálat" %}{% elif message.author %}{{ message.author.name }}{% else %}{% translate "Törölt fiók" %}{% endif %}</b> · <time datetime="{{ message.created_at|date:'c' }}">{{ message.created_at|job_time }}</time></p>
+          <p class="meta"><b>{% if message.author == user %}{% translate "Te" %}{% elif message.author.role == "support" %}{% translate "Ügyfélszolgálat" %}{% if not is_sender %} ({{ message.author.name }}){% endif %}{% elif message.author %}{{ message.author.name }}{% else %}{% translate "Törölt fiók" %}{% endif %}</b> · <time datetime="{{ message.created_at|date:'c' }}">{{ message.created_at|job_time }}</time></p>
           <p>{{ message.body|linebreaksbr }}</p>
         </li>
       {% endfor %}
@@ -60,7 +60,7 @@
       {% csrf_token %}
       {% include "listings/_hidden_errors.html" with form=message_form %}
       {% include "listings/_field.html" with field=message_form.body %}
-      <div class="form-actions"><button type="submit" class="btn btn-secondary">{% translate "Üzenet küldése" %}</button></div>
+      <div class="form-actions"><button type="submit" class="btn btn-secondary">{% if is_sender %}{% translate "Üzenet küldése" %}{% else %}{% translate "Válasz küldése" %}{% endif %}</button></div>
     </form>
   {% elif is_sender %}
     <p class="muted">{% translate "A hibajegy lezárva. Ha a gond megmaradt, küldj új hibajegyet." %}</p>
