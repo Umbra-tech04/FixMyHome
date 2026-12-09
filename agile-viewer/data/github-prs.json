@@ -1,0 +1,722 @@
+[
+  {
+    "additions": 121,
+    "author": {
+      "login": "kolityadrian"
+    },
+    "baseRefName": "main",
+    "body": "",
+    "changedFiles": 6,
+    "closedAt": "2026-12-04T20:49:54Z",
+    "createdAt": "2026-12-04T20:49:43Z",
+    "deletions": 6,
+    "headRefName": "feature/sasa-adrian-korabbi-munkak",
+    "labels": [],
+    "mergedAt": "2026-12-04T20:49:54Z",
+    "mergedBy": {
+      "login": "kolityadrian"
+    },
+    "number": 30,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "feat: korabbi munkak a mester adatlapjan (US-6)",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/30",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 268,
+    "author": {
+      "login": "kolityadrian"
+    },
+    "baseRefName": "main",
+    "body": "",
+    "changedFiles": 11,
+    "closedAt": "2026-12-04T20:23:56Z",
+    "createdAt": "2026-12-04T20:23:03Z",
+    "deletions": 4,
+    "headRefName": "feature/sasa-adrian-adatlap",
+    "labels": [],
+    "mergedAt": "2026-12-04T20:23:56Z",
+    "mergedBy": {
+      "login": "kolityadrian"
+    },
+    "number": 29,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "feat: mester es ceg adatlapja (US-6)",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/29",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 488,
+    "author": {
+      "login": "kolityadrian"
+    },
+    "baseRefName": "main",
+    "body": "",
+    "changedFiles": 19,
+    "closedAt": "2026-12-04T20:13:21Z",
+    "createdAt": "2026-12-04T20:13:10Z",
+    "deletions": 9,
+    "headRefName": "feature/sasa-adrian-profilkep-referenciak",
+    "labels": [],
+    "mergedAt": "2026-12-04T20:13:21Z",
+    "mergedBy": {
+      "login": "kolityadrian"
+    },
+    "number": 28,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "feat: mester profilkepe es referenciakepei (US-6)",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/28",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 185,
+    "author": {
+      "login": "kolityadrian"
+    },
+    "baseRefName": "main",
+    "body": "",
+    "changedFiles": 7,
+    "closedAt": "2026-12-04T20:01:18Z",
+    "createdAt": "2026-12-04T20:01:06Z",
+    "deletions": 11,
+    "headRefName": "feature/sasa-adrian-szakma-szures",
+    "labels": [],
+    "mergedAt": "2026-12-04T20:01:18Z",
+    "mergedBy": {
+      "login": "kolityadrian"
+    },
+    "number": 27,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "feat: mesterek szurese tobb szakma szerint (US-2)",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/27",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 1164,
+    "author": {
+      "login": "kolityadrian"
+    },
+    "baseRefName": "main",
+    "body": "",
+    "changedFiles": 24,
+    "closedAt": "2026-12-04T19:15:35Z",
+    "createdAt": "2026-12-04T19:15:18Z",
+    "deletions": 23,
+    "headRefName": "feature/adrian-sprint2-profil-megtekintes",
+    "labels": [],
+    "mergedAt": "2026-12-04T19:15:35Z",
+    "mergedBy": {
+      "login": "kolityadrian"
+    },
+    "number": 26,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "feat: helyszini megtekintes (US-8) es sajat profil szerkesztese (US-15)",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/26",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 19,
+    "author": {
+      "login": "nobex-hub"
+    },
+    "baseRefName": "main",
+    "body": "A levélben kapott linkkel nyíló oldalak böngészős ellenőrzése után.\n\n- A hosszú, egyszavas címek („Mestermeghívó”, „Mesterregisztráció”) eddig kilógtak a belépő kártyából. 375 px-en az egész oldal szélesebb lett, 1280 px-en a cím a kártya keretére futott. Mostantól csak az ilyen cím betűmérete csökken annyira, hogy elférjen (`fitTitles`). A többi cím mérete nem változik.\n- A lejárt vagy hibás megerősítő link oldalán a hibadoboz, a gomb és a link közé térköz került.\n\nEllenőrzés: Chromium és WebKit, 375 és 1280 px, magyarul és szerbül. Sehol nincs kilógás, és minden gomb legalább 44 px. 702 teszt OK.",
+    "changedFiles": 3,
+    "closedAt": "2026-12-02T20:59:45Z",
+    "createdAt": "2026-12-02T20:59:38Z",
+    "deletions": 2,
+    "headRefName": "fix/token-oldalak",
+    "labels": [],
+    "mergedAt": "2026-12-02T20:59:45Z",
+    "mergedBy": {
+      "login": "nobex-hub"
+    },
+    "number": 25,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "Javítás: tokenes oldalak (mestermeghívó, lejárt megerősítő link) #14",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/25",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 6701,
+    "author": {
+      "login": "nobex-hub"
+    },
+    "baseRefName": "main",
+    "body": "Norbi 2. sprintes kártyái és az integráció.\n\n**Kinézet (V2)**\n- Új, egységes kinézet minden oldalon: oldalsó menü szerepkörönként, csak tokenek a `static/css/base.css`-ben (a `django.css` beleolvadt, a régi `design/` prototípus törölve).\n- Mobilon (PWA) csak az elrendezés más, a színek, keretek és animációk ugyanazok. Mobilon minden gomb legalább 44 px.\n- Egységes lenyíló minden választóhoz (billentyűzettel is), közös hirdetéskártya, lapozható képelőnézet feltöltéskor.\n\n**Kétnyelvű app (5. kártya)**\n- Magyar és szerb (latin betűs) felület Django i18n-nel, nyelvválasztó az oldalsávban. Minden szöveg le van fordítva (0 fordítatlan, 0 fuzzy).\n- Az e-mailek a címzett nyelvén mennek (`User.language`, a `remember_language` middleware frissíti).\n\n**Funkciók**\n- A mesternek több szakmája lehet (a meglévő szakma megmarad a migrációban).\n- Az ügyfélszolgálat böngészi a hirdetéseket és a mestereket, és naplózva törölheti a sértő hirdetést vagy képet.\n- A mesternek is van térképe a nyitott munkákról. Mindkét térkép a lista elemeiből rajzol, a buborékban ugyanaz a kártya jelenik meg.\n- A feltöltött képet a szerver kicsinyíti (max. 1600 px, JPEG), a túl nagy képet elutasítja.\n- Demóadatok minden képernyőhöz (`seed_demo`), fotókkal.\n\n**Integráció:** Kriszti (#18, #19, #22), Adrian (#20), Sasa (#21) és Filip (#23) munkája V2-re hozva és lefordítva.\n\n**Migrációk:** `accounts` 0012 (több szakma), 0013 (nyelv); `listings` 0011 (képek sorrendje). Előtte `python manage.py migrate`.\n\n**Ellenőrzés:** 702 teszt OK (SQLite és Postgres), `makemigrations --check` tiszta, migrate üres Postgresre is lefut. Böngészőben Chromium és WebKit, 1280 és 375 px, magyarul és szerbül, minden szerepkörrel.",
+    "changedFiles": 153,
+    "closedAt": "2026-12-02T20:42:38Z",
+    "createdAt": "2026-12-02T20:42:19Z",
+    "deletions": 3469,
+    "headRefName": "feature/norbi-i18n",
+    "labels": [],
+    "mergedAt": "2026-12-02T20:42:38Z",
+    "mergedBy": {
+      "login": "nobex-hub"
+    },
+    "number": 24,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "Norbi, 2. sprint: V2 kinézet, kétnyelvű app (magyar + szerb), több szakma, moderálás, mester térképe #1",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/24",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 1829,
+    "author": {
+      "login": "nobex-hub"
+    },
+    "baseRefName": "main",
+    "body": "Filip munkája (US-14), változatlanul.\n\n- Cégként is lehet regisztrálni. Az ügyfélszolgálat jóváhagyja vagy indoklással elutasítja a cégregisztrációt, és erről e-mail megy.\n- A jóváhagyott cég e-mailben meghívhatja a mestereit. A meghívó elfogadása után a mester a céghez tartozik.\n- A meghívó űrlapjain megmaradt a same-origin CSRF-ellenőrzés. A jóváhagyásra váró cég sikertelen belépése nem számít bele a belépési korlátozásba.\n\nBeolvasztáshoz hozzáadva:\n- friss `main` (#20–#22),\n- `accounts/migrations/0011_company_user_location.py`: üres merge-migráció. Sasa mentett helye (`0007_user_latitude…`) és Filip cégei (`0007_company`–`0010`) is a `0006`-ból indulnak.\n\nEllenőrzés: `manage.py test` Postgresen 646 teszt OK (1 kihagyva), `makemigrations --check` tiszta.",
+    "changedFiles": 43,
+    "closedAt": "2026-12-02T20:09:32Z",
+    "createdAt": "2026-12-02T20:09:15Z",
+    "deletions": 108,
+    "headRefName": "feature/codex-us-14-integration",
+    "labels": [],
+    "mergedAt": "2026-12-02T20:09:32Z",
+    "mergedBy": {
+      "login": "nobex-hub"
+    },
+    "number": 23,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "US-14: cég regisztrációja, jóváhagyás és mestermeghívók (Filip) #14",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/23",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 1510,
+    "author": {
+      "login": "Umbra-tech04"
+    },
+    "baseRefName": "main",
+    "body": "",
+    "changedFiles": 27,
+    "closedAt": "2026-12-02T16:52:47Z",
+    "createdAt": "2026-12-02T16:50:19Z",
+    "deletions": 84,
+    "headRefName": "feat/sprint2-rest",
+    "labels": [],
+    "mergedAt": "2026-12-02T16:52:47Z",
+    "mergedBy": {
+      "login": "Umbra-tech04"
+    },
+    "number": 22,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "Feat/sprint2 rest",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/22",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 211,
+    "author": {
+      "login": "Sasa6767"
+    },
+    "baseRefName": "main",
+    "body": "Tetszőleges címből koordináta (OpenStreetMap kereső), és a felhasználó helye megmarad a fiókban.\nÚj migráció, új tesztek (test_geocoding, test_saved_location).\nA tesztek lefutottak (342 teszt, OK).",
+    "changedFiles": 8,
+    "closedAt": "2026-12-02T16:12:59Z",
+    "createdAt": "2026-12-02T15:38:59Z",
+    "deletions": 7,
+    "headRefName": "feature/sasa-cim-koordinata",
+    "labels": [],
+    "mergedAt": "2026-12-02T16:12:59Z",
+    "mergedBy": {
+      "login": "Sasa6767"
+    },
+    "number": 21,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "Cim alapu koordinata es helymentes",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/21",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 402,
+    "author": {
+      "login": "kolityadrian"
+    },
+    "baseRefName": "main",
+    "body": "…feltöltés",
+    "changedFiles": 11,
+    "closedAt": "2026-12-02T15:27:52Z",
+    "createdAt": "2026-12-02T15:27:32Z",
+    "deletions": 18,
+    "headRefName": "feature/adrian-sprint2",
+    "labels": [],
+    "mergedAt": "2026-12-02T15:27:51Z",
+    "mergedBy": {
+      "login": "kolityadrian"
+    },
+    "number": 20,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "feat: hirdetés képei nagyban, képkérés a jelentkezésben, utólagos kép…",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/20",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 1075,
+    "author": {
+      "login": "Umbra-tech04"
+    },
+    "baseRefName": "main",
+    "body": "",
+    "changedFiles": 17,
+    "closedAt": "2026-12-02T14:35:52Z",
+    "createdAt": "2026-12-02T14:35:38Z",
+    "deletions": 10,
+    "headRefName": "feat/job-calendar",
+    "labels": [],
+    "mergedAt": "2026-12-02T14:35:52Z",
+    "mergedBy": {
+      "login": "Umbra-tech04"
+    },
+    "number": 19,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "Feat/job calendar",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/19",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 972,
+    "author": {
+      "login": "Umbra-tech04"
+    },
+    "baseRefName": "main",
+    "body": "",
+    "changedFiles": 15,
+    "closedAt": "2026-12-02T13:38:12Z",
+    "createdAt": "2026-12-02T13:37:56Z",
+    "deletions": 35,
+    "headRefName": "feat/job-table",
+    "labels": [],
+    "mergedAt": "2026-12-02T13:38:12Z",
+    "mergedBy": {
+      "login": "Umbra-tech04"
+    },
+    "number": 18,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "Feat/job table",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/18",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 93,
+    "author": {
+      "login": "Sasa6767"
+    },
+    "baseRefName": "main",
+    "body": "Ügyfélszolgálati Jelentések oldal: a felhasználók által bejelentett hirdetések és képek listája, a legfrissebb elöl.\nÚj oldal (report_list), menüpont a base.html-ben, tesztek (test_report_list.py).\nA tesztek lefutottak (335 teszt, OK).",
+    "changedFiles": 5,
+    "closedAt": "2026-12-01T17:02:21Z",
+    "createdAt": "2026-12-01T16:55:36Z",
+    "deletions": 0,
+    "headRefName": "feature/sasa-jelentesek",
+    "labels": [],
+    "mergedAt": "2026-12-01T17:02:21Z",
+    "mergedBy": {
+      "login": "Sasa6767"
+    },
+    "number": 17,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "Jelentesek lista",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/17",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 244,
+    "author": {
+      "login": "nobex-hub"
+    },
+    "baseRefName": "main",
+    "body": "Trello: **Jelentés gomb sértő hirdetésekre és képekre (2 óra)** – Filip, 1. sprint, US-12.\n\n- A hirdetés oldalán **Jelentés** gomb, a képek sarkában külön **Jelentés** gomb (az adott képet választja ki). Az okot listából kell választani: sértő, oda nem illő, csalás, reklám, egyéb.\n- Csak belépett felhasználó jelenthet, aki látja a hirdetést; a hirdető a sajátját és az ügyfélszolgálat nem jelenthet.\n- Ugyanazt csak egyszer: a hirdetést és minden képet külön – adatbázis-szabály (részleges egyedi index) is őrzi.\n- Új tábla: `Report` (migráció: `0006_report`). A jelentések most az admin felületen listázódnak; az ügyfélszolgálati oldal Sasa kártyája (*Ügyfélszolgálat látja a jelentett tartalmakat*), arra épülhet.\n- Az admin-törlés a meglévő törlési naplóba kerül (LoggedDeleteAdminMixin).\n\n**Teszt:** 9 új teszt (`listings/tests/test_reports.py`); a teljes csomag (330) zöld SQLite-on, a jelentés- és adatbázis-szabály tesztek Postgresen is. Böngészőben kipróbálva mesterként: hirdetés és kép jelentése, dupla jelentés, ok nélküli küldés.",
+    "changedFiles": 10,
+    "closedAt": "2026-12-01T11:42:56Z",
+    "createdAt": "2026-12-01T11:41:38Z",
+    "deletions": 8,
+    "headRefName": "feature/filip-jelentes-gomb",
+    "labels": [],
+    "mergedAt": "2026-12-01T11:42:56Z",
+    "mergedBy": {
+      "login": "nobex-hub"
+    },
+    "number": 16,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "feat: jelentés gomb sértő hirdetésekre és képekre (Filip, 1. sprint, US-12)",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/16",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 319,
+    "author": {
+      "login": "kolityadrian"
+    },
+    "baseRefName": "main",
+    "body": "- Törlési napló: ki, mikor, miért és mit törölt\n- Naplózva: szolgáltatás törlése, jelentkezés visszavonása, admin törlések a kapcsolódó rekordokkal\n- Csak olvasható naplóoldal az ügyfélszolgálatnak\n- Új migráció: lehúzás után futtasd a `python manage.py migrate` parancsot\n- Hiányzik: az ügyfélszolgálati moderálási törlés bekötése (Sasa), az audit.record_deletion hívásával",
+    "changedFiles": 10,
+    "closedAt": "2026-11-29T21:51:10Z",
+    "createdAt": "2026-11-29T21:50:45Z",
+    "deletions": 16,
+    "headRefName": "feature/adrian-torles-naplo",
+    "labels": [],
+    "mergedAt": "2026-11-29T21:51:10Z",
+    "mergedBy": {
+      "login": "kolityadrian"
+    },
+    "number": 15,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "feat: minden torles elmentese naploba",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/15",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 193,
+    "author": {
+      "login": "kolityadrian"
+    },
+    "baseRefName": "main",
+    "body": "- Minden aktív szolgáltatás megjelenik a listán és a térképen\n- A szakmaszűrő és az ajánlatkérés a szolgáltatás kategóriáját is figyelembe veszi\n- A keresés és a mester hirdetéslistája a szolgáltatás működési területével számol\n- Új tesztek a szolgáltatások keresésére",
+    "changedFiles": 6,
+    "closedAt": "2026-11-29T20:28:50Z",
+    "createdAt": "2026-11-29T20:24:18Z",
+    "deletions": 59,
+    "headRefName": "feature/adrian-sprint1",
+    "labels": [],
+    "mergedAt": "2026-11-29T20:28:50Z",
+    "mergedBy": {
+      "login": "kolityadrian"
+    },
+    "number": 14,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "feat: mesterek szolgáltatásai megjelennek a keresésben",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/14",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 70,
+    "author": {
+      "login": "Umbra-tech04"
+    },
+    "baseRefName": "main",
+    "body": "…SITE_NAME)\n\n- RegistrationForm.role: initial=user, így a „Mestert keresek” előre kijelölt; a mező kötelező marad.\n- 7a levelek (verification_*, already_registered_*): a kemény „MesterKereső” helyett {{ site_name }}.\n- DEFAULT_FROM_EMAIL alapértéke: f\"{SITE_NAME} <noreply@localhost>\"; .env.example és README igazítva.\n- Tesztek: a régi név helyett settings.SITE_NAME; új tesztek a kijelölt rádióra, a kötelező role-ra, a levelek SITE_NAME-használatára és a feladó alapértékére.",
+    "changedFiles": 12,
+    "closedAt": "2026-11-28T15:33:29Z",
+    "createdAt": "2026-11-28T15:33:18Z",
+    "deletions": 22,
+    "headRefName": "chore/default-role-and-site-name",
+    "labels": [],
+    "mergedAt": "2026-11-28T15:33:29Z",
+    "mergedBy": {
+      "login": "Umbra-tech04"
+    },
+    "number": 13,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "chore: alapból a „Felhasználó” szerepkör, FixMyHome név a leveleken (…",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/13",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 747,
+    "author": {
+      "login": "Umbra-tech04"
+    },
+    "baseRefName": "main",
+    "body": "- Kis- és nagybetű-független egyedi e-mail az adatbázisban (Anna@x.hu és anna@x.hu nem lehet két fiók)\n- Értékszabályok (CheckConstraint, magyar hibaüzenettel): koordináták tartománya és párosítása (hirdetés, mester-profil), szerepkör, hirdetés-állapot, árkategória csak engedélyezett érték, a hirdetés gazdája nem lehet a kiválasztott mester, üres cím/név/e-mail tiltva\n- Index: hirdetések (kategória, állapot) a mester kezdőoldalának lekérdezéséhez\n- A migráció megszorítás előtt ellenőrzi a meglévő adatot: ha sért szabályt, érthető üzenettel megáll, semmit nem töröl vagy egyesít\n- Szándékosan kimaradt: az állapot és a kiválasztott mester kapcsolata, és az on_delete (csapatdöntés, 5. PR)\n- Egy időzítés miatt véletlenül bukó teszt javítva\n- 305 teszt, véletlen sorrendben is zöld; PostgreSQL-en nincs ellenőrizve (a README tartalmazza a parancsot)\n\nFONTOS merge után mindenkinek:\ngit pull, majd python manage.py migrate\n(új migráció: accounts 0006, listings 0004). Ha a migráció kis/nagybetűs e-mail-duplikátumot vagy érvénytelen sort talál a helyi adatbázisban, leáll és kiírja, melyiket kell javítani; vagy töröld a helyi db.sqlite3-at, és futtasd újra: migrate, seed_demo.\nHa ütköző migrációt jelez a Django (saját ágon új listings migráció): python manage.py makemigrations --merge",
+    "changedFiles": 13,
+    "closedAt": "2026-11-28T13:41:00Z",
+    "createdAt": "2026-11-28T13:40:37Z",
+    "deletions": 11,
+    "headRefName": "feat/db-constraints",
+    "labels": [],
+    "mergedAt": "2026-11-28T13:41:00Z",
+    "mergedBy": {
+      "login": "Umbra-tech04"
+    },
+    "number": 12,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "Feat/db constraints",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/12",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 697,
+    "author": {
+      "login": "Umbra-tech04"
+    },
+    "baseRefName": "main",
+    "body": "- „Elfelejtetted a jelszavad?\" a belépés és a tiltás oldalon\n- Semleges válasz (K3): létező, nem létező, inaktív, superuser és korlátozott címre is ugyanaz az oldal; levél csak aktív, nem superuser fióknak megy\n- Link 1 óráig érvényes és egyszer használható; a token a session-be kerül, az URL átirányít egy tokenmentes címre\n- Korlát: címenként 1/perc és 5/óra (a megerősítő levelektől külön)\n- Siker után: minden munkamenet kilép, nincs automatikus belépés, az axes-zárolás feloldódik, a megerősítetlen fiók megerősített lesz\n- Új jelszóra ugyanazok a szabályok, mint a regisztrációnál\n- SITE_NAME beállítás (alapérték: FixMyHome) a levelekben; a régi levelek még MesterKereső-t írnak, ezt külön PR javítja\n- 272 teszt (42 új)\n\nMerge után nincs teendő: új migráció és új csomag nincs.",
+    "changedFiles": 17,
+    "closedAt": "2026-11-28T12:17:15Z",
+    "createdAt": "2026-11-28T12:17:02Z",
+    "deletions": 19,
+    "headRefName": "feat/password-reset",
+    "labels": [],
+    "mergedAt": "2026-11-28T12:17:15Z",
+    "mergedBy": {
+      "login": "Umbra-tech04"
+    },
+    "number": 11,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "Feat/password reset",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/11",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 1253,
+    "author": {
+      "login": "Umbra-tech04"
+    },
+    "baseRefName": "main",
+    "body": "- Regisztráció után nincs automatikus belépés: a felhasználó levelet kap egy 24 óráig érvényes, aláírt linkkel\n- Megerősítetlen fiók helyes jelszóval sem léphet be (az /admin/ belépés is ugyanígy), ez nem számít az axes-nek sikertelen próbának\n- Már regisztrált címnél ugyanaz az „Elküldtük a levelet\" oldal jelenik meg (K3), a tulajdonos „már van fiókod\" levelet kap (óránként legfeljebb 1)\n- Levél újraküldése külön oldalon, címenként 1/perc és 5/óra korláttal\n- Megerősítetlen mester nem jelenik meg a keresésben (is_available=False a megerősítésig)\n- Admin: email_verified mező és kézi megerősítés művelet\n- E-mail beállítások env változóból (console fejlesztésben, smtp élesben)\n- 221 új és régi teszt\n\nFONTOS merge után mindenkinek:\npython manage.py migrate\n(új migráció: 0005, a meglévő fiókok megerősítettnek számítanak; új csomag nincs)\n\nCsapatnak, a listings/geo.py-hoz (nem nyúltunk hozzá): a nearby_masters szűrőjébe kerüljön be a user__email_verified=True is.\nRégi tesztek, amelyek automatikus belépést vagy „már van fiók\" hibát vártak, módosultak.",
+    "changedFiles": 29,
+    "closedAt": "2026-11-28T09:31:11Z",
+    "createdAt": "2026-11-28T09:30:38Z",
+    "deletions": 44,
+    "headRefName": "feat/email-verification",
+    "labels": [],
+    "mergedAt": "2026-11-28T09:31:11Z",
+    "mergedBy": {
+      "login": "Umbra-tech04"
+    },
+    "number": 10,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "Feat/email verification",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/10",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 460,
+    "author": {
+      "login": "Umbra-tech04"
+    },
+    "baseRefName": "main",
+    "body": " Közös validátorok (accounts/validators.py): az űrlap és a User modell (admin) is ugyanazt használja\n- E-mail: szigorúbb formátum (valaki@localhost nem megy át), eldobható szolgáltatók tiltva\n- Telefon: phonenumbers csomaggal, csak érvényes szám, E.164 alakban mentve\n- Név: Unicode betűk, szóköz, kötőjel, aposztróf, pont; számok és furcsa karakterek tiltva\n- Jelszó-hasonlóság ellenőrzés most már a névvel, e-mail-lel és telefonnal is összeveti\n- Két egyidejű regisztráció ugyanazzal a címmel 500 helyett űrlaphibát ad\n- Belépve a /regisztracio/ és a /belepes/ a főoldalra irányít\n- 34 új teszt (összesen 144)\n\nFONTOS merge után mindenkinek:\npip install -r requirements.txt\npython manage.py migrate\n(új csomagok: phonenumbers, disposable-email-domains; új migráció: 0004, csak a validátor-állapot)\n\nA mester-mezők validálása ideiglenes, a 3b PR (űrlap-átalakítás) lecseréli.",
+    "changedFiles": 12,
+    "closedAt": "2026-11-27T16:20:58Z",
+    "createdAt": "2026-11-27T16:20:43Z",
+    "deletions": 29,
+    "headRefName": "fix/registration-validation",
+    "labels": [],
+    "mergedAt": "2026-11-27T16:20:58Z",
+    "mergedBy": {
+      "login": "Umbra-tech04"
+    },
+    "number": 9,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "fix(accounts): regisztráció ellenőrzései (e-mail, telefon, név, jelszó)",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/9",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 227,
+    "author": {
+      "login": "Umbra-tech04"
+    },
+    "baseRefName": "main",
+    "body": "- 5 hibás próba után 15 perc tiltás e-mail-cím szerint (kis- és nagybetűtől függetlenül), sikeres belépés nullázza\n- Védi a /belepes/ és az /admin/ belépést is; magyar tiltási oldal (429)\n- A hamisítható X-Forwarded-For fejlécet nem használja, sikeres belépést nem naplóz\n- env_int segéd a számszerű beállításokhoz (a HSTS is ezt használja), hibás értéknél érthető hiba\n- A register nézetben a login() hívás megnevezi a backendet (két backend van)\n- 17 új teszt (összesen 110)\n\nFONTOS merge után mindenkinek:\npip install -r requirements.txt\npython manage.py migrate\n(enélkül a belépés hibával leáll)\n\nTesztekben client.login() helyett force_login kell.",
+    "changedFiles": 10,
+    "closedAt": "2026-11-27T15:51:47Z",
+    "createdAt": "2026-11-27T15:51:02Z",
+    "deletions": 4,
+    "headRefName": "feat/login-throttling",
+    "labels": [],
+    "mergedAt": "2026-11-27T15:51:47Z",
+    "mergedBy": {
+      "login": "Umbra-tech04"
+    },
+    "number": 8,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "feat(accounts): jelszótippelés elleni védelem (django-axes)",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/8",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 248,
+    "author": {
+      "login": "Umbra-tech04"
+    },
+    "baseRefName": "main",
+    "body": "",
+    "changedFiles": 5,
+    "closedAt": "2026-11-27T12:49:07Z",
+    "createdAt": "2026-11-27T12:48:51Z",
+    "deletions": 13,
+    "headRefName": "fix/settings-hardening",
+    "labels": [],
+    "mergedAt": "2026-11-27T12:49:07Z",
+    "mergedBy": {
+      "login": "Umbra-tech04"
+    },
+    "number": 7,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "Fix/settings hardening",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/7",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 17,
+    "author": {
+      "login": "nobex-hub"
+    },
+    "baseRefName": "main",
+    "body": "A csapat döntése: csak a C (szürke–fekete–lime) stílust használjuk, az A „Építkezés” és B „Acél” koncepciót elvetjük.\n\n- törölve: az A/B témák és a régi, nem használt C „Műhely” / D „Éjszakai” témafájlok (`static/` és `design/`)\n- a Django-oldalak fixen a `c-brutal.css`-t töltik; témaváltó JS és DEMO panel törölve\n- a `design/` prototípus is csak C-vel fut (a DEMO panelben a szerepkörváltó marad)\n- a helyi betűk közül csak a C téma betűi maradtak (Space Grotesk, JetBrains Mono)\n\n70 teszt zöld; böngészőben ellenőrizve, JS-hiba nincs.",
+    "changedFiles": 47,
+    "closedAt": "2026-11-27T09:19:13Z",
+    "createdAt": "2026-11-27T09:19:00Z",
+    "deletions": 841,
+    "headRefName": "chore/csak-c-tema",
+    "labels": [],
+    "mergedAt": "2026-11-27T09:19:13Z",
+    "mergedBy": {
+      "login": "nobex-hub"
+    },
+    "number": 6,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "Csak a C „Brutál” téma marad (A és B elvetve)",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/6",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 20,
+    "author": {
+      "login": "Umbra-tech04"
+    },
+    "baseRefName": "main",
+    "body": "…ő oldalhoz)\n\nClaude-Session: https://claude.ai/code/session_01WuDguNdM64XzShCdP9zJW9",
+    "changedFiles": 3,
+    "closedAt": "2026-11-25T14:03:33Z",
+    "createdAt": "2026-11-25T14:03:19Z",
+    "deletions": 2,
+    "headRefName": "feature/kriszti-megosztas-tunnel",
+    "labels": [],
+    "mergedAt": "2026-11-25T14:03:33Z",
+    "mergedBy": {
+      "login": "Umbra-tech04"
+    },
+    "number": 5,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "feat: CSRF_TRUSTED_ORIGINS környezeti változóból (alagúton át elérhet…",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/5",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 103,
+    "author": {
+      "login": "Umbra-tech04"
+    },
+    "baseRefName": "main",
+    "body": "…súgó)\n\nClaude-Session: https://claude.ai/code/session_01WuDguNdM64XzShCdP9zJW9",
+    "changedFiles": 3,
+    "closedAt": "2026-11-25T14:02:52Z",
+    "createdAt": "2026-11-25T14:02:35Z",
+    "deletions": 6,
+    "headRefName": "feature/kriszti-regisztracio-korlatozasok",
+    "labels": [],
+    "mergedAt": "2026-11-25T14:02:52Z",
+    "mergedBy": {
+      "login": "Umbra-tech04"
+    },
+    "number": 4,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "feat: regisztrációs korlátozások (mester-mezők, telefon, név, jelszó-…",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/4",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 7565,
+    "author": {
+      "login": "nobex-hub"
+    },
+    "baseRefName": "main",
+    "body": "## 1. sprint – Norbi, Sasa és Filip kártyái\n\nA `feature/kriszti-bejelentkezes` ágra épül (User modell, regisztráció, belépés). Ha Kriszti ágai bekerülnek a `main`-be, ez a PR automatikusan a `main`-re vált.\n\n### Ami működik (Django, `listings` app)\n| Kártya | Állapot |\n|---|---|\n| **Filip** – Hirdetés feladása (US-9) | kész: több kép, mezőhibák, Nyitott állapot |\n| **Filip** – Mester meghirdeti a szolgáltatását (US-7) | kész |\n| **Filip** – Szerkesztés / szüneteltetés / törlés (US-7) | kész, csak a saját szolgáltatás |\n| **Filip** – Kinézet + Közös elemek | `design/` prototípus (A/B/C téma), `design-v2/` új szerkezet, README „Közös elemek” |\n| **Sasa** – Felhasználó helye (US-1) | kész: GPS vagy település / irányítószám, a sessionben marad |\n| **Sasa** – Mester alapadatai (US-16) | kész: szakma, terület, „Most elérhető vagyok” |\n| **Sasa** – Közeli mesterek keresése (US-1) | kész: `listings/geo.py` (Haversine), körzet 5/10/20 km, nagyobb körzet javaslata |\n| **Sasa** – Lista és térkép (US-1) | kész: Leaflet + OSM, lista ⇄ térkép, `/api/mesterek/` |\n| **Norbi** – Környékbeli hirdetések (US-9) | kész |\n| **Norbi** – Jelentkezés és kiválasztás (US-9) | kész |\n| **Norbi** – Hirdetés állapotai (US-9) | kész: `Ad.TRANSITIONS`, csak előre lehet lépni |\n| **Norbi** – Munkáim + szűrés (US-10) | kész, `?allapot=` |\n\n### Modellváltozások (Kriszti modelljén, minimálisan)\n- `MasterProfile.is_available`, `Application.message`, `Ad.Status.WITHDRAWN` (0003-as migrációk).\n- A jelentkezés állapota nincs tárolva, az `ad.chosen_master`-ből következik.\n\n### Egyéb\n- `SECURE_REFERRER_POLICY = \"strict-origin-when-cross-origin\"`: enélkül az OSM 403-mal tiltja a térképcsempéket.\n- `docker-compose.yml`: Postgres (opcionális, az SQLite marad az alapértelmezés).\n- `python manage.py seed_demo`: tesztfiókok (jelszó: `test1234`) és demóadat.\n- A belépés utáni kezdőlap szerepkör szerint jelenik meg (redirect nélkül, Kriszti tesztjei miatt).\n\n### Tesztek\n`python manage.py test` → **62 zöld** (Kriszti 42 tesztje + 20 új, köztük egy végponttól végpontig tartó teszt a bemutató fő útjára).\n\n### Nyitott / következő sprint\n- A `design-v2/` új oldalszerkezetének (oldalsáv-navigáció, osztott Mesterek nézet, élő előnézetes hirdetésfeladás, kanban) átültetése Djangóba.\n- Tetszőleges utcacím geokódolása (most csak település / irányítószám).\n- Moderálás (Adrian kártyái) – a kolléga saját appjában.\n",
+    "changedFiles": 121,
+    "closedAt": "2026-11-27T08:56:19Z",
+    "createdAt": "2026-11-25T13:57:27Z",
+    "deletions": 52,
+    "headRefName": "feature/norbi-sasa-filip-sprint1",
+    "labels": [],
+    "mergedAt": "2026-11-27T08:56:19Z",
+    "mergedBy": {
+      "login": "nobex-hub"
+    },
+    "number": 3,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "1. sprint: Norbi, Sasa és Filip kártyái (hirdetés, jelentkezés, közeli mesterek, Munkáim, szolgáltatások, design)",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/3",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 1018,
+    "author": {
+      "login": "Umbra-tech04"
+    },
+    "baseRefName": "main",
+    "body": "",
+    "changedFiles": 26,
+    "closedAt": "2026-11-25T13:45:13Z",
+    "createdAt": "2026-11-25T13:44:51Z",
+    "deletions": 56,
+    "headRefName": "feature/kriszti-bejelentkezes",
+    "labels": [],
+    "mergedAt": "2026-11-25T13:45:12Z",
+    "mergedBy": {
+      "login": "Umbra-tech04"
+    },
+    "number": 2,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "feat: MesterKereső alapok (adatbázis, regisztráció, belépés)",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/2",
+    "closingIssuesReferences": []
+  },
+  {
+    "additions": 11,
+    "author": {
+      "login": "Umbra-tech04"
+    },
+    "baseRefName": "feature/kriszti-bejelentkezes",
+    "body": "",
+    "changedFiles": 6,
+    "closedAt": "2026-11-25T13:43:31Z",
+    "createdAt": "2026-11-25T13:42:32Z",
+    "deletions": 57,
+    "headRefName": "chore/no-slop",
+    "labels": [],
+    "mergedAt": "2026-11-25T13:43:31Z",
+    "mergedBy": {
+      "login": "Umbra-tech04"
+    },
+    "number": 1,
+    "reviews": [],
+    "state": "MERGED",
+    "title": "Chore/no slop",
+    "url": "https://github.com/Umbra-tech04/FixMyHome/pull/1",
+    "closingIssuesReferences": []
+  }
+]

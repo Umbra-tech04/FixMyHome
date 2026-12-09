@@ -1,0 +1,104 @@
+{
+  "schema": 1,
+  "note": "OFFLINE FIXTURE for `node build.js --fixture`. Invented issue numbers, times and project URL; same shape as data/github-project.json written by sync-github.js.",
+  "fetchedAt": "2026-12-11T18:00:00Z",
+  "owner": "filipkovac24",
+  "repo": "Umbra-tech04/FixMyHome",
+  "project": { "id": "PVT_fixture", "number": 1, "title": "FixMyHome Agile", "url": "https://github.com/users/filipkovac24/projects/1" },
+  "items": [
+    {
+      "itemId": "PVTI_fixture_31", "contentType": "Issue", "number": 31, "repo": "Umbra-tech04/FixMyHome",
+      "title": "Regisztráció oldal felhasználóknak és mestereknek", "state": "CLOSED", "stateReason": "COMPLETED",
+      "createdAt": "2026-12-10T08:01:00Z", "closedAt": "2026-12-10T08:02:00Z", "author": "filipkovac24",
+      "url": "https://github.com/Umbra-tech04/FixMyHome/issues/31",
+      "body": "Imported Sprint 1 card (already done in Trello).\n\n---\n**Imported from Trello**\n\ntrello:XvqsG6jR",
+      "assignees": ["Umbra-tech04"], "labels": ["trello-import", "sprint-1", "US-1"],
+      "fields": { "Status": "Done", "Sprint": "Sprint 1", "Estimate": 5, "Owner": "Kriszti", "User story": "US-1", "Completed on": "2026-11-25" },
+      "events": [
+        { "type": "status", "from": null, "to": "Done", "ts": "2026-12-10T08:02:10Z", "actor": "filipkovac24" },
+        { "type": "closed", "ts": "2026-12-10T08:02:00Z", "actor": "filipkovac24", "stateReason": "COMPLETED", "pr": null }
+      ]
+    },
+    {
+      "itemId": "PVTI_fixture_58", "contentType": "Issue", "number": 58, "repo": "Umbra-tech04/FixMyHome",
+      "title": "Mester fotót tölt fel a kész munkáról", "state": "CLOSED", "stateReason": "COMPLETED",
+      "createdAt": "2026-12-10T08:05:00Z", "closedAt": "2026-12-11T10:20:00Z", "author": "filipkovac24",
+      "url": "https://github.com/Umbra-tech04/FixMyHome/issues/58",
+      "body": "Sprint 3 card moved on the GitHub Project board.\n\ntrello:qUnpML96",
+      "assignees": ["filipkovac24"], "labels": ["trello-import", "sprint-3"],
+      "fields": { "Status": "Done", "Sprint": "Sprint 3", "Estimate": 6, "Owner": "Filip" },
+      "events": [
+        { "type": "status", "from": null, "to": "Todo", "ts": "2026-12-10T08:05:30Z", "actor": "filipkovac24" },
+        { "type": "status", "from": "Todo", "to": "In progress", "ts": "2026-12-10T08:30:00Z", "actor": "filipkovac24" },
+        { "type": "connected", "ts": "2026-12-10T15:10:00Z", "actor": "nobex-hub", "pr": 84 },
+        { "type": "closed", "ts": "2026-12-11T10:20:00Z", "actor": "nobex-hub", "stateReason": "COMPLETED", "pr": 84 },
+        { "type": "status", "from": "In progress", "to": "Done", "ts": "2026-12-11T10:20:05Z", "actor": null }
+      ]
+    },
+    {
+      "itemId": "PVTI_fixture_61", "contentType": "Issue", "number": 61, "repo": "Umbra-tech04/FixMyHome",
+      "title": "Hibajegy tábla az adatbázisban", "state": "OPEN", "stateReason": null,
+      "createdAt": "2026-12-10T08:06:00Z", "closedAt": null, "author": "filipkovac24",
+      "url": "https://github.com/Umbra-tech04/FixMyHome/issues/61",
+      "body": "trello:2NSsQ72T",
+      "assignees": ["Sasa6767"], "labels": ["trello-import", "sprint-3"],
+      "fields": { "Status": "In progress", "Sprint": "Sprint 3", "Estimate": 3, "Owner": "Sasa" },
+      "events": [
+        { "type": "status", "from": null, "to": "Todo", "ts": "2026-12-10T08:06:30Z", "actor": "filipkovac24" },
+        { "type": "status", "from": "Todo", "to": "In progress", "ts": "2026-12-10T15:00:00Z", "actor": "Sasa6767" }
+      ]
+    },
+    {
+      "itemId": "PVTI_fixture_80", "contentType": "Issue", "number": 80, "repo": "Umbra-tech04/FixMyHome",
+      "title": "Odalvaltas mester valasztasnal", "state": "OPEN", "stateReason": null,
+      "createdAt": "2026-12-10T08:09:00Z", "closedAt": null, "author": "filipkovac24",
+      "url": "https://github.com/Umbra-tech04/FixMyHome/issues/80",
+      "body": "amikor megtalalsz 1 mestert kerses utan ...\n\ntrello:HtjyBY3P",
+      "assignees": ["kolityadrian"], "labels": ["trello-import", "sprint-3", "bug"],
+      "fields": { "Status": "In progress", "Sprint": "Sprint 3", "Estimate": 2, "Owner": "Csapat" },
+      "events": [
+        { "type": "status", "from": null, "to": "Todo", "ts": "2026-12-10T08:09:30Z", "actor": "filipkovac24" },
+        { "type": "status", "from": "Todo", "to": "In progress", "ts": "2026-12-10T15:45:00Z", "actor": "kolityadrian" }
+      ]
+    },
+    {
+      "itemId": "PVTI_fixture_82", "contentType": "Issue", "number": 82, "repo": "Umbra-tech04/FixMyHome",
+      "title": "Értesítés e-mailben, ha új ajánlat érkezik", "state": "OPEN", "stateReason": null,
+      "createdAt": "2026-12-10T15:20:00Z", "closedAt": null, "author": "nobex-hub",
+      "url": "https://github.com/Umbra-tech04/FixMyHome/issues/82",
+      "body": "Új kártya közvetlenül a GitHub Projectben (nincs Trello előzménye).",
+      "assignees": ["nobex-hub"], "labels": ["sprint-3", "US-12"],
+      "fields": { "Status": "Todo", "Sprint": "Sprint 3", "Estimate": 3, "Owner": "Norbi", "User story": "US-12" },
+      "events": [
+        { "type": "status", "from": null, "to": "Todo", "ts": "2026-12-10T15:20:30Z", "actor": "nobex-hub" }
+      ]
+    },
+    {
+      "itemId": "PVTI_fixture_83", "contentType": "Issue", "number": 83, "repo": "Umbra-tech04/FixMyHome",
+      "title": "Nagy képek feltöltésekor nincs hibaüzenet", "state": "OPEN", "stateReason": null,
+      "createdAt": "2026-12-10T15:30:00Z", "closedAt": null, "author": "kolityadrian",
+      "url": "https://github.com/Umbra-tech04/FixMyHome/issues/83",
+      "body": "Backlog hibajegy, még nincs sprintben.",
+      "assignees": [], "labels": ["bug"],
+      "fields": { "Status": "Backlog" },
+      "events": []
+    },
+    {
+      "itemId": "PVTI_fixture_pr84", "contentType": "PullRequest", "number": 84, "repo": "Umbra-tech04/FixMyHome",
+      "title": "feat: mester fotót tölt fel a kész munkáról (Filip)", "state": "MERGED",
+      "url": "https://github.com/Umbra-tech04/FixMyHome/pull/84", "fields": {}, "events": []
+    }
+  ],
+  "prs": [
+    {
+      "additions": 140, "author": { "login": "nobex-hub" }, "baseRefName": "main",
+      "body": "Filip munkája Norbi gépéről.\n\nCloses #58", "changedFiles": 7,
+      "closedAt": "2026-12-11T10:20:00Z", "createdAt": "2026-12-10T15:10:00Z", "deletions": 12,
+      "headRefName": "feature/filip-munka-foto", "labels": [], "mergedAt": "2026-12-11T10:20:00Z",
+      "mergedBy": { "login": "nobex-hub" }, "number": 84, "reviews": [], "state": "MERGED",
+      "title": "feat: mester fotót tölt fel a kész munkáról (Filip)",
+      "url": "https://github.com/Umbra-tech04/FixMyHome/pull/84",
+      "closingIssuesReferences": [{ "number": 58 }]
+    }
+  ]
+}
