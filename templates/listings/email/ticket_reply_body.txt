@@ -1,0 +1,13 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with name=user.name %}Szia, {{ name }}!{% endblocktranslate %}
+
+{% blocktranslate with subject=ticket.subject %}Az ügyfélszolgálat válaszolt a(z) „{{ subject }}” hibajegyedre:{% endblocktranslate %}
+
+{{ reply }}
+
+{% translate "A hibajegyed:" %} {{ ticket_url }}
+
+{% translate "A Saját hibajegyeim oldalon vissza is írhatsz." %}
+
+{% translate "Üdvözlettel:" %}
+{{ site_name }}
+{% endautoescape %}

@@ -1,0 +1,1 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with subject=ticket.subject pk=ticket.pk %}{{ site_name }}: válasz érkezett a hibajegyedre (#{{ pk }} {{ subject }}){% endblocktranslate %}{% endautoescape %}

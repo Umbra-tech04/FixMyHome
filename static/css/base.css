@@ -471,6 +471,12 @@ img.avatar { object-fit: cover; padding: 0; }
 .ticket-message p { margin: 0; }
 .ticket-message .meta { margin-bottom: 6px; color: var(--grey); font-size: .85rem; }
 .ticket-history { margin: 0 0 24px; padding-left: 20px; display: grid; gap: 6px; }
+.ticket-sort { margin: 16px 0; font: .78rem var(--mono); letter-spacing: .06em; text-transform: uppercase; }
+.ticket-sort a[aria-current] { font-weight: 700; text-decoration: none; }
+.ticket-table { width: 100%; border-collapse: collapse; background: var(--white); border: var(--b) solid var(--ink); }
+.ticket-table th, .ticket-table td { padding: 12px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--ink); }
+.ticket-table th { font: 700 .72rem var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+@media (max-width: 700px) { .ticket-table thead { display: none; } .ticket-table tr, .ticket-table td { display: block; } .ticket-table td { border-bottom: 0; padding: 6px 14px; } .ticket-table tr { border-bottom: 1px solid var(--ink); padding: 8px 0; } }
 .detail-masters { list-style: none; padding: 0; display: grid; gap: 12px; }
 .detail-masters .mrow-name { margin: 0 0 4px; }
 .past-jobs { list-style: none; padding: 0; display: grid; gap: 12px; }

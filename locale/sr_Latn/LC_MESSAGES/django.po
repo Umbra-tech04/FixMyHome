@@ -2069,3 +2069,57 @@ msgstr[2] "Ocene (%(n)s)"
 #, python-format
 msgid "%(n)s csillag"
 msgstr "Broj zvezdica: %(n)s"
+
+#: templates/tickets/support_tickets.html:5
+msgid ""
+"A felhasználók, mesterek és cégek hibajegyei. Szűrd állapot szerint, és nyisd"
+" meg, amelyiket kezelnéd."
+msgstr ""
+"Tiketi korisnika, majstora i firmi. Filtriraj po statusu i otvori onaj koji "
+"obrađuješ."
+
+#: templates/tickets/support_tickets.html:9
+msgid "Rendezés dátum szerint"
+msgstr "Sortiranje po datumu"
+
+#: templates/tickets/support_tickets.html:9
+msgid "Rendezés:"
+msgstr "Sortiranje:"
+
+#: templates/tickets/support_tickets.html:14
+msgid "Tárgy"
+msgstr "Naslov"
+
+#: templates/tickets/support_tickets.html:27
+msgid "Az összes hibajegy"
+msgstr "Svi tiketi"
+
+#: templates/listings/email/ticket_reply_body.txt:3
+#, python-format
+msgid "Az ügyfélszolgálat válaszolt a(z) „%(subject)s” hibajegyedre:"
+msgstr "Korisnička podrška je odgovorila na tvoj tiket „%(subject)s”:"
+
+#: templates/listings/email/ticket_reply_body.txt:7
+msgid "A hibajegyed:"
+msgstr "Tvoj tiket:"
+
+#: templates/listings/email/ticket_reply_body.txt:9
+msgid "A Saját hibajegyeim oldalon vissza is írhatsz."
+msgstr "Na stranici Moji tiketi možeš i da odgovoriš."
+
+#: templates/listings/email/ticket_reply_subject.txt:1
+#, python-format
+msgid "%(site_name)s: válasz érkezett a hibajegyedre (#%(pk)s %(subject)s)"
+msgstr "%(site_name)s: stigao je odgovor na tvoj tiket (#%(pk)s %(subject)s)"
+
+#: templates/tickets/my_tickets.html:25
+#, python-format
+msgid "%(n)s válasz"
+msgid_plural "%(n)s válasz"
+msgstr[0] "%(n)s odgovor"
+msgstr[1] "%(n)s odgovora"
+msgstr[2] "%(n)s odgovora"
+
+#: templates/tickets/ticket_detail.html:63
+msgid "Válasz küldése"
+msgstr "Pošalji odgovor"

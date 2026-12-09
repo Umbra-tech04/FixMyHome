@@ -2,27 +2,28 @@
 {% load fmh i18n %}
 {% block title %}{% translate "Hibajegyek" %}{% endblock %}
 {% block content %}
-  <div class="page-head"><div><p class="eyebrow">{% translate "Ügyfélszolgálat" %}</p><h1 class="page-title">{% translate "Hibajegyek" %}</h1><p class="page-lead">{% translate "A felhasználók, mesterek és cégek hibajegyei, a legújabb elöl." %}</p></div></div>
+  <div class="page-head"><div><p class="eyebrow">{% translate "Ügyfélszolgálat" %}</p><h1 class="page-title">{% translate "Hibajegyek" %}</h1><p class="page-lead">{% translate "A felhasználók, mesterek és cégek hibajegyei. Szűrd állapot szerint, és nyisd meg, amelyiket kezelnéd." %}</p></div></div>
+  <div class="m-filters" role="group" aria-label="{% translate "Szűrés állapot szerint" %}">
+    {% for key, label, count in filters %}<a href="?allapot={{ key }}&amp;rendezes={{ order }}"{% if key == selected %} aria-current="true"{% endif %}>{{ label }} ({{ count }})</a>{% endfor %}
+  </div>
+  <p class="ticket-sort" role="group" aria-label="{% translate "Rendezés dátum szerint" %}">{% translate "Rendezés:" %}
+    {% for key, label in orders %}<a href="?allapot={{ selected }}&amp;rendezes={{ key }}"{% if key == order %} aria-current="true"{% endif %}>{{ label }}</a>{% if not forloop.last %} · {% endif %}{% endfor %}
+  </p>
   {% if tickets %}
-    <ul class="card-list one-col">
-      {% for ticket in tickets %}
-        <li class="card ticket-card" style="--i: {{ forloop.counter0 }}">
-          <div class="card-top"><div>
-            <span class="trade-label">#{{ ticket.pk }}{% if ticket.job %} · {% translate "Munka" %}: {{ ticket.job.ad.title }}{% endif %}</span>
-            <h3><a href="{% url 'tickets:ticket_detail' ticket.pk %}">{{ ticket.subject }}</a></h3>
-          </div></div>
-          <div class="card-facts">
-            <span>{% icon "user" %} {{ ticket.author.name }} ({{ ticket.author.get_role_display }})</span>
-            <span>{% icon "clock" %} {{ ticket.created_at|job_time }}</span>
-          </div>
-          <div class="card-actions">
-            {% include "tickets/_ticket_badge.html" %}
-            <a class="btn btn-secondary btn-sm" href="{% url 'tickets:ticket_detail' ticket.pk %}">{% translate "Kezelés" %}<span class="sr-only">: {{ ticket.subject }}</span></a>
-          </div>
-        </li>
-      {% endfor %}
-    </ul>
+    <table class="ticket-table">
+      <thead><tr><th scope="col">{% translate "Állapot" %}</th><th scope="col">{% translate "Tárgy" %}</th><th scope="col">{% translate "Küldte" %}</th><th scope="col">{% translate "Beküldve" %}</th></tr></thead>
+      <tbody>
+        {% for ticket in tickets %}
+          <tr>
+            <td>{% include "tickets/_ticket_badge.html" %}</td>
+            <td><a href="{% url 'tickets:ticket_detail' ticket.pk %}">#{{ ticket.pk }} {{ ticket.subject }}</a>{% if ticket.job %}<br><span class="muted small">{% translate "Munka" %}: {{ ticket.job.ad.title }}</span>{% endif %}</td>
+            <td>{{ ticket.author.name }}<br><span class="muted small">{{ ticket.author.get_role_display }} · {{ ticket.author.email }}</span></td>
+            <td><time datetime="{{ ticket.created_at|date:'c' }}">{{ ticket.created_at|job_time }}</time></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
   {% else %}
-    <div class="empty-state">{% icon "inbox" %}<h3>{% translate "Nincs hibajegy" %}</h3></div>
+    <div class="empty-state">{% icon "inbox" %}<h3>{% translate "Nincs hibajegy" %}</h3>{% if selected != "all" %}<p><a href="?allapot=all&amp;rendezes={{ order }}">{% translate "Az összes hibajegy" %}</a></p>{% endif %}</div>
   {% endif %}
 {% endblock %}
