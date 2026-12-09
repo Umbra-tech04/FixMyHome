@@ -298,5 +298,7 @@ Az app kétnyelvű: magyar (alapértelmezett) és szerb latin (`sr-latn`). A nye
 - A `main` ág stabil, nem commitolunk rá közvetlenül.
 - Minden feladat külön ágon: `feature/<név>-<feladat>` (pl. `feature/kriszti-adatbazis`).
 - Kis pull request, a merge squash merge.
-- A kód és az azonosítók angolul, a felület magyarul íródik.
+- A feladatok a [FixMyHome Agile](https://github.com/users/filipkovac24/projects/1) GitHub Projectben vannak (issue-k ebben a repóban). A PR leírásába írd be: `Closes #<issue száma>`, és merge-kor a kártya magától a Done-ba kerül.
+- Az AI-ügynökök (és mindenki) szabályai: `AGENTS.md`.
+- A kód és az azonosítók angolul, a felület magyarul (és szerbül) íródik.
 - Titkot (`.env`, jelszó, kulcs) soha ne commitolj.
