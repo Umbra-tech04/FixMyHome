@@ -1,0 +1,1 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with title=ad.title %}{{ site_name }}: panasz érkezett a(z) „{{ title }}” munkára{% endblocktranslate %}{% endautoescape %}

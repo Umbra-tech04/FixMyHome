@@ -1,0 +1,12 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with name=user.name %}Szia, {{ name }}!{% endblocktranslate %}
+
+{% blocktranslate with name=customer_name title=ad.title %}{{ name }} a te adatlapodról adott fel hirdetést, és ajánlatot kér tőled: „{{ title }}”.{% endblocktranslate %}
+
+{% translate "Helyszín:" %} {{ ad.location_text }}
+{% translate "A hirdetés:" %} {{ ad_url }}
+
+{% translate "Ha elvállalnád, jelentkezz rá egy rövid üzenettel." %}
+
+{% translate "Üdvözlettel:" %}
+{{ site_name }}
+{% endautoescape %}

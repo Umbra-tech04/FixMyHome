@@ -18,7 +18,7 @@ from django.views.decorators.http import require_GET, require_POST
 from accounts.forms import AccountProfileForm
 from accounts.models import Company, CompanyStatus, MasterProfile, Role, User
 from accounts.permissions import role_required
-from listings import audit, emails, geo, schedule
+from listings import audit, emails, geo, ratings, schedule
 from listings.forms import (
     AdForm, AdImagesForm, ApplicationForm, InspectionForm, JobScheduleForm, LocationForm, MasterProfileForm,
     ModerationForm, ReferenceImageForm, ReportForm, ServiceListingForm,
@@ -61,15 +61,30 @@ def home(request):
 
 # --- Felhasználó: hirdetések -------------------------------------------------------------------
 
+def _requested_master(value):
+    try:
+        pk = int(value)
+    except (TypeError, ValueError):
+        return None
+    return (User.objects.filter(pk=pk, role=Role.MASTER, is_active=True, master_profile__isnull=False)
+            .select_related("master_profile").first())
+
+
 @role_required(Role.USER)
 def ad_create(request):
     form = AdForm(request.POST or None, request.FILES or None, initial={"category": request.GET.get("kat")})
+    master = _requested_master(request.POST.get("mester") if request.method == "POST" else request.GET.get("mester"))
     if request.method == "POST" and form.is_valid():
         form.instance.owner = request.user
         ad = form.save()
-        messages.success(request, _("A hirdetésed megjelent."))
+        if master:
+            emails.send_offer_request_email(request, master, ad)
+            messages.success(request, _("A hirdetésed megjelent. %(name)s értesítést kapott róla, és jelentkezhet rá.")
+                             % {"name": master.name})
+        else:
+            messages.success(request, _("A hirdetésed megjelent."))
         return redirect("listings:ad_detail", pk=ad.pk)
-    return render(request, "listings/ad_form.html", {"form": form, "cities": geo.CITIES})
+    return render(request, "listings/ad_form.html", {"form": form, "cities": geo.CITIES, "requested_master": master})
 
 
 @role_required(Role.USER)
@@ -160,12 +175,16 @@ def _reporter_context(request, ad, forms):
 
 
 def _owner_context(ad, forms):
+    job = Job.objects.filter(ad=ad).first()
+    disputed = job is not None and job.status == Job.Status.DISPUTED
     context = {
-        "job": Job.objects.filter(ad=ad).first(),
-        "applications": ad.applications.select_related("master__master_profile")
-                          .prefetch_related("master__master_profile__professions"),
+        "job": job,
+        "applications": ratings.attach(ad.applications.select_related("master__master_profile")
+                                       .prefetch_related("master__master_profile__professions"), "master"),
         "can_withdraw": ad.can_transition_to(Ad.Status.WITHDRAWN),
-        "can_close": ad.can_transition_to(Ad.Status.DONE),
+        "can_close": ad.can_transition_to(Ad.Status.DONE) and not disputed,
+        "can_complain": job is not None and job.can_complain,
+        "complaint": job.tickets.order_by("-created_at").first() if disputed else None,
     }
     if ad.is_editable:
         # Képek utólagos feltöltése a hirdetés oldaláról (pl. ha egy mester több képet kért).
@@ -394,6 +413,7 @@ def _nearby_masters_page(request, location_form=None, status=200):
     masters = suggestion = None
     if location:
         masters = geo.nearby_masters(location["lat"], location["lng"], radius, names)
+        ratings.attach(masters)
         if not masters:
             suggestion = geo.suggest_radius(location["lat"], location["lng"], radius, names)
     form = location_form or LocationForm(initial={"location_text": (location or {}).get("text", "")})
@@ -488,11 +508,12 @@ def master_detail(request, pk):
     # US-6 "Korábbi munkák": the master's closed jobs with the ad's pictures (photos of the finished work and the
     # ratings come in sprint 3), the newest first; jobs migrated from old ads have no closed_at, they go last.
     past_jobs = (Job.objects.filter(master=profile.user, status=Job.Status.DONE)
-                 .select_related("ad__category").prefetch_related("ad__images")
+                 .select_related("ad__category", "rating").prefetch_related("ad__images")
                  .order_by(F("closed_at").desc(nulls_last=True), "-pk"))
     return render(request, "listings/master_detail.html", {
         "profile": profile, "master": profile.user, "company": company,
         "references": profile.user.reference_images.all(), "past_jobs": past_jobs,
+        "rating": ratings.summary(profile.user), "latest_ratings": ratings.latest(profile.user),
     })
 
 

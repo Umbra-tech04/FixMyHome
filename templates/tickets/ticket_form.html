@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% load fmh i18n %}
+{% block title %}{% translate "Segítség / hibajelentés" %}{% endblock %}
+{% block content %}
+  <div class="page-head"><div>
+    <p class="eyebrow"><a href="{% url 'tickets:my_tickets' %}">{% translate "Saját hibajegyeim" %}</a></p>
+    <h1 class="page-title">{% translate "Segítség / hibajelentés" %}</h1>
+    <p class="page-lead">{% translate "Írd meg, miben segíthetünk, vagy mi nem működik. Az ügyfélszolgálat válaszát a Saját hibajegyeim oldalon látod." %}</p>
+  </div></div>
+  <form method="post" enctype="multipart/form-data" class="form card" novalidate>
+    {% csrf_token %}
+    {% include "listings/_hidden_errors.html" %}
+    {% include "listings/_field.html" with field=form.subject %}
+    {% include "listings/_field.html" with field=form.description %}
+    <div class="form-field{% if form.image.errors %} has-error{% endif %}">
+      <label for="{{ form.image.id_for_label }}">{{ form.image.label }}</label>
+      {{ form.image }}
+      <span class="hint">{% translate "Pl. képernyőkép a hibáról. JPG, PNG, WebP vagy GIF, legfeljebb 5 MB." %}</span>
+      {% for error in form.image.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{% translate "Küldés" %}</button>
+      <a class="btn btn-ghost" href="{% url 'tickets:my_tickets' %}">{% translate "Mégse" %}</a>
+    </div>
+  </form>
+{% endblock %}

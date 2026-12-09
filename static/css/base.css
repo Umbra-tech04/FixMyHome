@@ -178,6 +178,10 @@ img { max-width: 100%; display: block; }
 .pill-distance small { font: 500 .75rem var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--grey); }
 .rating-none { font: .72rem var(--mono); text-transform: uppercase; letter-spacing: .08em; color: var(--grey); }
 .card .rating-none { margin-top: 8px; }
+.rating { font: 700 .8rem var(--mono); letter-spacing: .04em; white-space: nowrap; }
+.rating b { color: var(--cat-villanyszerelo); }
+.rating-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.rating-list .stars, .past-job .stars { color: var(--cat-villanyszerelo); letter-spacing: .1em; }
 
 /* ---------- Gombok: mono, nagybetűs téglalap; a fő gomb fekete+lime nyíllal, hoverkor invertál ---------- */
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: 12px; min-height: 52px; padding: 0 24px; border: var(--b) solid var(--ink); background: transparent; color: var(--ink);
@@ -275,6 +279,7 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .badge-withdrawn, .badge-rejected { --dot: transparent; color: var(--grey); border-color: var(--line); text-decoration: line-through; }
 .badge-withdrawn::before, .badge-rejected::before { outline-color: var(--line); }
 .badge-accepted { --dot: var(--lime); background: var(--ink); color: var(--lime); }
+.badge-disputed { --dot: var(--error); color: var(--error); border-color: var(--error); }
 
 /* ---------- Chipek (a térkép felcsúszó kártyáján) ---------- */
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px; border: 1px solid var(--ink); background: transparent; color: var(--ink); font: 500 .78rem var(--mono); letter-spacing: .1em; text-transform: uppercase; cursor: pointer; text-decoration: none; position: relative; transition: background .15s; }
@@ -431,6 +436,8 @@ fieldset { border: 0; padding: 0; margin: 0; }
 .image-upload .form { max-width: none; }
 .wants-images { font-weight: 700; } /* sima szövegsor, hogy keskeny kártyán az ikon a szöveggel maradjon */
 .wants-images .icon { vertical-align: -3px; margin-right: 6px; }
+.offer-request { display: flex; align-items: center; gap: 12px; margin: 0 0 24px; padding: 14px 16px; background: var(--white); border: var(--b) solid var(--ink); }
+.dispute-note { margin: 16px 0 0; padding: 12px 16px; border: var(--b) solid var(--error); background: var(--white); }
 /* Helyszíni megtekintés (US-8): a jelentkezés kártyáján és a mester oldalsávjában */
 .inspection { margin: 12px 0; padding-top: 12px; border-top: 1px solid var(--ink); }
 .inspection .icon { vertical-align: -3px; margin-right: 6px; }
@@ -458,6 +465,12 @@ img.avatar { object-fit: cover; padding: 0; }
 .detail-list dt { font-weight: 700; }
 .detail-list dd { margin: 0; }
 .detail-bio { margin: 0; }
+.ticket-messages { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 12px; }
+.ticket-message { max-width: 720px; padding: 12px 16px; background: var(--white); border: var(--b) solid var(--ink); }
+.ticket-message.is-mine { justify-self: end; background: var(--soft); }
+.ticket-message p { margin: 0; }
+.ticket-message .meta { margin-bottom: 6px; color: var(--grey); font-size: .85rem; }
+.ticket-history { margin: 0 0 24px; padding-left: 20px; display: grid; gap: 6px; }
 .detail-masters { list-style: none; padding: 0; display: grid; gap: 12px; }
 .detail-masters .mrow-name { margin: 0 0 4px; }
 .past-jobs { list-style: none; padding: 0; display: grid; gap: 12px; }

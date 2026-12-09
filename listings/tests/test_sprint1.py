@@ -370,7 +370,7 @@ class ServiceSearchTests(TestCase):
         session.save()
         response = self.client.get(reverse("listings:nearby_masters"), {"kat": "Festő"})
         self.assertContains(response, "Szobafestés")
-        self.assertContains(response, f'{reverse("listings:ad_create")}?kat={painter.pk}"')
+        self.assertContains(response, f'{reverse("listings:ad_create")}?kat={painter.pk}&amp;mester=')
 
     def test_each_category_counts_from_its_own_area(self):
         self.make_service("Szobafestés")

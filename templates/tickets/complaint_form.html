@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load fmh i18n %}
+{% block title %}{% translate "Probléma van" %}{% endblock %}
+{% block content %}
+  <div class="page-head"><div>
+    <p class="eyebrow"><a href="{% url 'listings:ad_detail' ad.pk %}">← {{ ad.title }}</a></p>
+    <h1 class="page-title">{% translate "Probléma van" %}</h1>
+    <p class="page-lead">{% blocktranslate with name=job.master.name %}Nem vagy elégedett {{ name }} munkájával? Írd le, mi a gond. A panaszból hibajegy lesz az ügyfélszolgálatnak, a munka vitatott lesz, és amíg nem döntenek, nem zárható le. A mester e-mailben értesítést kap.{% endblocktranslate %}</p>
+  </div></div>
+  <form method="post" enctype="multipart/form-data" class="form card" novalidate>
+    {% csrf_token %}
+    {% include "listings/_hidden_errors.html" %}
+    {% include "listings/_field.html" with field=form.description %}
+    <div class="form-field{% if form.image.errors %} has-error{% endif %}">
+      <label for="{{ form.image.id_for_label }}">{{ form.image.label }}</label>
+      {{ form.image }}
+      <span class="hint">{% translate "Pl. fénykép a hibáról. JPG, PNG, WebP vagy GIF, legfeljebb 5 MB." %}</span>
+      {% for error in form.image.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{% translate "Panasz küldése" %}</button>
+      <a class="btn btn-ghost" href="{% url 'listings:ad_detail' ad.pk %}">{% translate "Mégse" %}</a>
+    </div>
+  </form>
+{% endblock %}

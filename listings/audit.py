@@ -10,7 +10,7 @@ from listings.models import DeletionLog
 
 OWN_DELETION = "Saját törlés"
 ADMIN_DELETION = "Törlés az admin felületen"
-LOGGED_APPS = {"accounts", "listings"}
+LOGGED_APPS = {"accounts", "listings", "tickets"}
 SECRET_FIELDS = {"password"}
 # Azok a mezők, amelyeknek a modellben nincs magyar nevük.
 FIELD_LABELS = {
@@ -89,4 +89,4 @@ class LoggedDeleteAdminMixin:
         if objs:
             for item in _with_related(objs):
                 record_deletion(request.user, item, ADMIN_DELETION)
-        super().delete_queryset(request, queryset)
+        super().delete_queryset(request, queryset)

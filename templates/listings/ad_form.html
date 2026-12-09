@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% load i18n %}
+{% load fmh i18n %}
 {% block title %}{% if ad %}{% translate "Hirdetés szerkesztése" %}{% else %}{% translate "Hirdetés feladása" %}{% endif %}{% endblock %}
 {% block content %}
   <div class="page-head"><div>
@@ -10,6 +10,10 @@
   <form method="post" enctype="multipart/form-data" class="form form-wide" novalidate>
     {% csrf_token %}
     {% include "listings/_hidden_errors.html" %}
+    {% if requested_master and not ad %}
+      <input type="hidden" name="mester" value="{{ requested_master.pk }}">
+      <p class="offer-request">{% avatar requested_master.name "avatar-sm" requested_master.avatar_url %}<span>{% blocktranslate with name=requested_master.name %}Ajánlatot kérsz tőle: <b>{{ name }}</b>. A hirdetés feladása után értesítjük, és jelentkezhet rá.{% endblocktranslate %} <a href="{% url 'listings:master_detail' requested_master.pk %}">{% translate "Adatlap" %}</a></span></p>
+    {% endif %}
     <section class="sec"><span class="sec-no" aria-hidden="true">01</span><div>
       <h2>{% translate "Mi a gond?" %}</h2>
       {% include "listings/_field.html" with field=form.title %}

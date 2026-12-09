@@ -13,7 +13,10 @@ from accounts.models import Company, CompanyStatus, MasterProfile, Role, User
 from accounts.tokens import company_invitation_token_digest
 from listings.audit import delete_with_log
 from listings.geo import CITIES
-from listings.models import CATEGORY_NAMES, Ad, AdImage, Application, Category, DeletionLog, Job, Report, ServiceListing
+from listings.models import (
+    CATEGORY_NAMES, Ad, AdImage, Application, Category, DeletionLog, Job, Rating, Report, ServiceListing,
+)
+from tickets.models import Ticket, TicketMessage, TicketStatusChange
 
 PASSWORD = "test1234"
 
@@ -134,6 +137,25 @@ DELETED_AD = ("Olcsó tetőjavítás, hívjon most!", "Akciós tetőjavítás, c
               "Burkoló", "Szabadka")
 DELETION_REASON = "Reklám, nem valódi munka (bemutató adat)."
 
+RATINGS = [
+    ("Villanyóra-szekrény cseréje", 5, "Gyors, precíz munka, a régi szekrényt is elvitte. Csak ajánlani tudom!"),
+]
+
+TICKETS = [
+    (CUSTOMER, "Nem kapok értesítést a jelentkezésekről",
+     "Két napja adtam fel hirdetést, a mesterek jelentkeztek, de e-mailt egyiről sem kaptam.",
+     Ticket.Status.NEW, None, []),
+    ("villanyszerelo@fixmyhome.test", "Rossz időpont látszik a naptárban",
+     "A „Kiégett a konyhai biztosíték” munkát áthelyeztem, de a hirdető szerint a régi időpontot látja.",
+     Ticket.Status.IN_PROGRESS, "Kiégett a konyhai biztosíték",
+     [(SUPPORT, "Köszönjük a jelzést, utánanézünk. Melyik napra helyezted át a munkát?"),
+      ("villanyszerelo@fixmyhome.test", "Holnapra, 10 órára.")]),
+    (CUSTOMER, "Számlát kérnék a lezárt munkáról",
+     "A villanyóra-szekrény cseréjéről kérnék számlát, hogyan tudom elérni a mestert?",
+     Ticket.Status.CLOSED, "Villanyóra-szekrény cseréje",
+     [(SUPPORT, "A mester elérhetősége az adatlapján látszik, a számlát tőle tudod kérni. A hibajegyet lezárjuk.")]),
+]
+
 
 class Command(BaseCommand):
     help = ("Bemutató adatok (csak helyi gépen!): tesztfiókok (jelszó: test1234), mesterek több szakmával, cégek, "
@@ -170,6 +192,8 @@ class Command(BaseCommand):
         self.seed_applications_and_jobs()
         self.seed_services()
         self.seed_moderation()
+        self.seed_tickets()
+        self.seed_ratings()
         self.stdout.write(self.style.SUCCESS(f"Kész. Tesztfiókok jelszava: {PASSWORD}"))
 
     def seed_accounts(self):
@@ -276,3 +300,25 @@ class Command(BaseCommand):
                                      category=self.categories[category], location_text=city, latitude=lat,
                                      longitude=lng)
             delete_with_log(self.support, spam, DELETION_REASON)
+
+    def seed_tickets(self):
+        for email, subject, description, status, ad_title, replies in TICKETS:
+            ticket, created = Ticket.objects.get_or_create(
+                author=User.objects.get(email=email), subject=subject, defaults={
+                    "description": description, "status": status,
+                    "job": Job.objects.filter(ad=self.ads[ad_title]).first() if ad_title else None,
+                },
+            )
+            if created:
+                for author, body in replies:
+                    TicketMessage.objects.create(ticket=ticket, author=User.objects.get(email=author), body=body)
+                steps = list(Ticket.Status)[:list(Ticket.Status).index(status) + 1]
+                for old, new in zip(steps, steps[1:]):
+                    TicketStatusChange.objects.create(ticket=ticket, old_status=old, new_status=new,
+                                                      changed_by=self.support)
+
+    def seed_ratings(self):
+        for title, stars, comment in RATINGS:
+            job = Job.objects.filter(ad=self.ads[title], status=Job.Status.DONE).first()
+            if job:
+                Rating.objects.get_or_create(job=job, defaults={"stars": stars, "comment": comment})

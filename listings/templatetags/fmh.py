@@ -3,7 +3,9 @@ from django import template
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.html import format_html
+from django.utils.formats import number_format
 from django.utils.safestring import mark_safe
+from django.utils.translation import gettext, ngettext
 
 from listings.pricing import format_price
 
@@ -52,6 +54,21 @@ def service_price(service):
     "3 000 din/óra", "3 000 din/óra-tól" or "Ár egyeztetés alapján"."""
     return format_price(getattr(service, "price_amount", None), getattr(service, "price_unit", None),
                         getattr(service, "price_from", False))
+
+
+@register.filter
+def stars(value):
+    value = max(0, min(5, int(value)))
+    return "★" * value + "☆" * (5 - value)
+
+
+@register.simple_tag
+def rating(summary):
+    if not summary or not summary.count:
+        return format_html('<span class="rating-none">{}</span>', gettext("Még nincs értékelés"))
+    count = ngettext("%(count)d értékelés", "%(count)d értékelés", summary.count) % {"count": summary.count}
+    return format_html('<span class="rating" title="{}"><b aria-hidden="true">★</b> {} <span class="muted">· {}</span></span>',
+                       gettext("Átlagos értékelés"), number_format(summary.average, 1), count)
 
 
 @register.simple_tag

@@ -1,0 +1,233 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-09 19:40+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: sr_Latn\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+#: apps.py:8
+msgid "Hibajegyek"
+msgstr "Tiketi"
+
+#: models.py:15
+msgid "Új"
+msgstr "Nov"
+
+#: models.py:16
+msgid "Folyamatban"
+msgstr "U toku"
+
+#: models.py:17
+msgid "Lezárva"
+msgstr "Zatvoren"
+
+#: models.py:32
+msgid "küldte"
+msgstr "poslao/la"
+
+#: models.py:35
+msgid "munka"
+msgstr "posao"
+
+#: models.py:36
+msgid "tárgy"
+msgstr "naslov"
+
+#: models.py:37
+msgid "leírás"
+msgstr "opis"
+
+#: models.py:38
+msgid "kép"
+msgstr "slika"
+
+#: models.py:39
+msgid "állapot"
+msgstr "status"
+
+#: models.py:40
+msgid "beküldve"
+msgstr "poslato"
+
+#: models.py:41
+msgid "módosítva"
+msgstr "izmenjeno"
+
+#: models.py:46
+msgid "Érvénytelen állapot."
+msgstr "Nevažeći status."
+
+#: models.py:47
+msgid "A tárgy nem lehet üres."
+msgstr "Naslov ne može biti prazan."
+
+#: models.py:48
+msgid "A leírás nem lehet üres."
+msgstr "Opis ne može biti prazan."
+
+#: models.py:51 models.py:70
+msgid "hibajegy"
+msgstr "tiket"
+
+#: models.py:52
+msgid "hibajegyek"
+msgstr "tiketi"
+
+#: models.py:73
+msgid "írta"
+msgstr "napisao/la"
+
+#: models.py:74
+msgid "üzenet"
+msgstr "poruka"
+
+#: models.py:75
+msgid "mikor"
+msgstr "kada"
+
+#: models.py:79
+msgid "Az üzenet nem lehet üres."
+msgstr "Poruka ne može biti prazna."
+
+#: models.py:80
+msgid "hibajegy-üzenet"
+msgstr "poruka tiketa"
+
+#: models.py:81
+msgid "hibajegy-üzenetek"
+msgstr "poruke tiketa"
+
+#: forms.py:15
+msgid "Tárgy"
+msgstr "Naslov"
+
+#: forms.py:15
+msgid "Mi a gond?"
+msgstr "U čemu je problem?"
+
+#: forms.py:15
+msgid "Kép (nem kötelező)"
+msgstr "Slika (nije obavezno)"
+
+#: forms.py:17
+msgid "Pl. Nem kapok e-mailt a jelentkezésekről"
+msgstr "Npr. Ne dobijam imejl o prijavama"
+
+#: forms.py:19
+msgid "Írd le, mi történt, és mit vártál."
+msgstr "Opiši šta se desilo i šta si očekivao/la."
+
+#: forms.py:38
+msgid "Üzenet"
+msgstr "Poruka"
+
+#: forms.py:45
+msgid "Írj üzenetet."
+msgstr "Napiši poruku."
+
+#: views.py:30
+msgid "Elküldtük a hibajegyet az ügyfélszolgálatnak. A válaszokat itt látod."
+msgstr "Tiket je poslat korisničkoj podršci. Odgovore vidiš ovde."
+
+#: views.py:64
+msgid ""
+"Lezárt hibajegyre nem írhatsz. Ha a gond megmaradt, küldj új hibajegyet."
+msgstr ""
+"Ne možeš da pišeš na zatvoren tiket. Ako problem i dalje postoji, pošalji "
+"novi tiket."
+
+#: views.py:72
+msgid "Az üzenetet elküldtük."
+msgstr "Poruka je poslata."
+
+#: forms.py:52
+msgid "Új állapot"
+msgstr "Novi status"
+
+#: forms.py:53
+msgid "Indoklás"
+msgstr "Obrazloženje"
+
+#: forms.py:54
+msgid "Lezárt hibajegy újranyitásakor kötelező."
+msgstr "Obavezno kada se zatvoren tiket ponovo otvara."
+
+#: forms.py:65 models.py:94
+msgid "A lezárt hibajegy újranyitásához add meg az okát."
+msgstr "Da bi ponovo otvorio/la zatvoren tiket, navedi razlog."
+
+#: models.py:91
+#, python-format
+msgid "Ez az állapotváltás nem lehetséges: %(current)s → %(target)s."
+msgstr "Ova promena statusa nije moguća: %(current)s → %(target)s."
+
+#: models.py:129
+msgid "régi állapot"
+msgstr "stari status"
+
+#: models.py:130
+msgid "új állapot"
+msgstr "novi status"
+
+#: models.py:132
+msgid "módosította"
+msgstr "izmenio/la"
+
+#: models.py:133
+msgid "indoklás"
+msgstr "obrazloženje"
+
+#: models.py:144
+msgid "Az új állapot nem lehet ugyanaz, mint a régi."
+msgstr "Novi status ne može biti isti kao stari."
+
+#: models.py:147
+msgid "állapotváltás"
+msgstr "promena statusa"
+
+#: models.py:148
+msgid "állapotváltások"
+msgstr "promene statusa"
+
+#: views.py:113
+#, python-format
+msgid "A hibajegy állapota: %(status)s."
+msgstr "Status tiketa: %(status)s."
+
+#: forms.py:41
+msgid "Mi nem jó a munkával?"
+msgstr "Šta nije u redu sa poslom?"
+
+#: forms.py:43
+msgid "Pl. a csap továbbra is csöpög."
+msgstr "Npr. slavina i dalje curi."
+
+#: views.py:94
+#, python-format
+msgid "Panasz: %(title)s"
+msgstr "Žalba: %(title)s"
+
+#: views.py:104 views.py:112
+msgid "Erre a munkára most nem tehetsz panaszt."
+msgstr "Na ovaj posao trenutno ne možeš da uložiš žalbu."
+
+#: views.py:118
+msgid ""
+"A panaszodat továbbítottuk az ügyfélszolgálatnak. Amíg nem döntenek, a munka "
+"nem zárható le."
+msgstr ""
+"Tvoja žalba je prosleđena korisničkoj podršci. Dok ne odluče, posao se ne "
+"može zatvoriti."

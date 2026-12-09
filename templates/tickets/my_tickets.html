@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load fmh i18n %}
+{% block title %}{% translate "Saját hibajegyeim" %}{% endblock %}
+{% block content %}
+  <div class="page-head"><div>
+    <p class="eyebrow">{% translate "Segítség" %}</p>
+    <h1 class="page-title">{% translate "Saját hibajegyeim" %}</h1>
+    <p class="page-lead">{% translate "Az ügyfélszolgálatnak küldött hibajegyeid, a legújabb elöl. Nyisd meg, hogy lásd a válaszokat." %}</p>
+  </div>
+  <a class="btn btn-primary" href="{% url 'tickets:ticket_create' %}">{% icon "plus" %}{% translate "Új hibajelentés" %}</a>
+  </div>
+  {% if tickets %}
+    <ul class="card-list one-col">
+      {% for ticket in tickets %}
+        <li class="card ticket-card" style="--i: {{ forloop.counter0 }}">
+          <div class="card-top">
+            <div>
+              <span class="trade-label">#{{ ticket.pk }}{% if ticket.job %} · {% translate "Munka" %}: {{ ticket.job.ad.title }}{% endif %}</span>
+              <h3><a href="{% url 'tickets:ticket_detail' ticket.pk %}">{{ ticket.subject }}</a></h3>
+            </div>
+          </div>
+          <p class="card-desc">{{ ticket.description }}</p>
+          <div class="card-facts">
+            <span>{% icon "clock" %} <time datetime="{{ ticket.created_at|date:'c' }}">{{ ticket.created_at|job_time }}</time></span>
+          </div>
+          <div class="card-actions">
+            {% include "tickets/_ticket_badge.html" %}
+            <a class="btn btn-secondary btn-sm" href="{% url 'tickets:ticket_detail' ticket.pk %}">{% translate "Megnyitás" %}<span class="sr-only">: {{ ticket.subject }}</span></a>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="empty-state">
+      {% icon "inbox" %}
+      <h3>{% translate "Még nincs hibajegyed" %}</h3>
+      <p>{% translate "Ha valami nem működik, vagy segítség kell, írj az ügyfélszolgálatnak." %}</p>
+      <a class="btn btn-secondary" href="{% url 'tickets:ticket_create' %}">{% translate "Segítség / hibajelentés" %}</a>
+    </div>
+  {% endif %}
+{% endblock %}

@@ -6,7 +6,9 @@
     <p class="eyebrow">{% translate "Mester adatlap" %}</p>
     <h1 class="page-title detail-name">{% avatar master.name "avatar-lg" master.avatar_url %}{{ master.name }}</h1>
     <p class="page-lead">{{ profile.professions.all|join:" · " }} · {% if profile.is_available %}{% translate "Most elérhető" %}{% else %}{% translate "Most nem elérhető" %}{% endif %}</p>
-  </div></div>
+  </div>
+  {% if user.role == "user" %}{% with trade=profile.professions.all|first %}<a class="btn btn-primary" href="{% url 'listings:ad_create' %}?{% if trade %}kat={{ trade.pk }}&amp;{% endif %}mester={{ master.pk }}">{% translate "Ajánlatot kérek" %}</a>{% endwith %}{% endif %}
+  </div>
 
   <section class="card detail-card">
     <dl class="detail-list">
@@ -18,11 +20,23 @@
         <dd>{% if company %}<a href="{% url 'listings:company_detail' company.pk %}">{{ company.name }}</a>{% else %}{{ profile.company.name }}{% endif %}</dd>
       {% endif %}
       <dt>{% translate "Elérhetőség" %}</dt><dd>{{ profile.contact|default:"–" }}</dd>
-      <dt>{% translate "Értékelés" %}</dt><dd class="rating-none">{% translate "Még nincs értékelés" %}</dd>
+      <dt>{% translate "Értékelés" %}</dt><dd>{% rating rating %}</dd>
     </dl>
     <h2 class="section-title">{% translate "Bemutatkozás" %}</h2>
     {% if profile.bio %}<p class="detail-bio">{{ profile.bio|linebreaksbr }}</p>{% else %}<p class="muted">{% translate "A mester még nem írt bemutatkozást." %}</p>{% endif %}
   </section>
+
+  {% if latest_ratings %}
+    <h2 class="section-title">{% blocktranslate count n=rating.count %}Értékelések ({{ n }}){% plural %}Értékelések ({{ n }}){% endblocktranslate %}</h2>
+    <ul class="rating-list">
+      {% for item in latest_ratings %}
+        <li class="card">
+          <p><span class="stars" aria-hidden="true">{{ item.stars|stars }}</span> <span class="sr-only">{% blocktranslate with n=item.stars %}{{ n }} csillag{% endblocktranslate %}</span> · <b>{{ item.job.ad.owner.name }}</b> · <span class="muted">{{ item.created_at|date:"SHORT_DATE_FORMAT" }} · {{ item.job.ad.title }}</span></p>
+          {% if item.comment %}<p>„{{ item.comment }}”</p>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
 
   {# Lezárt munkák a hirdetés képeivel; a kész munkáról készült fotók és az értékelés a 3. sprintben jönnek. #}
   <h2 class="section-title">{% blocktranslate with n=past_jobs|length %}Korábbi munkák ({{ n }}){% endblocktranslate %}</h2>
@@ -38,7 +52,11 @@
               {% if images|length > 4 %}<li class="ref-more">+{{ images|length|add:"-4" }}</li>{% endif %}
             </ul>
           {% endif %}{% endwith %}
-          <p class="rating-none">{% translate "Még nincs értékelés" %}</p>
+          {% if job.rating %}
+            <p><span class="stars" aria-hidden="true">{{ job.rating.stars|stars }}</span> <span class="sr-only">{% blocktranslate with n=job.rating.stars %}{{ n }} csillag{% endblocktranslate %}</span>{% if job.rating.comment %} „{{ job.rating.comment }}”{% endif %}</p>
+          {% else %}
+            <p class="rating-none">{% translate "Még nincs értékelés" %}</p>
+          {% endif %}
         </li>
       {% endfor %}
     </ul>

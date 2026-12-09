@@ -1,0 +1,1 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with name=customer_name %}{{ site_name }}: {{ name }} ajánlatot kér tőled{% endblocktranslate %}{% endautoescape %}

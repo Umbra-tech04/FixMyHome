@@ -140,9 +140,11 @@ class Ad(models.Model):
         with transaction.atomic():
             self._lock_and_refresh_status()
             self.transition_to(self.Status.DONE)
-            self.save(update_fields=["status"])
             # Locked, so a master starting the job at the same moment waits for this and then sees it done.
             job = Job.objects.select_for_update().filter(ad=self).first()
+            if job and job.status == Job.Status.DISPUTED:
+                raise ValidationError(_("A munka vitatott: amíg az ügyfélszolgálat nem dönt, nem zárható le."))
+            self.save(update_fields=["status"])
             if job and job.status != Job.Status.DONE:
                 job.close()
 
@@ -164,6 +166,7 @@ class JobStatus(models.TextChoices):
     ASSIGNED = "assigned", _("Elvállalva")
     IN_PROGRESS = "in_progress", _("Folyamatban")
     DONE = "done", _("Lezárva")
+    DISPUTED = "disputed", _("Vitatott")
 
 
 class Job(models.Model):
@@ -174,13 +177,14 @@ class Job(models.Model):
 
     # Only forward, one step at a time; done is final.
     TRANSITIONS = {
-        Status.ASSIGNED: {Status.IN_PROGRESS},
-        Status.IN_PROGRESS: {Status.DONE},
+        Status.ASSIGNED: {Status.IN_PROGRESS, Status.DISPUTED},
+        Status.IN_PROGRESS: {Status.DONE, Status.DISPUTED},
     }
     BADGE_CLASSES = {
         Status.ASSIGNED: "badge-accepted",
         Status.IN_PROGRESS: "badge-progress",
         Status.DONE: "badge-closed",
+        Status.DISPUTED: "badge-disputed",
     }
 
     # CASCADE for both is provisional: deletion rules are an open team decision (see the README).
@@ -226,6 +230,14 @@ class Job(models.Model):
         self.transition_to(self.Status.IN_PROGRESS)
         self.save(update_fields=["status"])
 
+    def dispute(self):
+        self.transition_to(self.Status.DISPUTED)
+        self.save(update_fields=["status"])
+
+    @property
+    def can_complain(self):
+        return self.can_transition_to(self.Status.DISPUTED)
+
     def close(self):
         """The owner confirms the work: closed now, and a job the master has not started yet walks through
         both steps (so the order is kept), saved once."""
@@ -246,6 +258,29 @@ class Job(models.Model):
     @property
     def badge_class(self):
         return self.BADGE_CLASSES[self.status]
+
+
+class Rating(models.Model):
+    MIN_STARS, MAX_STARS = 1, 5
+
+    job = models.OneToOneField(Job, on_delete=models.CASCADE, related_name="rating", verbose_name=_("munka"))
+    stars = models.PositiveSmallIntegerField(_("csillag"))
+    comment = models.TextField(_("vélemény"), blank=True)
+    created_at = models.DateTimeField(_("mikor"), auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(stars__gte=1, stars__lte=5), name="listings_rating_stars_range",
+                violation_error_message=_("Az értékelés 1 és 5 csillag között lehet."),
+            ),
+        ]
+        verbose_name = _("értékelés")
+        verbose_name_plural = _("értékelések")
+
+    def __str__(self):
+        return f"{self.job}: {self.stars}★"
 
 
 IMAGE_MAX_SIDE = 1600
@@ -574,4 +609,4 @@ class Report(models.Model):
         verbose_name_plural = _("jelentések")
 
     def __str__(self):
-        return f"{self.ad} – {'kép' if self.image_id else 'hirdetés'}: {self.get_reason_display()}"
+        return f"{self.ad} – {'kép' if self.image_id else 'hirdetés'}: {self.get_reason_display()}"
