@@ -1,0 +1,12 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with name=user.name %}Szia, {{ name }}!{% endblocktranslate %}
+
+{% if closed %}{% blocktranslate with title=ad.title %}Az ügyfélszolgálat döntött a(z) „{{ title }}” vitatott munkáról: a munka rendben van, ezért lezártuk. A hirdető most már értékelheti a mestert.{% endblocktranslate %}{% elif is_master %}{% blocktranslate with title=ad.title %}Az ügyfélszolgálat döntött a(z) „{{ title }}” vitatott munkáról: a munkát visszaküldte hozzád javításra. A munka újra Folyamatban van.{% endblocktranslate %}{% else %}{% blocktranslate with title=ad.title %}Az ügyfélszolgálat döntött a(z) „{{ title }}” vitatott munkáról: a munkát visszaküldte a mesternek javításra. A munka újra Folyamatban van.{% endblocktranslate %}{% endif %}
+
+{% translate "Az ügyfélszolgálat indoklása:" %}
+{{ reason }}
+
+{% translate "A hirdetés:" %} {{ ad_url }}
+
+{% translate "Üdvözlettel:" %}
+{{ site_name }}
+{% endautoescape %}

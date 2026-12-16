@@ -20,6 +20,23 @@
     {% if ticket.image %}<p><a href="{{ ticket.image.url }}"><img class="report-thumb" src="{{ ticket.image.url }}" alt="{% translate "A hibajegyhez csatolt kép" %}"></a></p>{% endif %}
   </section>
 
+  {% if decision_form %}
+    <section class="card" id="dontes" aria-labelledby="dontes-cim">
+      <h2 class="eyebrow" id="dontes-cim">{% translate "Döntés a vitatott munkáról" %}</h2>
+      <p class="muted">{% translate "A döntésről a hirdető és a mester is e-mailt kap. Indoklás nélkül nem lehet dönteni." %}</p>
+      <form method="post" action="{% url 'tickets:ticket_dispute_decision' ticket.pk %}" class="form" novalidate>
+        {% csrf_token %}
+        {% for error in decision_form.non_field_errors %}<p class="form-alert" role="alert">{{ error }}</p>{% endfor %}
+        {% for error in decision_form.decision.errors %}<p class="form-alert" role="alert">{{ error }}</p>{% endfor %}
+        {% include "listings/_field.html" with field=decision_form.reason %}
+        <div class="form-actions">
+          <button type="submit" name="decision" value="close" class="btn btn-primary">{% translate "A munka rendben, lezárható" %}</button>
+          <button type="submit" name="decision" value="return" class="btn btn-secondary">{% translate "Vissza a mesterhez javításra" %}</button>
+        </div>
+      </form>
+    </section>
+  {% endif %}
+
   {% if status_form %}
     <section class="card" id="allapot" aria-labelledby="allapot-cim">
       <h2 class="eyebrow" id="allapot-cim">{% translate "Állapot váltása" %}</h2>
@@ -38,6 +55,9 @@
     <li><time datetime="{{ ticket.created_at|date:'c' }}">{{ ticket.created_at|job_time }}</time> · {% translate "Beküldve" %} <span class="badge badge-open">{% translate "Új" %}</span></li>
     {% for change in history %}
       <li><time datetime="{{ change.created_at|date:'c' }}">{{ change.created_at|job_time }}</time> · {% if change.is_reopen %}{% translate "Újranyitva" %}{% else %}{% translate "Állapotváltás" %}{% endif %}: {{ change.get_old_status_display }} → <b>{{ change.get_new_status_display }}</b>{% if not is_sender %} · {{ change.changed_by.name|default:_("Törölt fiók") }}{% endif %}{% if change.reason %}<br><span class="muted">{% translate "Indoklás" %}: {{ change.reason }}</span>{% endif %}</li>
+    {% endfor %}
+    {% for decision in decisions %}
+      <li><time datetime="{{ decision.created_at|date:'c' }}">{{ decision.created_at|job_time }}</time> · {% translate "Döntés a vitatott munkáról" %}: <b>{{ decision.get_decision_display }}</b>{% if not is_sender %} · {{ decision.decided_by.name|default:_("Törölt fiók") }}{% endif %}<br><span class="muted">{% translate "Indoklás" %}: {{ decision.reason }}</span></li>
     {% endfor %}
   </ol>
 

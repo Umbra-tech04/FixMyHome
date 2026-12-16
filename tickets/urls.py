@@ -10,6 +10,7 @@ urlpatterns = [
     path("hibajegyek/<int:pk>/", views.ticket_detail, name="ticket_detail"),
     path("hibajegyek/<int:pk>/uzenet/", views.ticket_message, name="ticket_message"),
     path("hibajegyek/<int:pk>/allapot/", views.ticket_status, name="ticket_status"),
+    path("hibajegyek/<int:pk>/dontes/", views.ticket_dispute_decision, name="ticket_dispute_decision"),
     path("hirdetes/<int:pk>/panasz/", views.complain, name="complain"),
     path("ugyfelszolgalat/hibajegyek/", views.support_tickets, name="support_tickets"),
 ]

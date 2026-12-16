@@ -1,7 +1,7 @@
 from django.contrib import admin
 
 from listings.audit import LoggedDeleteAdminMixin
-from tickets.models import Ticket, TicketMessage, TicketStatusChange
+from tickets.models import DisputeDecision, Ticket, TicketMessage, TicketStatusChange
 
 
 class TicketMessageInline(admin.TabularInline):
@@ -23,6 +23,17 @@ class TicketStatusChangeInline(admin.TabularInline):
         return False
 
 
+class DisputeDecisionInline(admin.TabularInline):
+    model = DisputeDecision
+    extra = 0
+    fields = ("created_at", "decision", "decided_by", "reason")
+    readonly_fields = fields
+    can_delete = False
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Ticket)
 class TicketAdmin(LoggedDeleteAdminMixin, admin.ModelAdmin):
     list_display = ("pk", "subject", "author", "job", "status", "created_at")
@@ -30,4 +41,4 @@ class TicketAdmin(LoggedDeleteAdminMixin, admin.ModelAdmin):
     search_fields = ("subject", "description", "author__email")
     raw_id_fields = ("author", "job")
     readonly_fields = ("created_at", "updated_at")
-    inlines = [TicketMessageInline, TicketStatusChangeInline]
+    inlines = [TicketMessageInline, TicketStatusChangeInline, DisputeDecisionInline]
