@@ -111,6 +111,11 @@ def job_times(today):
         "Villanyóra-szekrény cseréje": (monday, 8),
         "Kiégett a konyhai biztosíték": (tomorrow, 10),
         "Kábelezés a garázsban": (tomorrow, 14),
+        # A 3. sprint munkái (lezárt és vitatott): a hét hétfőjén, más órában, mint a fentiek; ezek nem foglalnak.
+        "Hálószoba kifestése": (monday, 9),
+        "Fürdőkád csaptelepének cseréje": (monday, 10),
+        "Konnektor cseréje a konyhában": (monday, 13),
+        "Fürdőszobai villanyszerelés": (monday, 15),
     }
 
 

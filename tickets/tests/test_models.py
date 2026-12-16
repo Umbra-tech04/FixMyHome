@@ -105,8 +105,9 @@ class TicketSeedTests(SeedTestCase):
     def test_seed_loads_tickets_in_every_state_once(self):
         self.seed()
         self.seed()
-        self.assertEqual(Ticket.objects.count(), 3)
+        self.assertEqual(Ticket.objects.count(), 4)
         self.assertEqual(set(Ticket.objects.values_list("status", flat=True)), set(Ticket.Status.values))
-        self.assertEqual(TicketMessage.objects.count(), 3)
+        self.assertEqual(TicketMessage.objects.count(), 5)
+        self.assertTrue(Ticket.objects.filter(job__status=Job.Status.DISPUTED).exists())
         self.assertTrue(Ticket.objects.filter(job__isnull=False).exists())
         self.assertTrue(Ticket.objects.filter(author__role=Role.MASTER).exists())

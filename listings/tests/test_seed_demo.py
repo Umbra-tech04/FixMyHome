@@ -87,7 +87,7 @@ class SeedDemoTests(SeedTestCase):
         counts = self.counts()
         self.seed()
         self.assertEqual(self.counts(), counts)
-        self.assertEqual(counts, [9, 4, 11, 6, 6, 4, 12])
+        self.assertEqual(counts, [9, 4, 15, 6, 6, 8, 12])
 
     def test_every_seeded_row_passes_the_rule_checks(self):
         # The database already refused any breaking row; this also runs the same rules through Django's
@@ -149,7 +149,7 @@ class SeedJobsTests(SeedTestCase):
     def test_all_three_states_are_there_with_a_time_each(self):
         self.seed(self.WEDNESDAY)
         self.assertEqual(set(Job.objects.values_list("status", flat=True)),
-                         {Job.Status.ASSIGNED, Job.Status.IN_PROGRESS, Job.Status.DONE})
+                         {Job.Status.ASSIGNED, Job.Status.IN_PROGRESS, Job.Status.DONE, Job.Status.DISPUTED})
         self.assertEqual(Job.objects.filter(scheduled_at__isnull=True).count(), 0)
         self.assertEqual(self.job("Lámpák cseréje az irodában").status, Job.Status.IN_PROGRESS)
         self.assertEqual(self.job("Villanyóra-szekrény cseréje").status, Job.Status.DONE)
