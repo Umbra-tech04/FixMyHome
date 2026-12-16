@@ -1,0 +1,25 @@
+{% load static fmh %}<!DOCTYPE html>
+{# Cached once by the service worker and shown in either language, so it says everything in both. #}
+<html lang="hu">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Nincs internet · Nema interneta – FixMyHome</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="{% static 'vendor/fonts.css' %}">
+  <link rel="stylesheet" href="{% static 'css/base.css' %}">
+</head>
+<body class="offline">
+  <main class="v2-main auth">
+    <div class="card">
+      <p class="offline-logo">{% icon "logo" %}<span>FixMy<b>Home</b></span></p>
+      <div class="page-head"><div>
+        <h1 class="page-title">Nincs internet</h1>
+        <p class="page-lead">Úgy tűnik, most nincs kapcsolat. Ellenőrizd a wifit vagy a mobilnetet, és próbáld újra.</p>
+        <p class="page-lead" lang="sr-latn"><strong>Nema interneta.</strong> Izgleda da trenutno nema veze. Proveri Wi-Fi ili mobilni internet i pokušaj ponovo.</p>
+      </div></div>
+      <a class="btn btn-primary btn-block" href="">Újra / Pokušaj ponovo</a>
+    </div>
+  </main>
+</body>
+</html>
