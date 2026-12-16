@@ -6,6 +6,7 @@
                                         alapból beküldi a formot, data-geolocate="fill" esetén csak kitölti
      #map[data-lat][data-lng][data-radius]  Leaflet-térkép a középponttal és a körzettel
      [data-map-item][data-lat][data-lng][data-title][data-pin]  a lista eleme jelölőként; kattintásra a másolata a felcsúszó lapon
+     .view-switch button[value=list|map]  mobilon a .split[data-view] lista vagy térkép nézete
      select, input[list]                saját V2 lenyíló (combobox + listbox); a natív mező marad, az küldi az értéket
      input[type=file][data-preview]     nagy, lapozható képelőnézet (a .preview a mező után jön létre); a label.dropzone-ra húzható
      [data-gallery] a[data-gallery-item]  képnézegető: nagyítás, lapozás nyilakkal, billentyűvel és húzással
@@ -82,6 +83,7 @@
   // Térkép a lista mellett. A középpont és a körzet a #map data-lat/-lng/-radius attribútumaiból jön, a jelölők a lista
   // [data-map-item] elemeiből (data-lat, data-lng, data-title, data-pin). Jelölőre kattintva a felcsúszó lapon a lista
   // elemének másolata látszik: ugyanaz a kártya, ugyanazok a linkek és gombok.
+  let leafletMap; // az initMap tölti ki; a nézetváltó ezzel számoltatja újra a térkép méretét
   function initMap() {
     const el = $('#map');
     const wrap = el?.closest('.map-wrap');
@@ -101,7 +103,7 @@
 
     const center = [parseFloat(el.dataset.lat), parseFloat(el.dataset.lng)];
     const hasCenter = center.every(Number.isFinite);
-    const map = L.map(el).setView(hasCenter ? center : [46.1003, 19.6656], 12);
+    const map = leafletMap = L.map(el).setView(hasCenter ? center : [46.1003, 19.6656], 12);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '&copy; OpenStreetMap' }).addTo(map);
     map.on('click', () => sheet.classList.remove('open'));
     if (hasCenter) {
@@ -373,10 +375,10 @@
     }));
   }
 
-  // Az auth-kártyák címe (pl. MESTERMEGHÍVÓ, MESTERREGISZTRÁCIÓ) egyetlen hosszú szó is lehet, ami nem fér ki a kártyába;
+  // Egy cím egyetlen hosszú szó is lehet (pl. MESTERREGISZTRÁCIÓ, JELENTKEZÉSEKRŐL), ami telefonon nem fér ki;
   // ilyenkor csak annak a címnek a betűmérete csökken, amíg elfér. A többi cím mérete nem változik.
   function fitTitles() {
-    $$('.auth .page-title').forEach(h => {
+    $$('.page-title').forEach(h => {
       // a cím szülője flex-elem, ami a hosszú szóval együtt nő, ezért a kártya belső szélességéhez (.page-head) mérünk
       const room = h.closest('.page-head')?.clientWidth || h.clientWidth;
       h.style.fontSize = '';
@@ -385,6 +387,18 @@
       h.style.fontSize = `${size}px`;
       while (h.scrollWidth > room && size > 12) h.style.fontSize = `${--size}px`;
     });
+  }
+
+  function initViewSwitch() { // 900px alatt a lista és a térkép között vált; a rejtett térkép csak megjelenéskor jön létre
+    const split = $('.split'), buttons = $$('.view-switch button');
+    if (!split || !buttons.length) return;
+    const ensureMap = () => leafletMap ? leafletMap.invalidateSize() : initMap(); // rejtett térképnél az initMap nem csinál semmit
+    buttons.forEach(b => b.addEventListener('click', () => {
+      split.dataset.view = b.value;
+      buttons.forEach(x => x.setAttribute('aria-pressed', x === b));
+      ensureMap();
+    }));
+    matchMedia('(max-width: 900px)').addEventListener('change', ensureMap); // forgatáskor a gépi nézetben is meg kell jelennie
   }
 
   function initMenu() { // 900px alatt a „Menü” gomb nyitja az oldalsáv menüjét
@@ -397,8 +411,8 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     // initCombos az initGeolocate után: az még az input[list=cities]-t keresi, amit a combobox átalakít.
-    initMenu(); initMessages(); initGeolocate(); initCombos(); initMap(); initPreview(); initGallery(); initConfirm(); stagger();
-    if ($('.auth .page-title')) { fitTitles(); document.fonts?.ready.then(fitTitles); addEventListener('resize', fitTitles); }
+    initMenu(); initMessages(); initGeolocate(); initCombos(); initMap(); initViewSwitch(); initPreview(); initGallery(); initConfirm(); stagger();
+    if ($('.page-title')) { fitTitles(); document.fonts?.ready.then(fitTitles); addEventListener('resize', fitTitles); }
   });
   window.FixMyHome = { toast, modal };
 })();

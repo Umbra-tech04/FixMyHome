@@ -52,7 +52,8 @@
       </div>
     </form>
 
-    <div class="split">
+    {% include "listings/_view_switch.html" %}
+    <div class="split" data-view="list">
       <div class="mlist">
         <div class="mlist-head">
           <span id="result-count" aria-live="polite">{% blocktranslate count n=masters|length %}{{ n }} mester{% plural %}{{ n }} mester{% endblocktranslate %}{% if location.text %} · {{ location.text }}{% endif %}</span>

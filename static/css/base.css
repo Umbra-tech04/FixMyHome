@@ -464,9 +464,9 @@ img.avatar { object-fit: cover; padding: 0; }
 /* Mester és cég adatlapja (US-6) */
 .detail-name { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .detail-card .section-title { margin-top: 20px; }
-.detail-list { display: grid; grid-template-columns: max-content 1fr; gap: 6px 20px; margin: 0; }
+.detail-list { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 20px; margin: 0; }
 .detail-list dt { font-weight: 700; }
-.detail-list dd { margin: 0; }
+.detail-list dd { margin: 0; overflow-wrap: anywhere; } /* a hosszú e-mail-cím se lógjon ki */
 .detail-bio { margin: 0; }
 .ticket-messages { list-style: none; margin: 0 0 24px; padding: 0; display: grid; gap: 12px; }
 .ticket-message { max-width: 720px; padding: 12px 16px; background: var(--white); border: var(--b) solid var(--ink); }
@@ -529,11 +529,13 @@ dialog.lightbox[open] { animation: fade .2s both; }
 /* ---------- Mester-oldalak: szűrősáv, hirdetés-tábla, munkák, szolgáltatások ---------- */
 .m-filters { display: flex; flex-wrap: wrap; align-items: stretch; border-top: 3px solid var(--ink); border-bottom: 3px solid var(--ink); }
 .m-filters .label { align-self: center; font: 600 .8rem var(--mono); letter-spacing: .1em; text-transform: uppercase; padding: 0 20px 0 0; }
-.m-filters a { display: grid; place-items: center; font: 700 .95rem var(--mono); letter-spacing: .08em; text-transform: uppercase; text-decoration: none; color: var(--ink); border-left: 3px solid var(--ink); padding: 16px 26px; }
-.m-filters a[aria-current] { background: var(--ink); color: var(--lime); }
-.m-filters a:hover:not([aria-current]) { background: var(--disabled); }
-.m-filters a:focus-visible { outline: 4px solid var(--lime); outline-offset: -4px; }
+.m-filters button { border: 0; background: none; cursor: pointer; } /* a nézetváltó gombjai ugyanúgy néznek ki, mint a linkek */
+.m-filters :is(a, button) { display: grid; place-items: center; font: 700 .95rem var(--mono); letter-spacing: .08em; text-transform: uppercase; text-decoration: none; color: var(--ink); border-left: 3px solid var(--ink); padding: 16px 26px; }
+.m-filters :is(a[aria-current], button[aria-pressed="true"]) { background: var(--ink); color: var(--lime); }
+.m-filters :is(a, button):hover:not([aria-current], [aria-pressed="true"]) { background: var(--disabled); }
+.m-filters :is(a, button):focus-visible { outline: 4px solid var(--lime); outline-offset: -4px; }
 .m-filters .count { margin-left: auto; align-self: center; font: 600 .85rem var(--mono); letter-spacing: .08em; text-transform: uppercase; padding-right: 4px; }
+.view-switch { display: none; } /* csak 900px alatt kell: gépen a lista és a térkép egymás mellett van */
 .board { list-style: none; margin: 0; padding: 0; }
 .board-row { border-bottom: 3px solid var(--ink); animation: rise .5s var(--ease) both; animation-delay: calc(var(--i, 0) * 60ms); }
 .row-head { display: grid; grid-template-columns: 170px minmax(0, 1fr) 220px auto; align-items: center; gap: 28px; padding: 22px 0; }
@@ -660,6 +662,9 @@ dialog.modal::backdrop { background: var(--backdrop); animation: fade .3s both; 
   body { display: block; }
   html { scroll-padding-top: 80px; } /* a ragadós felső sáv ne takarja el a görgetett hibát */
   :where(a, button, summary, [role="button"]) { min-height: 44px; }
+  .chip, .form-field [type=file], .form-field label:has(> [type=radio]) { min-height: 44px; }
+  .form-field label:has(> [type=radio]) { display: flex; align-items: center; gap: 8px; }
+  .cal-nav .btn-ghost { min-width: 44px; } /* a „Ma” link-gomb is elég széles legyen; általánosan nem, mert felülírná a flex-elemek auto minimumát */
   .sb { position: sticky; height: auto; max-height: 100vh; }
   .logo { padding: 16px; font-size: 1.25rem; }
   .logo svg { width: 26px; height: 26px; }
@@ -688,15 +693,19 @@ dialog.modal::backdrop { background: var(--backdrop); animation: fade .3s both; 
   .search { grid-template-columns: minmax(0, 1fr); }
   .search > .btn { min-height: 64px; }
   .split { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; }
-  .split .map-wrap { order: -1; height: 320px; } /* térkép fent, alatta a lista; nincs belső görgetés */
+  .view-switch { display: flex; }
+  .split[data-view="list"] .map-wrap, .split[data-view="map"] .mlist { display: none; } /* a lista vagy a térkép (a nézetváltóval) */
+  .split .map-wrap { height: 70vh; }
   .mlist { overflow: visible; }
   .mlist-head { position: static; }
   .mrow { gap: 12px; }
+  .mrow > div { grid-column: 1 / -1; grid-row: 2; } /* fent az ikon és a távolság, alatta a teljes szélességű tartalom */
+  .mrow .dist { grid-column: 3; grid-row: 1; align-self: center; }
   .sec, .ad-grid, .timeline { grid-template-columns: minmax(0, 1fr); }
   .ad-grid { gap: 32px; }
   .side { position: static; }
   .gallery { grid-auto-rows: 120px; }
-  .m-filters a { flex: 1; padding: 16px 12px; }
+  .m-filters :is(a, button) { flex: 1; padding: 16px 12px; }
   .m-filters .label { flex-basis: 100%; padding: 10px 0; }
   .m-filters .count { flex-basis: 100%; margin: 0; padding: 12px 0; }
   .row-head { grid-template-columns: minmax(0, 1fr); gap: 10px; }

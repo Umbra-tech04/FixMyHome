@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 15:10+0100\n"
+"POT-Creation-Date: 2026-12-16 15:18+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -739,7 +739,7 @@ msgstr "Prijava"
 
 #: templates/base.html:48 templates/listings/ad_form.html:3
 #: templates/listings/ad_form.html:40 templates/listings/my_ads.html:15
-#: templates/listings/nearby_masters.html:96
+#: templates/listings/nearby_masters.html:97
 msgid "Hirdetés feladása"
 msgstr "Postavi oglas"
 
@@ -939,6 +939,21 @@ msgstr ""
 #: templates/listings/_profession_tiles.html:8
 msgid "Több szakmát is választhatsz."
 msgstr "Možeš da izabereš više struka."
+
+#: templates/listings/_view_switch.html:2
+#: templates/listings/_view_switch.html:3 templates/listings/calendar.html:11
+#: templates/listings/calendar.html:12
+msgid "Nézet"
+msgstr "Prikaz"
+
+#: templates/listings/_view_switch.html:4
+msgid "Lista"
+msgstr "Lista"
+
+#: templates/listings/_view_switch.html:5 templates/listings/master_ads.html:56
+#: templates/listings/nearby_masters.html:104
+msgid "Térkép"
+msgstr "Mapa"
 
 #: templates/listings/ad_detail.html:6
 msgid "Hirdetés"
@@ -1309,7 +1324,7 @@ msgstr ""
 "ili odbija."
 
 #: templates/listings/ad_detail.html:250 templates/listings/ad_detail.html:253
-#: templates/listings/master_ads.html:43
+#: templates/listings/master_ads.html:44
 msgid "Jelentkezem"
 msgstr "Prijavljujem se"
 
@@ -1432,10 +1447,6 @@ msgstr ""
 "Termini tvojih poslova i prihvaćenih pregleda na licu mesta. Termin posla "
 "možeš da zadaš na stranici Moji poslovi."
 
-#: templates/listings/calendar.html:11 templates/listings/calendar.html:12
-msgid "Nézet"
-msgstr "Prikaz"
-
 #: templates/listings/calendar.html:13
 msgid "Hét"
 msgstr "Nedelja"
@@ -1486,13 +1497,13 @@ msgstr "Profil firme"
 
 #: templates/listings/company_detail.html:17
 #: templates/listings/master_detail.html:8
-#: templates/listings/nearby_masters.html:68
+#: templates/listings/nearby_masters.html:69
 msgid "Most elérhető"
 msgstr "Sada dostupan"
 
 #: templates/listings/company_detail.html:17
 #: templates/listings/master_detail.html:8
-#: templates/listings/nearby_masters.html:68
+#: templates/listings/nearby_masters.html:69
 msgid "Most nem elérhető"
 msgstr "Trenutno nedostupan"
 
@@ -1775,7 +1786,7 @@ msgid "Mind"
 msgstr "Sve"
 
 #: templates/listings/master_ads.html:32 templates/listings/master_ads.html:33
-#: templates/listings/nearby_masters.html:59
+#: templates/listings/nearby_masters.html:60
 msgid "Körzet"
 msgstr "Krug"
 
@@ -1787,23 +1798,18 @@ msgstr[0] "%(n)s otvoren oglas · %(r)s km"
 msgstr[1] "%(n)s otvorena oglasa · %(r)s km"
 msgstr[2] "%(n)s otvorenih oglasa · %(r)s km"
 
-#: templates/listings/master_ads.html:48
+#: templates/listings/master_ads.html:49
 msgid "Nincs nyitott hirdetés a környéken"
 msgstr "Nema otvorenih oglasa u okolini"
 
-#: templates/listings/master_ads.html:49
+#: templates/listings/master_ads.html:50
 #, python-format
 msgid "%(r)s km-en belül most senki nem keres a szakmáidban."
 msgstr "Do %(r)s km trenutno niko ne traži tvoju struku."
 
-#: templates/listings/master_ads.html:50
+#: templates/listings/master_ads.html:51
 msgid "Keresés 50 km-en belül"
 msgstr "Traži do 50 km"
-
-#: templates/listings/master_ads.html:55
-#: templates/listings/nearby_masters.html:103
-msgid "Térkép"
-msgstr "Mapa"
 
 #: templates/listings/master_detail.html:6 templates/listings/profile.html:37
 msgid "Mester adatlap"
@@ -1814,7 +1820,7 @@ msgid "a profilkép"
 msgstr "profilna slika"
 
 #: templates/listings/master_detail.html:11
-#: templates/listings/nearby_masters.html:84
+#: templates/listings/nearby_masters.html:85
 msgid "Ajánlatot kérek"
 msgstr "Tražim ponudu"
 
@@ -1833,7 +1839,7 @@ msgstr "Gde radi"
 
 #: templates/listings/master_detail.html:20
 #: templates/listings/master_profile.html:6
-#: templates/listings/nearby_masters.html:76 templates/listings/profile.html:39
+#: templates/listings/nearby_masters.html:77 templates/listings/profile.html:39
 msgid "Cég"
 msgstr "Firma"
 
@@ -1895,7 +1901,7 @@ msgid "Még nincs lezárt munkája az appban."
 msgstr "Još nema završenih poslova u aplikaciji."
 
 #: templates/listings/master_detail.html:76
-#: templates/listings/nearby_masters.html:71
+#: templates/listings/nearby_masters.html:72
 msgid "Referenciaképek"
 msgstr "Referentne slike"
 
@@ -2043,11 +2049,11 @@ msgid "Szűrés"
 msgstr "Filtriraj"
 
 #: templates/listings/nearby_masters.html:51
-#: templates/listings/nearby_masters.html:97
+#: templates/listings/nearby_masters.html:98
 msgid "Szűrő törlése"
 msgstr "Poništi filter"
 
-#: templates/listings/nearby_masters.html:58
+#: templates/listings/nearby_masters.html:59
 #, python-format
 msgid "%(n)s mester"
 msgid_plural "%(n)s mester"
@@ -2055,35 +2061,35 @@ msgstr[0] "%(n)s majstor"
 msgstr[1] "%(n)s majstora"
 msgstr[2] "%(n)s majstora"
 
-#: templates/listings/nearby_masters.html:92
+#: templates/listings/nearby_masters.html:93
 msgid "Nincs mester ebben a körzetben"
 msgstr "Nema majstora u ovom krugu"
 
-#: templates/listings/nearby_masters.html:93
+#: templates/listings/nearby_masters.html:94
 #, python-format
 msgid "%(r)s km-en belül most nincs elérhető mester ebben a szakmában."
 msgstr "Do %(r)s km trenutno nema dostupnog majstora ove struke."
 
-#: templates/listings/nearby_masters.html:93
+#: templates/listings/nearby_masters.html:94
 #, python-format
 msgid "%(r)s km-en belül most nincs elérhető mester a kiválasztott szakmákban."
 msgstr "Do %(r)s km trenutno nema dostupnog majstora izabranih zanimanja."
 
-#: templates/listings/nearby_masters.html:93
+#: templates/listings/nearby_masters.html:94
 #, python-format
 msgid "%(r)s km-en belül most nincs elérhető mester."
 msgstr "Do %(r)s km trenutno nema dostupnog majstora."
 
-#: templates/listings/nearby_masters.html:95
+#: templates/listings/nearby_masters.html:96
 #, python-format
 msgid "Próbáld %(suggestion)s km-rel"
 msgstr "Probaj sa %(suggestion)s km"
 
-#: templates/listings/nearby_masters.html:109
+#: templates/listings/nearby_masters.html:110
 msgid "Hol keresel mestert?"
 msgstr "Gde tražiš majstora?"
 
-#: templates/listings/nearby_masters.html:110
+#: templates/listings/nearby_masters.html:111
 msgid ""
 "Írd be a települést vagy az irányítószámot, vagy nyomd meg a "
 "helymeghatározás gombot."
