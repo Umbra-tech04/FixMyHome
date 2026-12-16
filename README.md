@@ -327,6 +327,7 @@ Panaszok és problémák az ügyfélszolgálatnak (US-13, US-4), külön appban 
 ## Közös elemek (kinézet)
 
 > A `design-v2/` lezárt mintagyűjtemény (statikus HTML), csak hivatkozásnak marad; nem frissül, és nem kell hozzá igazítani. A kinézet forrása a `static/css/base.css` és a `templates/`.
+> Kivétel a 3. sprint terve (#100): a `design-v2/harmadik-sprint.html` és az onnan linkelt oldalak már a valódi `static/css/base.css`-t használják; csak az új elemek vannak a `design-v2/s3.css`-ben és a `design-v2/s3.js`-ben (ezek megvalósításkor a `base.css`-be, illetve a `fixmyhome.js`-be kerülnek).
 
 A Django egyetlen stíluslapja a `static/css/base.css`.
 
