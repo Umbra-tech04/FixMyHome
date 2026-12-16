@@ -1,0 +1,6 @@
+{% load fmh i18n %}{% comment %}
+US-12: the "Jelentés" link of one rating, service, profile or reference picture or job photo (listings.moderation).
+The support gets a "Törlés" link to the moderation page instead; the author of the content gets nothing.
+Parameters: kind (moderation.KINDS slug), pk, author_id, what (screen-reader name of the item), css (link class,
+default: small ghost button), compact (only the icon is visible: on a small thumbnail).
+{% endcomment %}{% if user.role == "support" %}<a class="{{ css|default:'btn btn-ghost btn-sm' }}" href="{% url 'listings:moderate_content' kind pk %}">{% icon "flag" %}{% if compact %}<span class="sr-only">{% translate "Törlés" %}: {{ what }}</span>{% else %}{% translate "Törlés" %}<span class="sr-only">: {{ what }}</span>{% endif %}</a>{% elif user.is_authenticated and user.pk != author_id %}<a class="{{ css|default:'btn btn-ghost btn-sm' }}" href="{% url 'listings:report_content' kind pk %}?next={{ request.get_full_path|urlencode }}">{% icon "flag" %}{% if compact %}<span class="sr-only">{% translate "Jelentés" %}: {{ what }}</span>{% else %}{% translate "Jelentés" %}<span class="sr-only">: {{ what }}</span>{% endif %}</a>{% endif %}

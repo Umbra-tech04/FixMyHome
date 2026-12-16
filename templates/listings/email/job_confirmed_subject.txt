@@ -1,0 +1,1 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with title=ad.title %}{{ site_name }}: igazold, hogy kész a(z) „{{ title }}” munka{% endblocktranslate %}{% endautoescape %}

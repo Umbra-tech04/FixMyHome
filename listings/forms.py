@@ -9,7 +9,9 @@ from django.utils import timezone
 from accounts.models import MasterProfile
 from listings.geo import GeocodingError, resolve_coords
 from listings import schedule
-from listings.models import Ad, AdImage, Application, ReferenceImage, ReportReason, ServiceListing
+from listings.models import (
+    Ad, AdImage, Application, JobPhoto, ReferenceImage, ReportReason, ServiceListing, validate_image_upload,
+)
 from listings.pricing import MAX_PRICE, PriceUnit
 
 CITY_INPUT = forms.TextInput(attrs={"list": "cities", "autocomplete": "off"})
@@ -53,19 +55,22 @@ class MultipleImageField(forms.ImageField):
         kwargs.setdefault("widget", MultipleImageInput(attrs={"accept": "image/*", "data-preview": "", "hidden": True}))
         super().__init__(*args, **kwargs)
         # Ennyi kép tölthető még fel; meglévő hirdetésnél a form a már feltöltött képekkel csökkenti.
-        self.max_count = MAX_IMAGES
+        self.max_count = self.max_total = MAX_IMAGES
+        # Run on every file before it is opened as an image (e.g. validate_image_upload: size and type).
+        self.file_validators = []
+        self.left_message = _("Egy hirdetéshez legfeljebb %(limit)d kép tartozhat, ehhez még %(left)d tölthető fel.")
 
     def clean(self, data, initial=None):
         files = data if isinstance(data, (list, tuple)) else [data] if data else []
         if not files and self.required:
             raise forms.ValidationError(_("Válassz ki legalább egy képet."), code="required")
         if len(files) > self.max_count:
-            if self.max_count == MAX_IMAGES:
-                raise forms.ValidationError(_("Legfeljebb %(limit)d képet tölthetsz fel.") % {"limit": MAX_IMAGES})
-            raise forms.ValidationError(
-                _("Egy hirdetéshez legfeljebb %(limit)d kép tartozhat, ehhez még %(left)d tölthető fel.")
-                % {"limit": MAX_IMAGES, "left": self.max_count}
-            )
+            if self.max_count == self.max_total:
+                raise forms.ValidationError(_("Legfeljebb %(limit)d képet tölthetsz fel.") % {"limit": self.max_total})
+            raise forms.ValidationError(self.left_message % {"limit": self.max_total, "left": self.max_count})
+        for file in files:
+            for validator in self.file_validators:
+                validator(file)
         return [super(MultipleImageField, self).clean(f, initial) for f in files]
 
 
@@ -119,6 +124,30 @@ class AdImagesForm(forms.Form):
     @transaction.atomic
     def save(self):
         return [AdImage.objects.create(ad=self.ad, image=image) for image in self.cleaned_data["images"]]
+
+
+class JobPhotosForm(forms.Form):
+    """US-4: a mester fotói a kész munkáról. Legalább egy kép kötelező; telefonon a kamera is megnyitható. A méretet
+    és a típust a validate_image_upload nézi (mint a referenciaképeknél), a kicsinyítés a JobPhoto modellben van."""
+
+    photos = MultipleImageField(label=_("A kész munka fotói"), widget=MultipleImageInput(attrs={
+        "accept": "image/*", "capture": "environment", "data-preview": "", "hidden": True,
+    }))
+
+    def __init__(self, *args, job, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.job = job
+        self.remaining = max(JobPhoto.MAX_COUNT - job.photos.count(), 0)
+        self.fields["photos"].max_count = self.remaining
+        self.fields["photos"].max_total = JobPhoto.MAX_COUNT
+        # Before Pillow opens the file: a too big or wrong type file gets its own, clear message.
+        self.fields["photos"].file_validators = [validate_image_upload]
+        self.fields["photos"].left_message = _(
+            "Egy munkához legfeljebb %(limit)d fotó tartozhat, ehhez még %(left)d tölthető fel.")
+
+    @transaction.atomic
+    def save(self):
+        return [JobPhoto.objects.create(job=self.job, image=image) for image in self.cleaned_data["photos"]]
 
 
 class MasterProfileForm(forms.ModelForm):
@@ -238,6 +267,18 @@ class ModerationForm(ReportForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["target"].label = _("Mit törölsz?")
+
+
+class ContentReportForm(forms.Form):
+    """US-12: the report of one rating, service, profile or reference picture or job photo (listings.moderation)."""
+
+    reason = forms.ChoiceField(label=_("Mi a gond vele?"), choices=ReportReason.choices, widget=forms.RadioSelect)
+
+
+class ContentModerationForm(forms.Form):
+    """Ügyfélszolgálat: egy értékelés, szolgáltatás vagy kép törlése, indoklással (a naplóba és a szerzőnek megy)."""
+
+    reason = forms.CharField(label=_("Indoklás"), max_length=500, widget=forms.Textarea(attrs={"rows": 2, "maxlength": 500}))
 
 
 class JobScheduleForm(forms.Form):

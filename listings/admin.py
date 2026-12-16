@@ -1,7 +1,7 @@
 from django.contrib import admin
 
 from listings.audit import LoggedDeleteAdminMixin
-from listings.models import Ad, AdImage, Application, Category, Job, Rating, ReferenceImage, Report, ServiceListing
+from listings.models import Ad, AdImage, Application, Category, Job, JobPhoto, Rating, ReferenceImage, Report, ServiceListing
 
 
 @admin.register(Category)
@@ -19,6 +19,12 @@ class AdAdmin(LoggedDeleteAdminMixin, admin.ModelAdmin):
 @admin.register(AdImage)
 class AdImageAdmin(LoggedDeleteAdminMixin, admin.ModelAdmin):
     list_display = ("ad", "image")
+
+
+@admin.register(JobPhoto)
+class JobPhotoAdmin(LoggedDeleteAdminMixin, admin.ModelAdmin):
+    list_display = ("job", "created_at")
+    search_fields = ("job__ad__title", "job__master__email")
 
 
 @admin.register(ReferenceImage)

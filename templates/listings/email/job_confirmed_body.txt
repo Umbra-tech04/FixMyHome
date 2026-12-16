@@ -1,0 +1,11 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with name=user.name %}Szia, {{ name }}!{% endblocktranslate %}
+
+{% if by_master %}{% blocktranslate with title=ad.title %}A mester ({{ confirmed_by_name }}) igazolta, hogy elkészült a(z) „{{ title }}” munka.{% endblocktranslate %}{% else %}{% blocktranslate with title=ad.title %}A hirdető ({{ confirmed_by_name }}) igazolta, hogy elkészült a(z) „{{ title }}” munka.{% endblocktranslate %}{% endif %}
+
+{% translate "A munka akkor zárul le, ha te is igazolod a „Kész” gombbal:" %} {{ ad_url }}
+
+{% translate "Ha a munka még nincs kész, egyeztess a másik féllel." %}
+
+{% translate "Üdvözlettel:" %}
+{{ site_name }}
+{% endautoescape %}

@@ -1,0 +1,1 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate %}{{ site_name }}: az ügyfélszolgálat törölte egy tartalmadat{% endblocktranslate %}{% endautoescape %}

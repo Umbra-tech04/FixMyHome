@@ -6,6 +6,7 @@ from django.test import TestCase
 
 from listings import ratings
 from listings.models import Job, Rating
+from listings.tests.test_job_confirm import finish_job
 from listings.tests.test_sprint1 import make_ad, make_master, make_user
 
 
@@ -19,8 +20,7 @@ def job_for(owner, master, title="Csöpög a csap"):
 
 def done_job(owner, master, title="Csöpög a csap"):
     job = job_for(owner, master, title)
-    job.ad.close()
-    return Job.objects.get(pk=job.pk)
+    return finish_job(job)
 
 
 class RatingRulesBase(TestCase):

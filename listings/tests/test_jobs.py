@@ -1,7 +1,5 @@
 """listings.Job: the work done for an ad, from the master taking it to the owner closing it."""
 
-from unittest import mock
-
 from django.core.exceptions import ValidationError
 from django.db import IntegrityError, transaction
 from django.test import TestCase
@@ -10,6 +8,7 @@ from django.utils import timezone
 
 from accounts.models import Role, User
 from listings.models import Ad, Application, Category, Job
+from listings.tests.test_job_confirm import finish_job
 
 PASSWORD = "Jelszo-12345"
 
@@ -157,43 +156,18 @@ class JobStartAndCloseTests(JobTestCase):
         with self.assertRaises(ValidationError):
             job.start()
 
-    def test_close_from_in_progress_fills_closed_at_and_customer_confirmation(self):
-        job = self.make_job(status=Job.Status.IN_PROGRESS)
-        job.close()
-        job.refresh_from_db()
-        self.assertEqual(job.status, Job.Status.DONE)
-        self.assertIsNotNone(job.closed_at)
-        self.assertEqual(job.customer_confirmed_at, job.closed_at)
-        self.assertIsNone(job.master_confirmed_at)
-
-    def test_close_from_assigned_walks_through_both_steps(self):
-        job = self.make_job()
-        with mock.patch.object(Job, "transition_to", autospec=True, side_effect=Job.transition_to) as spy:
-            job.close()
-        self.assertEqual([call.args[1] for call in spy.call_args_list], [Job.Status.IN_PROGRESS, Job.Status.DONE])
-        job.refresh_from_db()
-        self.assertEqual(job.status, Job.Status.DONE)
-
-    def test_close_on_a_done_job_is_refused_and_keeps_closed_at(self):
-        job = self.make_job()
-        job.close()
-        closed_at = job.closed_at
-        with self.assertRaises(ValidationError):
-            job.close()
-        job.refresh_from_db()
-        self.assertEqual(job.closed_at, closed_at)
+    # Confirming and closing a job (both sides, US-4): test_job_confirm.
 
 
 class AdCloseTests(JobTestCase):
-    def test_closing_the_ad_closes_its_job(self):
-        job = self.make_job()
-        self.ad.close()
-        self.ad.refresh_from_db()
-        job.refresh_from_db()
-        self.assertEqual(self.ad.status, Ad.Status.DONE)
-        self.assertEqual(job.status, Job.Status.DONE)
-        self.assertIsNotNone(job.closed_at)
-        self.assertIsNotNone(job.customer_confirmed_at)
+    def test_the_owner_alone_cannot_close_an_ad_with_an_open_job(self):
+        for status in (Job.Status.ASSIGNED, Job.Status.IN_PROGRESS):
+            job = Job.objects.update_or_create(ad=self.ad, defaults={"master": self.master, "status": status})[0]
+            with self.assertRaises(ValidationError):
+                Ad.objects.get(pk=self.ad.pk).close()
+            self.ad.refresh_from_db()
+            job.refresh_from_db()
+            self.assertEqual((self.ad.status, job.status, job.closed_at), (Ad.Status.IN_PROGRESS, status, None))
 
     def test_closing_an_ad_without_a_job_still_works(self):
         # The master's account was deleted: chosen_master and the job are gone, the ad is still in progress.
@@ -230,23 +204,22 @@ class OwnerViewTests(JobTestCase):
         self.assertEqual(ad.status, Ad.Status.OPEN)
         self.assertContains(response, "már van munka")
 
-    def test_owner_closing_the_ad_closes_the_job_even_if_the_master_never_started(self):
-        job = self.make_job()
-        self.client.force_login(self.owner)
-        self.client.post(reverse("listings:ad_set_status", args=[self.ad.pk]), {"status": "done"})
-        job.refresh_from_db()
-        self.ad.refresh_from_db()
-        self.assertEqual(self.ad.status, Ad.Status.DONE)
-        self.assertEqual(job.status, Job.Status.DONE)
-        self.assertIsNotNone(job.closed_at)
-        self.assertIsNotNone(job.customer_confirmed_at)
-
-    def test_owner_closing_a_started_job(self):
+    def test_owner_closing_the_ad_of_a_job_is_refused_with_a_message(self):
+        # Two-sided confirmation (US-4): the owner's "Kész" is only one of the two.
         job = self.make_job(status=Job.Status.IN_PROGRESS)
         self.client.force_login(self.owner)
-        self.client.post(reverse("listings:ad_set_status", args=[self.ad.pk]), {"status": "done"})
+        response = self.client.post(reverse("listings:ad_set_status", args=[self.ad.pk]), {"status": "done"},
+                                    follow=True)
+        self.assertContains(response, "Kész")
         job.refresh_from_db()
-        self.assertEqual(job.status, Job.Status.DONE)
+        self.ad.refresh_from_db()
+        self.assertEqual((self.ad.status, job.status), (Ad.Status.IN_PROGRESS, Job.Status.IN_PROGRESS))
+
+    def test_owner_closing_an_ad_without_a_job(self):
+        self.client.force_login(self.owner)
+        self.client.post(reverse("listings:ad_set_status", args=[self.ad.pk]), {"status": "done"})
+        self.ad.refresh_from_db()
+        self.assertEqual(self.ad.status, Ad.Status.DONE)
 
     def test_an_integrity_error_other_than_an_existing_job_is_not_reported_as_one(self):
         # Here the master is the ad's owner: the database refuses it, and that must not read "already has a job".
@@ -377,8 +350,8 @@ class MyJobsViewTests(JobTestCase):
 class AdCloseWithDoneJobTests(JobTestCase):
     def test_a_job_that_is_already_done_does_not_block_closing_the_ad(self):
         # Possible after an admin edit: the ad is still in progress, its job is already done.
-        job = self.make_job()
-        job.close()
+        job = finish_job(self.make_job())
+        Ad.objects.filter(pk=self.ad.pk).update(status=Ad.Status.IN_PROGRESS)
         closed_at = job.closed_at
         self.ad.close()
         self.ad.refresh_from_db()
@@ -432,8 +405,7 @@ class StaleAdTests(TestCase):
         ad = make_ad(self.owner)
         ad.choose(self.master)
         stale = Ad.objects.get(pk=ad.pk)
-        ad.close()
-        closed_at = Job.objects.get(ad=ad).closed_at
+        closed_at = finish_job(Job.objects.get(ad=ad)).closed_at
         with self.assertRaises(ValidationError):
             stale.close()
         self.assertEqual(Job.objects.get(ad=ad).closed_at, closed_at)

@@ -6,6 +6,7 @@
     <p class="eyebrow">{% translate "Mester adatlap" %}</p>
     <h1 class="page-title detail-name">{% avatar master.name "avatar-lg" master.avatar_url %}{{ master.name }}</h1>
     <p class="page-lead">{{ profile.professions.all|join:" · " }} · {% if profile.is_available %}{% translate "Most elérhető" %}{% else %}{% translate "Most nem elérhető" %}{% endif %}</p>
+    {% if master.avatar %}{% translate "a profilkép" as what %}{% include "listings/_report_link.html" with kind="profilkep" pk=master.pk author_id=master.pk what=what %}{% endif %}
   </div>
   {% if user.role == "user" %}{% with trade=profile.professions.all|first %}<a class="btn btn-primary" href="{% url 'listings:ad_create' %}?{% if trade %}kat={{ trade.pk }}&amp;{% endif %}mester={{ master.pk }}">{% translate "Ajánlatot kérek" %}</a>{% endwith %}{% endif %}
   </div>
@@ -33,12 +34,13 @@
         <li class="card">
           <p><span class="stars" aria-hidden="true">{{ item.stars|stars }}</span> <span class="sr-only">{% blocktranslate with n=item.stars %}{{ n }} csillag{% endblocktranslate %}</span> · <b>{{ item.job.ad.owner.name }}</b> · <span class="muted">{{ item.created_at|date:"SHORT_DATE_FORMAT" }} · {{ item.job.ad.title }}</span></p>
           {% if item.comment %}<p>„{{ item.comment }}”</p>{% endif %}
+          {% translate "az értékelés" as what %}{% include "listings/_report_link.html" with kind="ertekeles" pk=item.pk author_id=item.job.ad.owner_id what=what %}
         </li>
       {% endfor %}
     </ul>
   {% endif %}
 
-  {# Lezárt munkák a hirdetés képeivel; a kész munkáról készült fotók és az értékelés a 3. sprintben jönnek. #}
+  {# Lezárt munkák a kész munkáról készült fotókkal (US-4), a hirdetés képeivel és az értékeléssel. #}
   <h2 class="section-title">{% blocktranslate with n=past_jobs|length %}Korábbi munkák ({{ n }}){% endblocktranslate %}</h2>
   {% if past_jobs %}
     <ul class="past-jobs">
@@ -46,6 +48,12 @@
         <li class="card past-job">
           <h3>{{ job.ad.title }}</h3>
           <span class="meta">{{ job.ad.category }}{% if job.closed_at %} · {% translate "Lezárva" %}: {{ job.closed_at|date:"SHORT_DATE_FORMAT" }}{% endif %}</span>
+          {% with photos=job.photos.all %}{% if photos %}
+            <ul class="ref-thumbs" aria-label="{% translate "A kész munka fotói" %}">
+              {% for photo in photos|slice:":4" %}<li><a href="{{ photo.image.url }}"><img src="{{ photo.image.url }}" alt="{% blocktranslate with title=job.ad.title %}A kész munka: {{ title }}{% endblocktranslate %}" loading="lazy"></a>{% blocktranslate with n=forloop.counter asvar what %}{{ n }}. fotó{% endblocktranslate %}{% include "listings/_report_link.html" with kind="munkafoto" pk=photo.pk author_id=job.master_id what=what css="report-image" compact=True %}</li>{% endfor %}
+              {% if photos|length > 4 %}<li class="ref-more">+{{ photos|length|add:"-4" }}</li>{% endif %}
+            </ul>
+          {% endif %}{% endwith %}
           {% with images=job.ad.images.all %}{% if images %}
             <ul class="ref-thumbs" aria-label="{% translate "A hirdetés képei" %}">
               {% for picture in images|slice:":4" %}<li><a href="{{ picture.image.url }}"><img src="{{ picture.image.url }}" alt="{{ job.ad.title }}" loading="lazy"></a></li>{% endfor %}
@@ -54,6 +62,7 @@
           {% endif %}{% endwith %}
           {% if job.rating %}
             <p><span class="stars" aria-hidden="true">{{ job.rating.stars|stars }}</span> <span class="sr-only">{% blocktranslate with n=job.rating.stars %}{{ n }} csillag{% endblocktranslate %}</span>{% if job.rating.comment %} „{{ job.rating.comment }}”{% endif %}</p>
+            {% translate "az értékelés" as what %}{% include "listings/_report_link.html" with kind="ertekeles" pk=job.rating.pk author_id=job.ad.owner_id what=what %}
           {% else %}
             <p class="rating-none">{% translate "Még nincs értékelés" %}</p>
           {% endif %}
@@ -71,6 +80,7 @@
         <li class="ref-item">
           <a href="{{ reference.image.url }}"><img src="{{ reference.image.url }}" alt="{{ reference.caption }}" loading="lazy"></a>
           <p>{{ reference.caption }}</p>
+          {% include "listings/_report_link.html" with kind="referenciakep" pk=reference.pk author_id=master.pk what=reference.caption %}
         </li>
       {% endfor %}
     </ul>

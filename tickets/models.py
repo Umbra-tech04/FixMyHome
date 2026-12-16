@@ -111,7 +111,7 @@ class Ticket(models.Model):
             if decision == DisputeDecision.Decision.CLOSE:
                 ad.transition_to(Ad.Status.DONE)
                 ad.save(update_fields=["status"])
-                job.close()
+                job.close_by_support()
             else:
                 job.transition_to(Job.Status.IN_PROGRESS)
                 job.save(update_fields=["status"])

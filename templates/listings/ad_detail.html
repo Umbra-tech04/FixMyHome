@@ -8,7 +8,7 @@
     <p class="page-lead">
       {% if user == ad.owner %}
         {% if ad.status == "open" %}{% translate "A hirdetés nyitott: a mesterek jelentkezhetnek, te kiválasztod, kivel dolgozol." %}
-        {% elif ad.status == "in_progress" %}{% blocktranslate with name=ad.chosen_master.name %}Kiválasztottad: {{ name }}. Ha elkészült a munka, zárd le.{% endblocktranslate %}
+        {% elif ad.status == "in_progress" %}{% blocktranslate with name=ad.chosen_master.name %}Kiválasztottad: {{ name }}. Ha elkészült a munka, igazold a „Kész” gombbal.{% endblocktranslate %}
         {% elif ad.status == "done" %}{% translate "A munka lezárva. Köszönjük, hogy a FixMyHome-ot választottad!" %}
         {% else %}{% translate "A hirdetést visszavontad." %}{% endif %}
       {% elif user.role == "support" %}{% translate "Ügyfélszolgálati nézet: a sértő tartalmat lent törölheted, a törlés naplózva van." %}
@@ -61,6 +61,59 @@
         {% if job.status == "disputed" %}
           <p class="dispute-note" role="status">{% translate "Panaszt tettél erre a munkára. Az ügyfélszolgálat megvizsgálja; amíg nem döntenek, a munka nem zárható le." %}{% if complaint %} <a href="{% url 'tickets:ticket_detail' complaint.pk %}">{% translate "A hibajegyed" %}</a>{% endif %}</p>
         {% endif %}
+      {% endif %}
+
+      {% if show_confirmation %}
+        {# US-4: mindkét fél igazolja, hogy kész a munka; csak ha mindketten igazolták, lesz Lezárva. #}
+        <section class="image-upload" id="igazolas" aria-labelledby="igazolas-cim">
+          <h2 class="eyebrow" id="igazolas-cim">{% translate "A munka igazolása" %}</h2>
+          {% include "listings/_job_confirmation.html" %}
+          <dl class="ad-meta">
+            <div><dt class="eyebrow">{% translate "Mester" %}</dt><dd>{% if job.master_confirmed_at %}{% translate "Igazolta" %}: {{ job.master_confirmed_at|job_time }}{% else %}{% translate "Még nem igazolta" %}{% endif %}</dd></div>
+            <div><dt class="eyebrow">{% translate "Felhasználó" %}</dt><dd>{% if job.customer_confirmed_at %}{% translate "Igazolta" %}: {{ job.customer_confirmed_at|job_time }}{% else %}{% translate "Még nem igazolta" %}{% endif %}</dd></div>
+          </dl>
+          {% if job.status != "done" %}<p class="muted small">{% translate "A munka csak akkor zárul le, ha a mester és a felhasználó is igazolta, hogy kész." %}</p>{% endif %}
+          {% if confirm_hint %}<p class="muted small" role="status">{{ confirm_hint }}</p>{% endif %}
+          {% if can_confirm %}
+            <form method="post" action="{% url 'listings:job_confirm' job.pk %}" data-confirm="{% translate "Kész a munka?" %}" data-confirm-body="{% translate "Akkor igazold, ha a munka elkészült. Ha a másik fél is igazolja, a munka lezárul." %}" data-confirm-ok="{% translate "Kész" %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-primary">{% icon "ok" %}{% translate "Kész" %}</button>
+            </form>
+          {% endif %}
+        </section>
+      {% endif %}
+
+      {% if job_photos or photo_form %}
+        {# US-4: a kész munka fotói; a hirdető és a munka mestere látja, a mester tölti fel (folyamatban lévő munkához). #}
+        <section class="image-upload" id="fotok" aria-labelledby="fotok-cim">
+          <h2 class="eyebrow" id="fotok-cim">{% translate "A kész munka fotói" %}</h2>
+          {% if job_photos %}
+            <div class="gallery-head"><span class="label">{% icon "image" %}{% blocktranslate count n=job_photos|length %}{{ n }} fotó{% plural %}{{ n }} fotó{% endblocktranslate %}</span></div>
+            <div class="gallery" data-gallery>
+              {% for photo in job_photos %}<figure class="gallery-item"><a href="{{ photo.image.url }}" data-gallery-item><img src="{{ photo.image.url }}" alt="{% blocktranslate with n=forloop.counter title=ad.title %}{{ n }}. fotó a kész munkáról: {{ title }}{% endblocktranslate %}" loading="lazy"></a>{% blocktranslate with n=forloop.counter asvar what %}{{ n }}. fotó{% endblocktranslate %}{% include "listings/_report_link.html" with kind="munkafoto" pk=photo.pk author_id=job.master_id what=what css="report-image" %}</figure>{% endfor %}
+            </div>
+          {% endif %}
+          {% if photo_form %}
+            {% if photo_form.remaining %}
+              <form method="post" action="{% url 'listings:job_photos' job.pk %}" enctype="multipart/form-data" class="form" novalidate>
+                {% csrf_token %}
+                {% include "listings/_hidden_errors.html" with form=photo_form %}
+                <div class="form-field{% if photo_form.photos.errors %} has-error{% endif %}">
+                  <span class="label">{% if job_photos %}{% translate "Újabb fotók" %}{% else %}{% translate "Fotózd le a kész munkát" %}{% endif %} <span class="muted small">{% blocktranslate with n=photo_form.remaining %}(még {{ n }} tölthető fel){% endblocktranslate %}</span></span>
+                  <label class="dropzone" for="{{ photo_form.photos.id_for_label }}">{% translate "Fotó készítése vagy" %} <u>{% translate "kép kiválasztása" %}</u></label>
+                  {{ photo_form.photos }}
+                  <span class="hint">{% translate "Legalább egy kép kell. JPG, PNG, WebP vagy GIF, képenként legfeljebb 5 MB; a feltöltéskor kicsinyítjük. A hirdető és az adatlapodat nézők látják." %}</span>
+                  {% for error in photo_form.photos.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+                </div>
+                <div class="form-actions"><button type="submit" class="btn btn-primary">{% icon "plus" %}{% translate "Fotók feltöltése" %}</button></div>
+              </form>
+            {% else %}
+              <p class="muted small">{% translate "Ehhez a munkához már nem tölthetsz fel több fotót (legfeljebb 10 lehet)." %}</p>
+            {% endif %}
+          {% endif %}
+        </section>
+      {% elif job and user == ad.owner and job.status == "in_progress" %}
+        <p class="muted small">{% translate "A mester még nem töltött fel fotót a kész munkáról." %}</p>
       {% endif %}
 
       {% if image_form %}

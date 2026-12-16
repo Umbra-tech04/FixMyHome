@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load fmh i18n %}
+{% block title %}{% translate "Moderálás" %}{% endblock %}
+{% block content %}
+  <div class="page-head"><div>
+    <p class="eyebrow"><a href="{% url 'listings:report_list' %}">← {% translate "Jelentések" %}</a></p>
+    <h1 class="page-title">{% translate "Moderálás" %}</h1>
+    <p class="page-lead">{% translate "Sértő vagy oda nem illő tartalom törlése. Az indoklás a törlési naplóba kerül, és a szerző e-mailben megkapja." %}</p>
+  </div></div>
+  {% include "listings/_content_preview.html" %}
+  {% if reports %}
+    <h2 class="section-title">{% blocktranslate count n=reports|length %}{{ n }} jelentés{% plural %}{{ n }} jelentés{% endblocktranslate %}</h2>
+    <ul class="card-list one-col">
+      {% for report in reports %}
+        <li class="card">
+          <p><strong>{% translate "Ok:" %}</strong> {{ report.get_reason_display }}</p>
+          <div class="card-facts">
+            <span>{% icon "user" %} {{ report.reporter.name }} ({{ report.reporter.email }})</span>
+            <span>{% icon "clock" %} {{ report.created_at|date:"Y.m.d. H:i" }}</span>
+          </div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+  <section class="card moderation" id="moderalas" aria-labelledby="moderalas-cim">
+    <h2 class="eyebrow" id="moderalas-cim">{% icon "flag" %}{% translate "Törlés" %}</h2>
+    <form method="post" class="form" novalidate
+          data-confirm="{% translate "Biztosan törlöd?" %}" data-confirm-body="{% translate "A törlés végleges. Az indoklás a törlési naplóba kerül." %}" data-confirm-ok="{% translate "Törlés" %}">
+      {% csrf_token %}
+      {% include "listings/_hidden_errors.html" with form=form %}
+      {% include "listings/_field.html" with field=form.reason %}
+      <div class="form-actions"><button type="submit" class="btn btn-danger">{% translate "Törlés" %}</button></div>
+    </form>
+  </section>
+{% endblock %}

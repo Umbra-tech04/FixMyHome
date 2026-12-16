@@ -107,6 +107,7 @@ class SeedDemoTests(SeedTestCase):
         self.assertIsNone(started.closed_at)
         self.assertIsNotNone(closed.closed_at)
         self.assertIsNotNone(closed.customer_confirmed_at)
+        self.assertIsNotNone(closed.master_confirmed_at)
         self.assertEqual(Job.objects.filter(ad__status=Ad.Status.OPEN).count(), 0)
 
     def test_the_master_sees_the_jobs_on_the_my_jobs_page(self):

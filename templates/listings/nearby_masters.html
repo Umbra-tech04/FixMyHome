@@ -77,6 +77,7 @@
                   {% for service in profile.services %}
                     <p class="svc"><b>{{ service.title }}</b> · {{ service.category }} · {{ service.service_area }} · {{ service|service_price }}</p>
                     {% if service.description %}<p class="svc svc-desc">{{ service.description }}</p>{% endif %}
+                    {% include "listings/_report_link.html" with kind="szolgaltatas" pk=service.pk author_id=service.master_id what=service.title %}
                   {% empty %}
                     <p class="svc">{{ None|service_price }}</p>
                   {% endfor %}

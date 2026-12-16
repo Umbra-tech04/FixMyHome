@@ -1,5 +1,7 @@
 from datetime import timedelta
+from functools import reduce
 from io import BytesIO
+from operator import or_
 from pathlib import Path
 
 from django.conf import settings
@@ -140,17 +142,18 @@ class Ad(models.Model):
             Job.objects.create(ad=self, master=master)
 
     def close(self):
-        """The owner closes the ad; its Job (if it has one) is closed in the same transaction."""
+        """The owner closes an ad that has no open Job (e.g. the master's account was deleted). An ad with a Job is
+        closed by the two-sided confirmation instead (Job.confirm): the owner alone cannot close it."""
         with transaction.atomic():
             self._lock_and_refresh_status()
             self.transition_to(self.Status.DONE)
-            # Locked, so a master starting the job at the same moment waits for this and then sees it done.
+            # Locked, so a master starting or confirming the job at the same moment waits for this.
             job = Job.objects.select_for_update().filter(ad=self).first()
             if job and job.status == Job.Status.DISPUTED:
                 raise ValidationError(_("A munka vitatott: amíg az ügyfélszolgálat nem dönt, nem zárható le."))
-            self.save(update_fields=["status"])
             if job and job.status != Job.Status.DONE:
-                job.close()
+                raise ValidationError(_("A munkát a mesternek és neked is igazolnod kell a „Kész” gombbal."))
+            self.save(update_fields=["status"])
 
     @property
     def accepts_applications(self):
@@ -249,14 +252,81 @@ class Job(models.Model):
     def can_complain(self):
         return self.can_transition_to(self.Status.DISPUTED)
 
-    def close(self):
-        """The owner confirms the work: closed now, and a job the master has not started yet walks through
-        both steps (so the order is kept), saved once."""
-        if self.status == self.Status.ASSIGNED:
-            self.transition_to(self.Status.IN_PROGRESS)
+    # The results of confirm().
+    CONFIRMED = "confirmed"  # this side's confirmation is saved, the other side's is still missing
+    CLOSED = "closed"  # this was the second confirmation: the job (and its ad) is done now
+    ALREADY = "already"  # nothing changed: this side had already confirmed (a double click)
+
+    def confirm(self, user):
+        """`user` (the job's master or the ad's owner) confirms that the work is done. Either side may go first;
+        the job is done only when both have confirmed: then it becomes DONE with closed_at, and its ad is closed in
+        the same transaction. Returns CONFIRMED, CLOSED or ALREADY; a second click changes nothing and is no error.
+
+        This is the only place a job becomes DONE through the site, and the conditional update below lets exactly
+        one request do it: anything that must happen once when the work is done (e.g. payment, #94) hangs on the
+        CLOSED result.
+        """
+        if user.pk == self.master_id:
+            field = "master_confirmed_at"
+        elif user.pk == self.ad.owner_id:
+            field = "customer_confirmed_at"
+        else:
+            raise PermissionDenied
+        with transaction.atomic():
+            # The ad first, then the job: the same order as Ad.close, so the two cannot deadlock.
+            Ad.objects.select_for_update().values_list("pk", flat=True).get(pk=self.ad_id)
+            self.refresh_from_db(fields=["status", "customer_confirmed_at", "master_confirmed_at", "closed_at"],
+                                 from_queryset=Job.objects.select_for_update())
+            if getattr(self, field) is not None:
+                return self.ALREADY
+            if self.status == self.Status.DISPUTED:
+                raise ValidationError(_("A munka vitatott: amíg az ügyfélszolgálat nem dönt, nem zárható le."))
+            if self.status not in self.ACTIVE_STATUSES:
+                raise ValidationError(_("Ez a munka már nem igazolható."))
+            if field == "master_confirmed_at":
+                if self.status != self.Status.IN_PROGRESS:
+                    raise ValidationError(_("Előbb kezdd meg a munkát."))
+                if not self.has_completion_photos:
+                    raise ValidationError(_("Mielőtt igazolod, tölts fel legalább egy fotót a kész munkáról."))
+            now = timezone.now()
+            # Conditional: if a parallel click got here first (SQLite has no row locks), this one changes nothing.
+            if not Job.objects.filter(pk=self.pk, **{f"{field}__isnull": True}).update(**{field: now}):
+                self.refresh_from_db(fields=[field])
+                return self.ALREADY
+            setattr(self, field, now)
+            closed = Job.objects.filter(
+                pk=self.pk, status=self.Status.IN_PROGRESS,
+                customer_confirmed_at__isnull=False, master_confirmed_at__isnull=False,
+            ).update(status=self.Status.DONE, closed_at=now)
+            if not closed:
+                return self.CONFIRMED
+            self.status, self.closed_at = self.Status.DONE, now
+            Ad.objects.filter(pk=self.ad_id, status=Ad.Status.IN_PROGRESS).update(status=Ad.Status.DONE)
+            return self.CLOSED
+
+    @property
+    def can_confirm(self):
+        """The job can still be confirmed (by the side that has not done it yet)."""
+        return self.status in self.ACTIVE_STATUSES
+
+    def close_by_support(self):
+        """The support decided a disputed job is fine (tickets.Ticket.decide_dispute): it becomes DONE now, standing in
+        for the owner's confirmation (so the owner can rate). The caller holds the row locks and closes the ad."""
         self.transition_to(self.Status.DONE)
-        self.closed_at = self.customer_confirmed_at = timezone.now()
+        self.closed_at = timezone.now()
+        self.customer_confirmed_at = self.customer_confirmed_at or self.closed_at
         self.save(update_fields=["status", "closed_at", "customer_confirmed_at"])
+
+    @property
+    def confirmation_label(self):
+        """Where the two-sided confirmation stands, for the badges: None while nobody has confirmed."""
+        if self.status == self.Status.DONE:
+            return self.Status.DONE.label
+        if self.master_confirmed_at:
+            return _("Mester igazolta")
+        if self.customer_confirmed_at:
+            return _("Felhasználó igazolta")
+        return None
 
     # The jobs that are still to be done: the master can (re)schedule them, and they book their hour.
     ACTIVE_STATUSES = (Status.ASSIGNED, Status.IN_PROGRESS)
@@ -265,6 +335,17 @@ class Job(models.Model):
     def can_schedule(self):
         """The master can set or change the time until the work is done."""
         return self.status in self.ACTIVE_STATUSES
+
+    @property
+    def can_upload_photos(self):
+        """The master photographs the finished work while the job is in progress. Not after it is done (the
+        photos are the evidence the confirmation builds on) and not while it is disputed."""
+        return self.status == self.Status.IN_PROGRESS
+
+    @property
+    def has_completion_photos(self):
+        """At least one photo of the finished work is required: the two-sided confirmation checks this."""
+        return self.photos.exists()
 
     @property
     def badge_class(self):
@@ -414,6 +495,37 @@ class ReferenceImage(models.Model):
 
 @receiver(post_delete, sender=ReferenceImage)
 def delete_reference_file(sender, instance, **kwargs):
+    transaction.on_commit(lambda: instance.image.delete(save=False))
+
+
+# --- A kész munka fotói (US-4) ----------------------------------------------------------------------------------
+
+class JobPhoto(models.Model):
+    """A mester fotója a kész munkáról: bizonyíték a hirdetőnek, és a mester adatlapján a Korábbi munkák között is
+    látszik. Csak folyamatban lévő munkához tölthető fel (Job.can_upload_photos)."""
+
+    MAX_COUNT = 10
+
+    job = models.ForeignKey(Job, on_delete=models.CASCADE, related_name="photos", verbose_name=_("munka"))
+    image = models.ImageField(_("kép"), upload_to="jobs/", validators=[validate_image_upload])
+    created_at = models.DateTimeField(_("feltöltve"), auto_now_add=True)
+
+    class Meta:
+        ordering = ["pk"]  # feltöltési sorrend
+        verbose_name = _("munkafotó")
+        verbose_name_plural = _("munkafotók")
+
+    def __str__(self):
+        return f"{self.job} – {self.image.name}"
+
+    def save(self, *args, **kwargs):
+        if self.image and not self.image._committed:  # csak az új feltöltést kicsinyítjük
+            self.image = shrink_image(self.image)
+        super().save(*args, **kwargs)
+
+
+@receiver(post_delete, sender=JobPhoto)
+def delete_job_photo_file(sender, instance, **kwargs):
     transaction.on_commit(lambda: instance.image.delete(save=False))
 
 
@@ -621,16 +733,39 @@ class ReportReason(models.TextChoices):
     OTHER = "other", _("Egyéb")
 
 
+# The things a Report can point at: exactly one is set (an ad image is reported with its ad set too). US-12: first
+# the ads and their images, then the content that came later (ratings, services, profile and reference pictures,
+# photos of the finished work).
+REPORT_TARGETS = ("ad", "rating", "service", "avatar_user", "reference", "job_photo")
+
+
+def _only_target(field):
+    return Q(**{f"{name}__isnull": name != field for name in REPORT_TARGETS})
+
+
 class Report(models.Model):
-    """Egy hirdetés (image üres) vagy egy hirdetéskép jelentése; az ügyfélszolgálat listájába kerül."""
+    """Egy tartalom jelentése: hirdetés (image üres), hirdetéskép (ad és image), értékelés, szolgáltatás, profilkép
+    (avatar_user: akinek a profilképe), referenciakép vagy a kész munka fotója. Az ügyfélszolgálat listájába kerül."""
 
     Reason = ReportReason
 
     reporter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reports",
                                  verbose_name=_("jelentette"))
-    ad = models.ForeignKey(Ad, on_delete=models.CASCADE, related_name="reports", verbose_name=_("hirdetés"))
+    ad = models.ForeignKey(Ad, null=True, blank=True, on_delete=models.CASCADE, related_name="reports",
+                           verbose_name=_("hirdetés"))
     image = models.ForeignKey(AdImage, null=True, blank=True, on_delete=models.CASCADE, related_name="reports",
                               verbose_name=_("kép"))
+    rating = models.ForeignKey(Rating, null=True, blank=True, on_delete=models.CASCADE, related_name="reports",
+                               verbose_name=_("értékelés"))
+    service = models.ForeignKey(ServiceListing, null=True, blank=True, on_delete=models.CASCADE,
+                                related_name="reports", verbose_name=_("szolgáltatás"))
+    # The profile picture lives on the user (User.avatar), so the report points at its owner.
+    avatar_user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE,
+                                    related_name="avatar_reports", verbose_name=_("profilkép"))
+    reference = models.ForeignKey(ReferenceImage, null=True, blank=True, on_delete=models.CASCADE,
+                                  related_name="reports", verbose_name=_("referenciakép"))
+    job_photo = models.ForeignKey(JobPhoto, null=True, blank=True, on_delete=models.CASCADE, related_name="reports",
+                                  verbose_name=_("munkafotó"))
     reason = models.CharField(_("ok"), max_length=20, choices=Reason.choices)
     created_at = models.DateTimeField(_("mikor"), auto_now_add=True)
 
@@ -638,14 +773,37 @@ class Report(models.Model):
         ordering = ["-created_at", "-pk"]
         constraints = [
             one_of("reason", ReportReason, "listings_report_reason_valid", _("Válassz egy okot a listából.")),
+            models.CheckConstraint(
+                condition=reduce(or_, (_only_target(field) for field in REPORT_TARGETS))
+                & (Q(image__isnull=True) | Q(ad__isnull=False)),
+                name="listings_report_one_target",
+                violation_error_message=_("A jelentés pontosan egy tartalomra vonatkozhat."),
+            ),
             # Ugyanazt csak egyszer: a hirdetést (kép nélkül) és minden képet külön.
             models.UniqueConstraint(fields=["reporter", "ad"], condition=Q(image__isnull=True),
                                     name="listings_report_once_per_ad", violation_error_message=_("Ezt már jelentetted.")),
             models.UniqueConstraint(fields=["reporter", "image"], condition=Q(image__isnull=False),
                                     name="listings_report_once_per_image", violation_error_message=_("Ezt már jelentetted.")),
+            *(models.UniqueConstraint(fields=["reporter", field], condition=Q(**{f"{field}__isnull": False}),
+                                      name=f"listings_report_once_per_{field}",
+                                      violation_error_message=_("Ezt már jelentetted."))
+              for field in REPORT_TARGETS[1:]),
         ]
         verbose_name = _("jelentés")
         verbose_name_plural = _("jelentések")
 
+    @property
+    def target_field(self):
+        """The name of the field the report points at ("image" for an ad image)."""
+        if self.image_id:
+            return "image"
+        return next(field for field in REPORT_TARGETS if getattr(self, f"{field}_id"))
+
+    @property
+    def target(self):
+        return getattr(self, self.target_field)
+
     def __str__(self):
-        return f"{self.ad} – {'kép' if self.image_id else 'hirdetés'}: {self.get_reason_display()}"
+        field = self.target_field
+        subject = self.ad if field == "image" else self.target  # an ad image has no name of its own
+        return f"{subject} – {self._meta.get_field(field).verbose_name}: {self.get_reason_display()}"

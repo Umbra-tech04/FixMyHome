@@ -1,0 +1,7 @@
+{% load i18n %}{% comment %}The reported content on the report and moderation pages. Parameter: item (moderation.Kind.preview).{% endcomment %}
+<section class="card">
+  <div class="card-top"><div><h3>{{ item.title }}</h3><span class="trade-label">{{ item.kind.label|capfirst }}</span></div></div>
+  {% if item.image %}<p><img src="{{ item.image.url }}" alt="{{ item.title }}" class="report-thumb"></p>{% endif %}
+  {% if item.text %}<p>{{ item.text|linebreaksbr }}</p>{% endif %}
+  <p class="muted small">{% translate "Szerző:" %} {{ item.author.name }}{% if user.role == "support" %} ({{ item.author.email }}){% endif %} · <a href="{{ item.page_url }}">{% translate "Ahol megjelenik" %}</a></p>
+</section>

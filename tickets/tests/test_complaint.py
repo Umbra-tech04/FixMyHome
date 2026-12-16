@@ -6,6 +6,7 @@ from django.urls import reverse
 
 from accounts.models import Role
 from listings.models import Ad, Job
+from listings.tests.test_job_confirm import finish_job
 from listings.tests.test_sprint1 import make_ad, make_master, make_user
 from tickets.models import Ticket
 from tickets.tests.test_submit import MEDIA, png
@@ -34,7 +35,7 @@ class JobDisputeModelTests(TestCase):
         self.assertFalse(self.job.can_complain)
 
     def test_a_done_job_cannot_be_disputed(self):
-        self.ad.close()
+        finish_job(self.job)
         self.job.refresh_from_db()
         self.assertFalse(self.job.can_complain)
         with self.assertRaises(ValidationError):
@@ -121,7 +122,7 @@ class ComplaintViewTests(TestCase):
         self.assertEqual(len(mail.outbox), 1)
 
     def test_no_complaint_on_a_done_job_or_without_a_job(self):
-        self.ad.close()
+        finish_job(self.ad.job)
         self.assertRedirects(self.client.get(complain_url(self.ad)), reverse("listings:ad_detail", args=[self.ad.pk]))
         self.complain()
         open_ad = make_ad(self.owner)

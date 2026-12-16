@@ -427,12 +427,15 @@ fieldset { border: 0; padding: 0; margin: 0; }
 /* Jelentés: gomb a hirdetés alatt és a képek sarkában */
 .report-image { position: absolute; right: 6px; bottom: 6px; padding: 3px 8px; font-size: .72rem; font-weight: 700; text-decoration: none; background: var(--white); color: var(--ink); border: 1px solid var(--ink); }
 .report-image:hover, .report-image:focus-visible { background: var(--ink); color: var(--lime); }
+.ref-thumbs li { position: relative; }
+.ref-thumbs .report-image { right: 2px; bottom: 2px; padding: 1px 3px; line-height: 1; }
 .report { margin-top: 16px; }
 .report > summary { list-style: none; width: fit-content; }
 .report > summary::-webkit-details-marker { display: none; }
 .report[open] > form { margin-top: 12px; padding: 16px; border: 1px solid var(--ink); background: var(--white); max-width: none; }
 .report [type="radio"] { accent-color: var(--ink); }
 .image-upload { margin-top: 24px; }
+.image-upload .ad-meta { margin-bottom: 12px; }
 .image-upload .form { max-width: none; }
 .wants-images { font-weight: 700; } /* sima szövegsor, hogy keskeny kártyán az ikon a szöveggel maradjon */
 .wants-images .icon { vertical-align: -3px; margin-right: 6px; }

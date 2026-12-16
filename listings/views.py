@@ -18,10 +18,10 @@ from django.views.decorators.http import require_GET, require_POST
 from accounts.forms import AccountProfileForm
 from accounts.models import Company, CompanyStatus, MasterProfile, Role, User
 from accounts.permissions import role_required
-from listings import audit, emails, geo, ratings, schedule
+from listings import audit, emails, geo, moderation, ratings, schedule
 from listings.forms import (
-    AdForm, AdImagesForm, ApplicationForm, InspectionForm, JobScheduleForm, LocationForm, MasterProfileForm,
-    ModerationForm, ReferenceImageForm, ReportForm, ServiceListingForm,
+    AdForm, AdImagesForm, ApplicationForm, ContentModerationForm, ContentReportForm, InspectionForm, JobPhotosForm,
+    JobScheduleForm, LocationForm, MasterProfileForm, ModerationForm, ReferenceImageForm, ReportForm, ServiceListingForm,
 )
 from listings.models import Ad, Application, Category, DeletionLog, Job, ReferenceImage, Report, ServiceListing
 
@@ -174,6 +174,31 @@ def _reporter_context(request, ad, forms):
     return context
 
 
+def _job_photos_context(job, user, forms):
+    """US-4: the photos of the finished work, for the owner and the job's master; the upload form for the master."""
+    if job is None:
+        return {}
+    context = {"job_photos": job.photos.all()}
+    if job.master_id == user.pk and job.can_upload_photos:
+        context["photo_form"] = forms.get("photo_form") or JobPhotosForm(job=job)
+    return context
+
+
+def _job_confirm_context(job, user):
+    """US-4, two-sided confirmation: what the job's master or the ad's owner sees of it on the ad page."""
+    if job is None or job.status == Job.Status.DISPUTED:
+        return {}
+    is_master = job.master_id == user.pk
+    mine = job.master_confirmed_at if is_master else job.customer_confirmed_at
+    context = {"show_confirmation": True, "can_confirm": job.can_confirm and mine is None}
+    if is_master and context["can_confirm"]:
+        if job.status != Job.Status.IN_PROGRESS:
+            context.update(can_confirm=False, confirm_hint=_("A „Kész” gomb a munka megkezdése után jelenik meg."))
+        elif not job.has_completion_photos:
+            context["confirm_hint"] = _("Mielőtt igazolod, tölts fel legalább egy fotót a kész munkáról.")
+    return context
+
+
 def _owner_context(ad, forms):
     job = Job.objects.filter(ad=ad).first()
     disputed = job is not None and job.status == Job.Status.DISPUTED
@@ -182,7 +207,8 @@ def _owner_context(ad, forms):
         "applications": ratings.attach(ad.applications.select_related("master__master_profile")
                                        .prefetch_related("master__master_profile__professions"), "master"),
         "can_withdraw": ad.can_transition_to(Ad.Status.WITHDRAWN),
-        "can_close": ad.can_transition_to(Ad.Status.DONE) and not disputed,
+        # With a job, the owner does not close the ad alone: both sides confirm it (_job_confirm_context).
+        "can_close": ad.can_transition_to(Ad.Status.DONE) and job is None,
         "can_complain": job is not None and job.can_complain,
         "complaint": job.tickets.order_by("-created_at").first() if disputed else None,
     }
@@ -227,6 +253,8 @@ def _render_ad_detail(request, ad, status=200, **forms):
         context.update(_owner_context(ad, forms))
     elif user.role == Role.MASTER:
         context.update(_master_context(ad, user, forms))
+    context.update(_job_photos_context(context.get("job"), user, forms))
+    context.update(_job_confirm_context(context.get("job"), user))
     context.update(forms)
     return render(request, "listings/ad_detail.html", context, status=status)
 
@@ -282,8 +310,11 @@ def moderate(request, pk):
     form = ModerationForm(request.POST, ad=ad)
     if not form.is_valid():
         return _render_ad_detail(request, ad, moderation_form=form, status=400)
-    image = form.cleaned_data["target"]
-    audit.delete_with_log(request.user, image or ad, form.cleaned_data["reason"])
+    image, reason = form.cleaned_data["target"], form.cleaned_data["reason"]
+    with transaction.atomic():
+        audit.delete_with_log(request.user, image or ad, reason)
+        # US-12: the author learns about it too (the ad's title: an image has no name of its own).
+        emails.send_content_deleted_email(ad.owner, (image or ad)._meta.verbose_name, ad.title, reason)
     if image:
         messages.success(request, _("A kép törölve, a törlés bekerült a naplóba."))
         return redirect("listings:ad_detail", pk=ad.pk)
@@ -505,10 +536,10 @@ def master_detail(request, pk):
         user_id=pk, user__role=Role.MASTER, user__is_active=True,
     )
     company = profile.company if profile.company and _company_is_public(profile.company) else None
-    # US-6 "Korábbi munkák": the master's closed jobs with the ad's pictures (photos of the finished work and the
-    # ratings come in sprint 3), the newest first; jobs migrated from old ads have no closed_at, they go last.
+    # US-6 "Korábbi munkák": the master's closed jobs with the photos of the finished work (US-4) and the ad's
+    # pictures, the newest first; jobs migrated from old ads have no closed_at, they go last.
     past_jobs = (Job.objects.filter(master=profile.user, status=Job.Status.DONE)
-                 .select_related("ad__category", "rating").prefetch_related("ad__images")
+                 .select_related("ad__category", "rating").prefetch_related("ad__images", "photos")
                  .order_by(F("closed_at").desc(nulls_last=True), "-pk"))
     return render(request, "listings/master_detail.html", {
         "profile": profile, "master": profile.user, "company": company,
@@ -600,6 +631,54 @@ def job_start(request, pk):
         else:
             messages.success(request, _("A munka megkezdődött."))
     return redirect("listings:my_jobs")
+
+
+@role_required(Role.MASTER)
+@require_POST
+def job_photos(request, pk):
+    """US-4: the job's master uploads photos of the finished work (at least one) while the job is in progress."""
+    with transaction.atomic():
+        # Locked, like job_start: an owner closing the ad (or complaining) at the same moment is seen here.
+        job = get_object_or_404(Job.objects.select_for_update(), pk=pk, master=request.user)
+        if not job.can_upload_photos:
+            messages.error(request, _("Fotót csak folyamatban lévő munkához tölthetsz fel."))
+            return redirect("listings:ad_detail", pk=job.ad_id)
+        form = JobPhotosForm(request.POST, request.FILES, job=job)
+        if form.is_valid():
+            count = len(form.save())
+            messages.success(request, ngettext("A fotó feltöltve.", "%(count)d fotó feltöltve.", count)
+                             % {"count": count})
+            return redirect(reverse("listings:ad_detail", args=[job.ad_id]) + "#fotok")
+    ad = Ad.objects.select_related("owner", "category", "chosen_master").get(pk=job.ad_id)
+    return _render_ad_detail(request, ad, photo_form=form, status=400)
+
+
+@login_required
+@require_POST
+def job_confirm(request, pk):
+    """US-4: the job's master or the ad's owner presses "Kész". The job is done once both have; the first one's
+    confirmation is e-mailed to the other side. Pressing it again changes nothing."""
+    job = get_object_or_404(Job.objects.select_related("ad__owner", "master"), pk=pk)
+    if request.user.pk not in (job.master_id, job.ad.owner_id):
+        raise PermissionDenied
+    next_url = request.POST.get("next")
+    if not (next_url and url_has_allowed_host_and_scheme(next_url, {request.get_host()}, request.is_secure())):
+        next_url = reverse("listings:ad_detail", args=[job.ad_id])
+    try:
+        result = job.confirm(request.user)
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+        if request.user.pk == job.master_id and job.status == Job.Status.IN_PROGRESS:
+            return redirect(reverse("listings:ad_detail", args=[job.ad_id]) + "#fotok")  # the missing photo
+        return redirect(next_url)
+    if result == Job.CLOSED:
+        messages.success(request, _("Mindketten igazoltátok: a munka lezárva."))
+    elif result == Job.CONFIRMED:
+        emails.send_job_confirmed_email(request, job, request.user)
+        messages.success(request, _("Igazoltad, hogy kész a munka. Ha a másik fél is igazolja, lezárul."))
+    else:
+        messages.info(request, _("Ezt a munkát már igazoltad."))
+    return redirect(next_url)
 
 
 @role_required(Role.MASTER)
@@ -735,6 +814,60 @@ def reference_delete(request, pk):
     return redirect("listings:reference_list")
 
 
+# --- Jelentés és moderálás: az 1. sprint utáni tartalmak (US-12, listings.moderation) -----------------------------
+
+def _content(kind_slug, pk):
+    kind = moderation.KINDS.get(kind_slug)
+    if kind is None:
+        raise Http404
+    return kind, get_object_or_404(kind.queryset(), pk=pk)
+
+
+def _next_url(request, default):
+    """?next= (the page the report button was on), if it is on this site; otherwise where the content is seen."""
+    next_url = request.POST.get("next") or request.GET.get("next")
+    if next_url and url_has_allowed_host_and_scheme(next_url, {request.get_host()}, request.is_secure()):
+        return next_url
+    return default
+
+
+@login_required
+def report_content(request, kind, pk):
+    """A rating, a service, a profile or reference picture or a job photo is reported (POST); GET shows the form."""
+    kind, obj = _content(kind, pk)
+    if not kind.can_report(request.user, obj):
+        raise PermissionDenied
+    next_url = _next_url(request, kind.page_url(obj))
+    form = ContentReportForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            with transaction.atomic():
+                Report.objects.create(reporter=request.user, reason=form.cleaned_data["reason"], **{kind.field: obj})
+        except IntegrityError:  # ugyanazt már jelentette (adatbázis-szabály)
+            messages.error(request, _("Ezt már jelentetted, az ügyfélszolgálat hamarosan megnézi."))
+        else:
+            messages.success(request, _("Köszönjük! A jelentést továbbítottuk az ügyfélszolgálatnak."))
+        return redirect(next_url)
+    return render(request, "listings/report_content.html", {
+        "item": kind.preview(obj), "form": form, "next": next_url,
+        "already_reported": moderation.reports_of(kind, obj).filter(reporter=request.user).exists(),
+    }, status=400 if request.method == "POST" else 200)
+
+
+@role_required(Role.SUPPORT)
+def moderate_content(request, kind, pk):
+    """The support deletes the content with a reason: logged, and its author gets an e-mail."""
+    kind, obj = _content(kind, pk)
+    form = ContentModerationForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        moderation.delete(kind, obj, request.user, form.cleaned_data["reason"])
+        messages.success(request, _("A tartalom törölve, a szerzője e-mailt kapott, a törlés bekerült a naplóba."))
+        return redirect("listings:report_list")
+    return render(request, "listings/moderate_content.html", {
+        "item": kind.preview(obj), "form": form, "reports": moderation.reports_of(kind, obj),
+    }, status=400 if request.method == "POST" else 200)
+
+
 # --- Ügyfélszolgálat ----------------------------------------------------------------------------
 
 @role_required(Role.SUPPORT)
@@ -763,5 +896,7 @@ def all_ads(request):
 @role_required(Role.SUPPORT)
 @require_GET
 def report_list(request):
-    reports = Report.objects.select_related("reporter", "ad", "image")
+    reports = list(Report.objects.select_related(*moderation.REPORT_RELATED))
+    for report in reports:
+        report.item = moderation.report_item(report)
     return render(request, "listings/report_list.html", {"reports": reports})
