@@ -2123,3 +2123,48 @@ msgstr[2] "%(n)s odgovora"
 #: templates/tickets/ticket_detail.html:63
 msgid "Válasz küldése"
 msgstr "Pošalji odgovor"
+
+#: templates/tickets/ticket_detail.html
+msgid "Döntés a vitatott munkáról"
+msgstr "Odluka o spornom poslu"
+
+#: templates/tickets/ticket_detail.html
+msgid "A döntésről a hirdető és a mester is e-mailt kap. Indoklás nélkül nem lehet dönteni."
+msgstr "O odluci e-poštu dobijaju i oglašivač i majstor. Bez obrazloženja se ne može odlučiti."
+
+#: templates/tickets/ticket_detail.html
+msgid "A munka rendben, lezárható"
+msgstr "Posao je u redu, može da se zatvori"
+
+#: templates/tickets/ticket_detail.html
+msgid "Vissza a mesterhez javításra"
+msgstr "Nazad majstoru na popravku"
+
+#: templates/listings/email/dispute_decision_subject.txt
+#, python-format
+msgid "%(site_name)s: az ügyfélszolgálat lezárta a(z) „%(title)s” munkát"
+msgstr "%(site_name)s: korisnička podrška je zatvorila posao „%(title)s”"
+
+#: templates/listings/email/dispute_decision_subject.txt
+#, python-format
+msgid "%(site_name)s: az ügyfélszolgálat visszaküldte javításra a(z) „%(title)s” munkát"
+msgstr "%(site_name)s: korisnička podrška je vratila na popravku posao „%(title)s”"
+
+#: templates/listings/email/dispute_decision_body.txt
+#, python-format
+msgid "Az ügyfélszolgálat döntött a(z) „%(title)s” vitatott munkáról: a munka rendben van, ezért lezártuk. A hirdető most már értékelheti a mestert."
+msgstr "Korisnička podrška je odlučila o spornom poslu „%(title)s”: posao je u redu, pa smo ga zatvorili. Oglašivač sada može da oceni majstora."
+
+#: templates/listings/email/dispute_decision_body.txt
+#, python-format
+msgid "Az ügyfélszolgálat döntött a(z) „%(title)s” vitatott munkáról: a munkát visszaküldte hozzád javításra. A munka újra Folyamatban van."
+msgstr "Korisnička podrška je odlučila o spornom poslu „%(title)s”: posao ti je vraćen na popravku. Posao je ponovo u toku."
+
+#: templates/listings/email/dispute_decision_body.txt
+#, python-format
+msgid "Az ügyfélszolgálat döntött a(z) „%(title)s” vitatott munkáról: a munkát visszaküldte a mesternek javításra. A munka újra Folyamatban van."
+msgstr "Korisnička podrška je odlučila o spornom poslu „%(title)s”: posao je vraćen majstoru na popravku. Posao je ponovo u toku."
+
+#: templates/listings/email/dispute_decision_body.txt
+msgid "Az ügyfélszolgálat indoklása:"
+msgstr "Obrazloženje korisničke podrške:"

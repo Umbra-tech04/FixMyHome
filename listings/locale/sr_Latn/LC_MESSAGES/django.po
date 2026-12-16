@@ -876,3 +876,19 @@ msgstr[2] "%(count)d ocena"
 #: templatetags/fmh.py:75
 msgid "Átlagos értékelés"
 msgstr "Prosečna ocena"
+
+#: models.py
+msgid "értékelő"
+msgstr "ocenjivač"
+
+#: models.py
+msgid "A vélemény legfeljebb 500 karakter lehet."
+msgstr "Komentar može imati najviše 500 znakova."
+
+#: models.py
+msgid "Csak lezárt munkát lehet értékelni."
+msgstr "Samo završeni posao može da se oceni."
+
+#: models.py
+msgid "Csak a hirdetés gazdája értékelheti a munkát."
+msgstr "Posao može da oceni samo vlasnik oglasa."

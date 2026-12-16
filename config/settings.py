@@ -173,3 +173,6 @@ if EMAIL_BACKEND == EMAIL_BACKENDS["smtp"] and not EMAIL_HOST:
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
+# Bemutató alagút mögött (DEBUG=0) a Django nem szolgálja ki a static és a media fájlokat. Ezzel kapcsolható be
+# (lásd config/urls.py). Nyilvánosan elérhetővé teszi a feltöltött fájlokat (avatar, hibajegy stb.): csak bemutatóhoz.
+DEMO_SERVE_FILES = env_bool("DEMO_SERVE_FILES", False)

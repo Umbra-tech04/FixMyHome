@@ -2,7 +2,10 @@ from dataclasses import dataclass
 
 from django.db.models import Avg, Count
 
-from listings.models import Rating
+from listings.models import Job, Rating
+
+RATING_COMMENT_MAX = Rating.COMMENT_MAX
+EDIT_WINDOW = Rating.EDIT_WINDOW
 
 
 @dataclass(frozen=True)
@@ -35,3 +38,11 @@ def attach(objects, user_attr="user"):
 
 def latest(master, limit=5):
     return Rating.objects.filter(job__master=master).select_related("job__ad__owner")[:limit]
+
+
+def can_rate(user, job):
+    """The ad's owner may rate a done job once."""
+    if user is None or not user.is_authenticated:
+        return False
+    return (job.status == Job.Status.DONE and user.pk == job.ad.owner_id
+            and not Rating.objects.filter(job=job).exists())

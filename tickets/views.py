@@ -11,7 +11,7 @@ from accounts.models import Role
 from accounts.permissions import role_required
 from listings.models import Ad, Job
 from tickets import emails
-from tickets.forms import ComplaintForm, TicketForm, TicketMessageForm, TicketStatusForm
+from tickets.forms import ComplaintForm, DisputeDecisionForm, TicketForm, TicketMessageForm, TicketStatusForm
 from tickets.models import Ticket
 
 SENDER_ROLES = (Role.USER, Role.MASTER, Role.COMPANY)
@@ -44,7 +44,7 @@ def my_tickets(request):
     return render(request, "tickets/my_tickets.html", {"tickets": tickets})
 
 
-def _render_detail(request, ticket, message_form=None, status_form=None, status=200):
+def _render_detail(request, ticket, message_form=None, status_form=None, decision_form=None, status=200):
     is_sender = ticket.author_id == request.user.pk
     can_write = (is_sender or request.user.role == Role.SUPPORT) and ticket.status != Ticket.Status.CLOSED
     context = {
@@ -52,10 +52,13 @@ def _render_detail(request, ticket, message_form=None, status_form=None, status=
         "is_sender": is_sender,
         "ticket_messages": ticket.messages.select_related("author"),
         "history": ticket.status_changes.select_related("changed_by"),
+        "decisions": ticket.dispute_decisions.select_related("decided_by"),
         "message_form": (message_form or TicketMessageForm()) if can_write else None,
     }
     if request.user.role == Role.SUPPORT:
         context["status_form"] = status_form or TicketStatusForm(ticket=ticket)
+        if ticket.job_id and ticket.job.status == Job.Status.DISPUTED:
+            context["decision_form"] = decision_form or DisputeDecisionForm()
     return render(request, "tickets/ticket_detail.html", context, status=status)
 
 
@@ -160,4 +163,24 @@ def ticket_status(request, pk):
             form.add_error(None, error)
             return _render_detail(request, ticket, status_form=form, status=400)
     messages.success(request, _("A hibajegy állapota: %(status)s.") % {"status": ticket.get_status_display()})
+    return redirect("tickets:ticket_detail", pk=ticket.pk)
+
+
+@role_required(Role.SUPPORT)
+@require_POST
+def ticket_dispute_decision(request, pk):
+    with transaction.atomic():
+        ticket = get_object_or_404(Ticket.objects.select_for_update(of=("self",)).select_related("author", "job__ad"),
+                                   pk=pk)
+        form = DisputeDecisionForm(request.POST)
+        if not form.is_valid():
+            return _render_detail(request, ticket, decision_form=form, status=400)
+        try:
+            record = ticket.decide_dispute(form.cleaned_data["decision"], request.user, form.cleaned_data["reason"])
+        except ValidationError as error:
+            form.add_error(None, error)
+            return _render_detail(request, ticket, decision_form=form, status=400)
+        job = Job.objects.select_related("ad__owner", "master").get(pk=ticket.job_id)
+        emails.send_dispute_decision_emails(request, job, record)
+    messages.success(request, _("A döntést rögzítettük, a hirdető és a mester e-mailt kap róla."))
     return redirect("tickets:ticket_detail", pk=ticket.pk)

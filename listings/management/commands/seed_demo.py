@@ -75,9 +75,28 @@ SECOND_CUSTOMER_ADS = [
     ("Kábelezés a garázsban", "Új áramkör a garázsba: két konnektor és egy lámpa.", "Villanyszerelő", "Szabadka", IN_PROGRESS, "Villanyszerelő"),
 ]
 
+# Lezárt munkák különböző mestereknél (a hirdetés is Lezárva, ahogy az Ad.close csinálja): a mesterek átlagához.
+# A hirdető a felhasználó; a mester a szakmája első mestere (lásd MASTERS).
+CLOSED_ADS = [
+    ("Fürdőkád csaptelepének cseréje", "Régi, kopott csaptelep cseréje a fürdőkádnál.", "Vízszerelő", "Palics", DONE, "Vízszerelő"),
+    ("Hálószoba kifestése", "Egy 16 m²-es hálószoba festése, a bútorokat már kipakoltuk.", "Festő", "Szabadka", DONE, "Festő"),
+    ("Konnektor cseréje a konyhában", "Törött konnektor cseréje, a vezetékezés rendben van.", "Villanyszerelő", "Szabadka", DONE, "Villanyszerelő"),
+]
+
+# Vitatott munka: a második hirdető panaszt tett (a munka Vitatott, a hirdetés Folyamatban marad; a panaszhoz tartozó
+# hibajegy a TICKETS-ben van).
+DISPUTED_ADS = [
+    ("Fürdőszobai villanyszerelés", "Két lámpa és a tükörvilágítás bekötése; a munka után a világítás nem működik.", "Villanyszerelő", "Szabadka", IN_PROGRESS, "Villanyszerelő"),
+]
+
+ALL_ADS = ADS + CLOSED_ADS + SECOND_CUSTOMER_ADS + DISPUTED_ADS
+
 # Alapból a hirdetés állapotából jön a munka állapota (Folyamatban hirdetés -> Elvállalva, Lezárt -> Lezárva);
 # ami ettől eltér, itt van.
-JOB_STATUS = {"Lámpák cseréje az irodában": Job.Status.IN_PROGRESS}
+JOB_STATUS = {
+    "Lámpák cseréje az irodában": Job.Status.IN_PROGRESS,
+    "Fürdőszobai villanyszerelés": Job.Status.DISPUTED,
+}
 
 
 def job_times(today):
@@ -92,6 +111,11 @@ def job_times(today):
         "Villanyóra-szekrény cseréje": (monday, 8),
         "Kiégett a konyhai biztosíték": (tomorrow, 10),
         "Kábelezés a garázsban": (tomorrow, 14),
+        # A 3. sprint munkái (lezárt és vitatott): a hét hétfőjén, más órában, mint a fentiek; ezek nem foglalnak.
+        "Hálószoba kifestése": (monday, 9),
+        "Fürdőkád csaptelepének cseréje": (monday, 10),
+        "Konnektor cseréje a konyhában": (monday, 13),
+        "Fürdőszobai villanyszerelés": (monday, 15),
     }
 
 
@@ -137,8 +161,12 @@ DELETED_AD = ("Olcsó tetőjavítás, hívjon most!", "Akciós tetőjavítás, c
               "Burkoló", "Szabadka")
 DELETION_REASON = "Reklám, nem valódi munka (bemutató adat)."
 
+# (hirdetés címe, csillag, vélemény): a lezárt munkák értékelései (a mester átlaga és darabszáma látszik)
 RATINGS = [
     ("Villanyóra-szekrény cseréje", 5, "Gyors, precíz munka, a régi szekrényt is elvitte. Csak ajánlani tudom!"),
+    ("Konnektor cseréje a konyhában", 4, "Pontos volt és tiszta munkát végzett, csak a kiszállás kicsit később lett."),
+    ("Fürdőkád csaptelepének cseréje", 5, "Egy óra alatt kész volt, a csap azóta sem csöpög. Köszönöm!"),
+    ("Hálószoba kifestése", 3, "Szép lett a falfesték, de a bútorok körüli takarás hiányos volt, azt utólag kellett rendbe tenni."),
 ]
 
 TICKETS = [
@@ -154,6 +182,12 @@ TICKETS = [
      "A villanyóra-szekrény cseréjéről kérnék számlát, hogyan tudom elérni a mestert?",
      Ticket.Status.CLOSED, "Villanyóra-szekrény cseréje",
      [(SUPPORT, "A mester elérhetősége az adatlapján látszik, a számlát tőle tudod kérni. A hibajegyet lezárjuk.")]),
+    # A panasz a hirdetés oldaláról érkezik (tickets/views.py complain): tárgy „Panasz: <cím>”, a munka Vitatott.
+    (SECOND_CUSTOMER, "Panasz: Fürdőszobai villanyszerelés",
+     "A két lámpa bekötése után a tükörvilágítás nem működik, a mester szerint nem az ő munkája a hiba. Kérem, nézzék meg.",
+     Ticket.Status.IN_PROGRESS, "Fürdőszobai villanyszerelés",
+     [(SUPPORT, "Köszönjük a panaszt, a munkát vitatottnak jelöltük. Kérjük, írd le, mikor kezdett el hibásodni a világítás."),
+      (SECOND_CUSTOMER, "Az első bekapcsoláskor még működött, másnapra viszont egyik lámpa sem égett.")]),
 ]
 
 
@@ -234,7 +268,7 @@ class Command(BaseCommand):
 
     def seed_ads(self):
         self.ads = {}
-        for owner, rows in ((self.customer, ADS), (self.second_customer, SECOND_CUSTOMER_ADS)):
+        for owner, rows in ((self.customer, ADS + CLOSED_ADS), (self.second_customer, SECOND_CUSTOMER_ADS + DISPUTED_ADS)):
             for title, description, category, city, status, chosen in rows:
                 lat, lng = CITIES[city]
                 self.ads[title], _ = Ad.objects.get_or_create(owner=owner, title=title, defaults={
@@ -254,7 +288,7 @@ class Command(BaseCommand):
         # done one is closed; JOB_STATUS lists the exceptions). get_or_create keeps a second run from duplicating
         # or resetting a job's state.
         times = job_times(timezone.localdate())
-        for title, _, _, _, status, chosen in ADS + SECOND_CUSTOMER_ADS:
+        for title, _, _, _, status, chosen in ALL_ADS:
             if not chosen:
                 continue
             now = timezone.now()
@@ -318,7 +352,10 @@ class Command(BaseCommand):
                                                       changed_by=self.support)
 
     def seed_ratings(self):
+        # update_or_create: a rating seeded before (without its author) gets the author now; a second run changes nothing.
         for title, stars, comment in RATINGS:
             job = Job.objects.filter(ad=self.ads[title], status=Job.Status.DONE).first()
             if job:
-                Rating.objects.get_or_create(job=job, defaults={"stars": stars, "comment": comment})
+                Rating.objects.update_or_create(job=job, defaults={
+                    "stars": stars, "comment": comment, "author": job.ad.owner,
+                })
