@@ -20,6 +20,9 @@
  * Flags: --owner <login> (default filipkovac24) · --title <project title> (default "FixMyHome Agile")
  *        --repo <owner/name> (default Umbra-tech04/FixMyHome, for the PR list) · --batch <n> issues per timeline query (default 20)
  *        --out-dir <dir> where to write the two JSON files (default ./data)
+ *        --repo-only  skip the project: read the repo's issues instead (works with the workflow's built-in GITHUB_TOKEN,
+ *                     which cannot read a user's project). Status = open/closed, Sprint from the `sprint-N` label.
+ *                     Without --repo-only the script falls back to this mode by itself if the project cannot be read.
  *
  * Every gh call uses child_process.execFileSync('gh', [...]) with the request body on stdin; never a shell string.
  * If the API does not know ProjectV2ItemStatusChangedEvent, the timeline query is retried without it and build.js
@@ -38,6 +41,8 @@ const OPT = {
   repo: flag('repo', 'Umbra-tech04/FixMyHome'),
   batch: Math.max(1, Math.min(50, parseInt(flag('batch', '20'), 10) || 20)),
   dry: argv.includes('--dry-run'),
+  repoOnly: argv.includes('--repo-only'),
+  projectUrl: flag('project-url', 'https://github.com/users/filipkovac24/projects/1'),
   outDir: path.resolve(flag('out-dir', path.join(__dirname, 'data'))),
 };
 const DATA = OPT.outDir;
@@ -74,6 +79,15 @@ const Q_ITEMS = `query($id: ID!, $after: String) {
         ... on ProjectV2ItemFieldIterationValue { title startDate duration field { ... on ProjectV2FieldCommon { name } } }
       } }
     } } } } }`;
+
+// Repo-only mode: the repo's issues with the same fields as a project item's Issue content.
+const Q_ISSUES = `query($owner: String!, $name: String!, $after: String) {
+  repository(owner: $owner, name: $name) { issues(first: 100, after: $after, orderBy: { field: CREATED_AT, direction: ASC }) {
+    pageInfo { hasNextPage endCursor }
+    nodes { number title state stateReason closedAt createdAt url body
+      author { login } repository { nameWithOwner }
+      assignees(first: 20) { nodes { login } }
+      labels(first: 50) { nodes { name } } } } } }`;
 
 const TL_TYPES_FULL = ['PROJECT_V2_ITEM_STATUS_CHANGED_EVENT', 'CLOSED_EVENT', 'REOPENED_EVENT', 'CONNECTED_EVENT', 'CROSS_REFERENCED_EVENT'];
 let withStatusEvents = true;
@@ -200,16 +214,32 @@ function normPR(p) {
 function main() {
   console.log(`${OPT.dry ? 'DRY RUN (no network, writes nothing)' : 'SYNC'} — project "${OPT.title}" of ${OPT.owner}; merged PRs of ${OPT.repo}`);
 
-  // 1. project by title
-  const projects = paginate('Find the project number by title', Q_PROJECTS, { login: OPT.owner }, d => d.user && d.user.projectsV2);
-  let project = projects.find(p => p.title === OPT.title);
-  if (!OPT.dry && !project) throw new Error(`No project titled "${OPT.title}" for ${OPT.owner} (found: ${projects.map(p => p.title).join(', ') || 'none'})`);
-  if (OPT.dry) project = { id: '<PROJECT_ID>', number: '<PROJECT_NUMBER>', title: OPT.title, url: `https://github.com/users/${OPT.owner}/projects/<PROJECT_NUMBER>` };
-  else console.log(`  project #${project.number} ${project.url}`);
+  const [owner, name] = OPT.repo.split('/');
+  let project = null, items = null, mode = 'project';
 
-  // 2. items
-  const rawItems = paginate('All project items with content and field values', Q_ITEMS, { id: project.id }, d => d.node && d.node.items);
-  const items = rawItems.map(normItem);
+  // 1. project by title, 2. its items
+  if (!OPT.repoOnly) {
+    try {
+      const projects = paginate('Find the project number by title', Q_PROJECTS, { login: OPT.owner }, d => d.user && d.user.projectsV2);
+      project = projects.find(p => p.title === OPT.title);
+      if (!OPT.dry && !project) throw new Error(`No project titled "${OPT.title}" for ${OPT.owner} (found: ${projects.map(p => p.title).join(', ') || 'none'})`);
+      if (OPT.dry) project = { id: '<PROJECT_ID>', number: '<PROJECT_NUMBER>', title: OPT.title, url: `https://github.com/users/${OPT.owner}/projects/<PROJECT_NUMBER>` };
+      else console.log(`  project #${project.number} ${project.url}`);
+      items = paginate('All project items with content and field values', Q_ITEMS, { id: project.id }, d => d.node && d.node.items).map(normItem);
+    } catch (e) {
+      if (OPT.dry) throw e;
+      console.log(`  ! the project could not be read (${e.message.split('\n')[0]}); falling back to the repo's issues (--repo-only)`);
+      project = null; items = null;
+    }
+  }
+  if (!items) {
+    // Repo-only: no project fields and no status events (they belong to the project). Sprint comes from the sprint-N label.
+    mode = 'repo'; withStatusEvents = false;
+    project = { id: null, number: null, title: OPT.title, url: OPT.projectUrl };
+    items = paginate(`All issues of ${OPT.repo} (repo-only mode)`, Q_ISSUES, { owner, name }, d => d.repository && d.repository.issues)
+      .map(c => normItem({ id: null, type: 'ISSUE', isArchived: false, content: Object.assign({ __typename: 'Issue' }, c), fieldValues: { nodes: [] } }))
+      .map(it => { const sp = it.labels.map(l => /^sprint-(\d+)$/i.exec(l)).filter(Boolean)[0]; if (sp) it.fields.Sprint = 'Sprint ' + sp[1]; return it; });
+  }
   if (!OPT.dry) console.log(`  ${items.length} items (${items.filter(i => i.contentType === 'Issue').length} issues)`);
 
   // 3. issue timelines, in batches per repo
@@ -251,7 +281,6 @@ function main() {
   }
 
   // 4. merged PRs
-  const [owner, name] = OPT.repo.split('/');
   const prs = paginate(`Merged pull requests of ${OPT.repo}`, Q_PRS, { owner, name }, d => d.repository && d.repository.pullRequests).map(normPR)
     .sort((a, b) => b.number - a.number);
 
@@ -263,7 +292,7 @@ function main() {
 
   items.forEach(i => i.events.sort((a, b) => (a.ts < b.ts ? -1 : a.ts > b.ts ? 1 : 0)));
   const out = {
-    schema: 1, fetchedAt: new Date().toISOString(), owner: OPT.owner, repo: OPT.repo, statusEvents: withStatusEvents,
+    schema: 1, fetchedAt: new Date().toISOString(), owner: OPT.owner, repo: OPT.repo, mode, statusEvents: withStatusEvents,
     project: { id: project.id, number: project.number, title: project.title, url: project.url },
     items, prs,
   };
@@ -271,6 +300,7 @@ function main() {
   fs.writeFileSync(OUT_PRS, JSON.stringify(prs, null, 2) + '\n');
   const ev = items.reduce((t, i) => t + i.events.length, 0);
   const marked = issues.filter(i => /(^|\n)[ \t]*trello:[A-Za-z0-9]{6,}[ \t]*(\r?\n|$)/.test(i.body)).length;
+  console.log(`  mode: ${mode === 'repo' ? 'repo-only (issues of ' + OPT.repo + '; no project fields or status moves)' : 'project'}`);
   console.log(`  ${issues.length} issues (${marked} with a trello: marker), ${ev} timeline events, ${prs.length} merged PRs, ${calls} GraphQL requests`);
   console.log(`Wrote ${rel(OUT_PROJECT)} and ${rel(OUT_PRS)}. Next: node build.js`);
 }

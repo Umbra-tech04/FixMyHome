@@ -12,7 +12,7 @@ Az eredmény egyetlen önálló HTML-oldal: `dist/index.html`.
 | `build.js` | Beolvassa a `data/` mappát, normalizál (`lib/normalize.js`), és megírja a `dist/index.html`-t és a `data/links.suggested.json`-t. Ha van `data/github-project.json`, összefésüli vele (`lib/github-merge.js`). Önellenőrzésekkel fut; hiba esetén nem 0 kóddal lép ki. | nincs |
 | `build.js --fixture` | Offline próba: a `data/fixtures/github-project.sample.json` mintával fésül, és a `dist/index.fixture.html`-t írja. Ezt **ne** commitold. | nincs |
 | `migrate-to-github.js` | Alapból szárazfuttatás (dry run): kiírja a GitHub issue-k és a Project (v2) tervét. `--apply` esetén végrehajtja `gh` hívásokkal. Kapcsolók: `--only-sprint 3`, `--limit N` (legfeljebb N új issue, óvatos első éles futáshoz), `--pace-ms` (szünet a módosító hívások között, alap 1000), `--owner`, `--repo`, `--title`. Idempotens és folytatható: a `trello:<shortLink>` jelölőket egyszer olvassa be (`gh issue list --label trello-import`), a meglévő issue-t nem hozza létre újra, hanem lezárja (ha a kártya kész), hozzáadja a projekthez és beállítja a mezőit. A `--resync-existing` már nem csinál semmit (ez lett az alapviselkedés). A `gh project link` csak megpróbálja (másik tulajdonos repójához a GitHub elutasíthatja), hiba esetén figyelmeztet és folytatja. | csak `--apply`-jal |
-| `sync-github.js` | Letölti a GitHub Project összes elemét (Status, Sprint, Estimate, Owner, User story), az issue-k idővonalát (státuszváltás, lezárás, újranyitás, PR-kapcsolat) és a beolvasztott PR-eket. Kimenet: `data/github-project.json`, `data/github-prs.json`. `--dry-run`: csak kiírja a GraphQL lekérdezéseket. | igen (`gh auth login`) |
+| `sync-github.js` | Letölti a GitHub Project összes elemét (Status, Sprint, Estimate, Owner, User story), az issue-k idővonalát (státuszváltás, lezárás, újranyitás, PR-kapcsolat) és a beolvasztott PR-eket. Kimenet: `data/github-project.json`, `data/github-prs.json`. `--dry-run`: csak kiírja a GraphQL lekérdezéseket. `--repo-only`: a projekt helyett a repó issue-it olvassa (a workflow beépített tokenjével is megy): állapot = nyitott/lezárt, sprint a `sprint-N` címkéből, Folyamatban oszlop nincs. Ha a projekt nem olvasható, magától erre vált. | igen (`gh auth login`) |
 | `update.ps1` | Egy parancsos frissítés: `sync-github.js`, majd `build.js`. `-SkipSync`: csak újraépít. | igen |
 
 *EN: `build.js` needs no network. `migrate-to-github.js` only touches GitHub with `--apply`. `sync-github.js` needs `gh auth login`. `update.ps1` runs sync, then build.*
@@ -71,11 +71,19 @@ Egyszeri beállítás, ezt csak a repó tulajdonosa (Umbra-tech04) tudja megcsin
 3. **Repó → Settings → Secrets and variables → Actions → New repository secret**, a neve `PROJECT_TOKEN`, az értéke a token.
 4. **Actions → Agile viewer → Run workflow.** Pár perc múlva él az oldal.
 
-Token nélkül is lefut, de akkor csak a commitolt pillanatképből épít (a GitHubon mozgatott kártyák nem látszanak). Az oldal nyilvános: a Trello-kártyák szövege és a csapattagok nevei bárki számára láthatók. (A Trello-exportokból a kártyák e-mail-címei és a fiókadatok ki vannak szedve; új exportnál ezt ismételd meg.)
+**Amíg a Pages nincs bekapcsolva**, a kiadás (deploy) kimarad, de a futás zöld marad (egy megjegyzés jelzi). Az elkészült oldal ilyenkor is letölthető: Actions → a futás → **Artifacts → agile-viewer**, és böngészőben megnyitható.
+
+`PROJECT_TOKEN` nélkül a workflow a beépített tokennel a repó issue-it és PR-jeit olvassa (`sync-github.js --repo-only`): a lezárt issue Kész, a sprint a `sprint-N` címkéből jön, de a Folyamatban oszlopot és a státuszmozgatásokat csak a token mutatja. Ha a szinkron mégis hibázik, a commitolt pillanatképből épít. Az oldal nyilvános: a Trello-kártyák szövege és a csapattagok nevei bárki számára láthatók. (A Trello-exportokból a kártyák e-mail-címei és a fiókadatok ki vannak szedve; új exportnál ezt ismételd meg.)
 
 Pull requestnél a workflow csak épít (token és kiadás nélkül), így a hibás build még merge előtt kiderül. Nyilvános repóban a GitHub 60 nap tevékenység nélkül kikapcsolja az ütemezett futást; ilyenkor az Actions fülön újra lehet engedélyezni.
 
-*EN: The workflow syncs, builds and deploys to GitHub Pages every 3 hours. One-time owner setup: Pages source "GitHub Actions" plus a `PROJECT_TOKEN` secret (classic PAT, `read:project` only). The page is public.*
+*EN: The workflow syncs, builds and deploys to GitHub Pages every 3 hours. One-time owner setup: Pages source "GitHub Actions" plus a `PROJECT_TOKEN` secret (classic PAT, `read:project` only). The page is public. Until Pages is on, the deploy is skipped (the run stays green) and the page is downloadable as the run's `agile-viewer` artifact. Without the token the repo's issues and PRs are read with the built-in token (open/closed only).*
+
+### A tábla / The board
+
+Trello-szerű tábla: oszlopok (Teendő, Folyamatban, Kész, Kihagyva), a kártyán színes user story címke, becslés, kapcsolt PR-ek, issue-szám és a felelős monogramja. A kész kártyán zöld jelvény mutatja, mikor lett kész, és ha mérhető, az átfutási időt; a Kész oszlop a legutóbb elkészülttel kezdődik, alján a medián átfutás. Egy sprint kiválasztásakor a tábla fölött összesítő: lezárt sprintnél a lezárás napja, kész kártyák és órák, beolvasztott PR-ek, medián átfutás, az utolsó kész kártya napja, emberenkénti kész órák és ami nem készült el; folyamatban lévőnél a hátralévő napok.
+
+*EN: Trello-style board. Done cards show when they were finished and their cycle time. Picking a sprint shows a summary on top: when it closed, cards/hours done, PRs merged, median cycle time, hours per person, and what was left over.*
 
 ## Javítások kézzel / Manual corrections
 

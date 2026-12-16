@@ -18,6 +18,11 @@ var STR = {
     groupPerson: 'Csoportosítás ember szerint', shown: '{0} kártya látszik',
     TODO: 'Teendő', 'IN PROGRESS': 'Folyamatban', DONE: 'Kész', descoped: 'Kihagyva',
     capacity: 'Tervezett kapacitás ({0}): {1} óra', capacityNote: 'összesítő kártya, nem feladat',
+    doneOn: 'Kész: {0}', cycleBadge: 'Átfutás: {0}', estBadge: 'Becslés: {0}', prBadge: 'Kapcsolt PR-ek: {0}',
+    sumDone: '{0} lezárva', sumDoneSub: 'Lezárult {0}', sumActive: '{0} folyamatban', sumActiveSub: 'Még {0} nap, vége {1}', sumFuture: '{0} még nem kezdődött',
+    sumCards: 'kártya kész', sumHours: 'óra kész', sumPRs: 'PR beolvasztva', sumCycle: 'medián átfutás', sumLast: 'utolsó kész kártya',
+    sumLeft: 'Nem készült el: {0}', sumPerson: 'Kész órák emberenként',
+    colFootDone: 'Medián átfutás {0} · utolsó {1}', colFootOpen: '{0} kártya, {1}',
     hoursShort: '{0} ó', noCards: 'Nincs kártya', linkedPRs: '{0} PR',
     sprint: 'Sprint', title: 'Cím', owner: 'Felelős', us: 'US', hours: 'Óra', status: 'Állapot', created: 'Létrehozva', started: 'Elkezdve', doneAt: 'Kész', cycle: 'Átfutás', moves: 'Mozgatás', prsCol: 'PR-ek',
     tlTitle: 'Idővonal', tlSub: 'Egy sáv kártyánként: elkezdéstől (ha nincs, létrehozástól) a készig, ember szerint csoportosítva.',
@@ -82,6 +87,11 @@ var STR = {
     groupPerson: 'Group by person', shown: '{0} cards shown',
     TODO: 'Todo', 'IN PROGRESS': 'In progress', DONE: 'Done', descoped: 'Descoped',
     capacity: 'Planned capacity ({0}): {1} h', capacityNote: 'summary card, not a task',
+    doneOn: 'Done {0}', cycleBadge: 'Cycle time: {0}', estBadge: 'Estimate: {0}', prBadge: 'Linked PRs: {0}',
+    sumDone: '{0} finished', sumDoneSub: 'Closed {0}', sumActive: '{0} in progress', sumActiveSub: '{0} days left, ends {1}', sumFuture: '{0} has not started',
+    sumCards: 'cards done', sumHours: 'hours done', sumPRs: 'PRs merged', sumCycle: 'median cycle time', sumLast: 'last card done',
+    sumLeft: 'Not finished: {0}', sumPerson: 'Hours done per person',
+    colFootDone: 'Median cycle {0} · last {1}', colFootOpen: '{0} cards, {1}',
     hoursShort: '{0} h', noCards: 'No cards', linkedPRs: '{0} PR',
     sprint: 'Sprint', title: 'Title', owner: 'Owner', us: 'US', hours: 'Hours', status: 'Status', created: 'Created', started: 'Started', doneAt: 'Done', cycle: 'Cycle time', moves: 'Moves', prsCol: 'PRs',
     tlTitle: 'Timeline', tlSub: 'One bar per card, from start (or creation if never started) to done, grouped by person.',
@@ -245,6 +255,9 @@ function trelloColour(name) {
   return ({ green: '#4bce97', yellow: '#e2b203', orange: '#faa53d', red: '#f87462', purple: '#9f8fef', blue: '#579dff', sky: '#6cc3e0', lime: '#94c748', pink: '#e774bb', black: '#8c9bab' })[name] || '#8c9bab';
 }
 var ICON = {
+  check: 'M13.78 4.22a.75.75 0 0 1 0 1.06l-7.25 7.25a.75.75 0 0 1-1.06 0L2.22 9.28a.751.751 0 0 1 .018-1.042.751.751 0 0 1 1.042-.018L6 10.94l6.72-6.72a.75.75 0 0 1 1.06 0Z',
+  clock: 'M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Zm7-3.25v2.992l2.028.812a.75.75 0 0 1-.557 1.392l-2.5-1A.751.751 0 0 1 7 8.25v-3.5a.75.75 0 0 1 1.5 0Z',
+  cycle: 'M1.705 8.005a.75.75 0 0 1 .834.656 5.5 5.5 0 0 0 9.592 2.97l-1.204-1.204a.25.25 0 0 1 .177-.427h3.646a.25.25 0 0 1 .25.25v3.646a.25.25 0 0 1-.427.177l-1.38-1.38A7.002 7.002 0 0 1 1.05 8.84a.75.75 0 0 1 .656-.834ZM8 2.5a5.487 5.487 0 0 0-4.131 1.869l1.204 1.204A.25.25 0 0 1 4.896 6H1.25A.25.25 0 0 1 1 5.75V2.104a.25.25 0 0 1 .427-.177l1.38 1.38A7.002 7.002 0 0 1 14.95 7.16a.75.75 0 0 1-1.49.178A5.5 5.5 0 0 0 8 2.5Z',
   board: 'M1.75 1h12.5c.966 0 1.75.784 1.75 1.75v10.5A1.75 1.75 0 0 1 14.25 15H1.75A1.75 1.75 0 0 1 0 13.25V2.75C0 1.784.784 1 1.75 1ZM1.5 2.75v10.5c0 .138.112.25.25.25H4v-11H1.75a.25.25 0 0 0-.25.25ZM5.5 13.5h5v-11h-5Zm6.5 0h2.25a.25.25 0 0 0 .25-.25V2.75a.25.25 0 0 0-.25-.25H12Z',
   table: 'M0 1.75C0 .784.784 0 1.75 0h12.5C15.216 0 16 .784 16 1.75v12.5A1.75 1.75 0 0 1 14.25 16H1.75A1.75 1.75 0 0 1 0 14.25ZM6.5 6.5v8h7.75a.25.25 0 0 0 .25-.25V6.5Zm8-1.5V1.75a.25.25 0 0 0-.25-.25H6.5V5Zm-13 1.5v7.75c0 .138.112.25.25.25H5v-8ZM5 5V1.5H1.75a.25.25 0 0 0-.25.25V5Z',
   timeline: 'M2 2.5h7a.75.75 0 0 1 0 1.5H2a.75.75 0 0 1 0-1.5Zm3 5h9a.75.75 0 0 1 0 1.5H5a.75.75 0 0 1 0-1.5Zm-2 5h6a.75.75 0 0 1 0 1.5H3a.75.75 0 0 1 0-1.5Z',
@@ -329,17 +342,33 @@ function renderFilters() {
 }
 
 // ---------- board ----------
+// Trello-style board: coloured board background, grey lists, white cards with label bars, badges and member initials.
+function usColour(c) {
+  if (c.labelColour) return trelloColour(c.labelColour);
+  var pal = ['green', 'yellow', 'orange', 'red', 'purple', 'blue', 'sky', 'lime', 'pink'];
+  return trelloColour(pal[(parseInt((c.userStory || '').slice(3), 10) || 0) % pal.length]);
+}
+function initials(p) { var n = personName(p); return n === TEAM_OWNER ? n.slice(0, 2) : n.charAt(0); }
+function median(arr) { if (!arr.length) return null; var a = arr.slice().sort(function (x, y) { return x - y; }), m = a.length >> 1; return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2; }
+function badge(cls, title, iconName, text) {
+  return h('span', { class: 'bdg' + (cls ? ' ' + cls : ''), title: title }, iconName ? icon(iconName, 12) : null, h('span', { text: text }));
+}
 function cardEl(c) {
-  return h('button', { type: 'button', class: 'card', 'data-card': c.shortLink },
-    h('div', { class: 'card-t' }, statusDot(c.status), h('span', { class: 'tt', text: c.name })),
+  var labels = [];
+  if (c.userStory) labels.push(h('span', { class: 'lbl', style: '--lc:' + usColour(c), text: c.userStory }));
+  if (c.kind === 'bug') labels.push(h('span', { class: 'lbl', style: '--lc:' + trelloColour('red'), text: t('bug') }));
+  var done = c.status === 'DONE';
+  return h('button', { type: 'button', class: 'card' + (done ? ' is-done' : '') + (c.status === 'descoped' ? ' is-desc' : ''), 'data-card': c.shortLink },
+    labels.length ? h('div', { class: 'lbls' }, labels) : null,
+    h('div', { class: 'card-t' }, h('span', { class: 'tt', text: c.name })),
     h('div', { class: 'card-m' },
-      who(c.owner),
-      h('span', { class: 'chip', text: c.estimated ? fmtH(c.hours) : '? ' + t('hoursUnit') }),
-      usChip(c),
-      c.kind === 'bug' ? h('span', { class: 'chip bug', text: t('bug') }) : null,
-      c.linkedPRs.length ? h('span', { class: 'chip' }, icon('prs', 12), t('linkedPRs', c.linkedPRs.length)) : null,
-      sourceChip(c.source || 'Trello', c),
-      state.sprint === 'all' ? h('span', { class: 'sp', text: c.sprint ? sprintShort(c.sprint) : t('backlog') }) : null));
+      done && c.doneAt ? badge('ok', t('doneOn', fmtDT(c.doneAt)), 'check', fmtDay(c.doneAt)) : null,
+      badge('', t('estBadge', c.estimated ? fmtH(c.hours) : '?'), 'clock', c.estimated ? fmtH(c.hours) : '? ' + t('hoursUnit')),
+      done && c.cycleTime != null ? badge('', t('cycleBadge', fmtDur(c.cycleTime)), 'cycle', fmtDur(c.cycleTime)) : null,
+      c.linkedPRs.length ? badge('', t('prBadge', c.linkedPRs.map(function (n) { return '#' + n; }).join(', ')), 'prs', String(c.linkedPRs.length)) : null,
+      c.issue && c.issue.number ? badge('', 'GitHub issue', null, '#' + c.issue.number) : null,
+      state.sprint === 'all' ? badge('', t('sprint'), null, c.sprint ? sprintShort(c.sprint) : t('backlog')) : null,
+      h('span', { class: 'mem', title: personName(c.owner), style: '--pc:' + pVar(c.owner) }, initials(c.owner))));
 }
 function howToMove() {
   var url = DATA.github && DATA.github.url;
@@ -347,9 +376,50 @@ function howToMove() {
     url ? h('span', null, h('a', { href: url, target: '_blank', rel: 'noopener', class: 'who' }, icon('ext', 14), t('howToLink')), ': ' + t('howToText'))
         : h('span', { text: t('howToNoLink') + ' ' + t('howToText').charAt(0).toUpperCase() + t('howToText').slice(1) }));
 }
+// Sprint summary above the board: what got done, when it closed, who did what, which PRs landed.
+function sprintSummary(sp) {
+  var cards = DATA.cards.filter(function (c) { return c.sprint === sp.id && c.status !== 'descoped'; });
+  var done = cards.filter(function (c) { return c.status === 'DONE'; });
+  var pct = sp.committedHours ? Math.round(100 * sp.doneHours / sp.committedHours) : (cards.length ? Math.round(100 * done.length / cards.length) : 0);
+  var last = done.map(function (c) { return c.doneAt; }).filter(Boolean).sort().pop();
+  var med = median(done.map(function (c) { return c.cycleTime; }).filter(function (x) { return x != null; }));
+  var head, sub;
+  if (sp.state === 'done') { head = t('sumDone', sp.name); sub = t('sumDoneSub', fmtDayKey(sp.end)); }
+  else if (sp.state === 'active') {
+    var left = Math.max(0, Math.round((Date.parse(sp.end + 'T12:00:00Z') - Date.parse((DATA.buildDay || DATA.today) + 'T12:00:00Z')) / 864e5));
+    head = t('sumActive', sp.name); sub = t('sumActiveSub', left, fmtDayKey(sp.end));
+  } else { head = t('sumFuture', sp.name); sub = fmtDayKey(sp.start) + ' – ' + fmtDayKey(sp.end); }
+  var stat = function (big, label) { return h('div', { class: 'sum-s' }, h('b', { text: big }), h('span', { text: label })); };
+  var people = h('div', { class: 'sum-people' });
+  Object.keys(sp.perPerson || {}).forEach(function (p) {
+    var pp = sp.perPerson[p]; if (!pp.cards) return;
+    var w = pp.committedHours ? Math.round(100 * pp.doneHours / pp.committedHours) : 0;
+    people.appendChild(h('div', { class: 'sum-p', title: personName(p) + ': ' + num(pp.doneHours) + ' / ' + fmtH(pp.committedHours) + ' · ' + pp.doneCards + ' / ' + pp.cards },
+      h('span', { class: 'mem', style: '--pc:' + pVar(p) }, initials(p)),
+      h('span', { class: 'sum-pn', text: personName(p) }),
+      h('span', { class: 'sum-bar' }, h('i', { style: 'width:' + w + '%;background:' + pVar(p) })),
+      h('span', { class: 'sum-pv', text: num(pp.doneHours) + ' / ' + fmtH(pp.committedHours) })));
+  });
+  var open = cards.filter(function (c) { return c.status !== 'DONE'; });
+  return h('section', { class: 'sum ' + sp.state, 'aria-label': head },
+    h('div', { class: 'sum-h' },
+      h('span', { class: 'sum-ic' }, icon(sp.state === 'done' ? 'check' : 'clock', 16)),
+      h('div', null, h('b', { text: head }), h('div', { class: 'muted small', text: sub })),
+      h('div', { class: 'sum-pct', text: pct + '%' })),
+    h('div', { class: 'sum-prog', role: 'progressbar', 'aria-valuenow': pct, 'aria-valuemin': 0, 'aria-valuemax': 100 }, h('i', { style: 'width:' + pct + '%' })),
+    h('div', { class: 'sum-stats' },
+      stat(done.length + ' / ' + cards.length, t('sumCards')),
+      stat(num(sp.doneHours) + ' / ' + num(sp.committedHours), t('sumHours')),
+      stat(String(sp.prsMerged.length), t('sumPRs')),
+      stat(med == null ? t('none') : fmtDur(med), t('sumCycle')),
+      stat(last ? fmtDay(last) : t('none'), t('sumLast'))),
+    people.childNodes.length ? h('div', { class: 'sum-sec' }, h('div', { class: 'muted small', text: t('sumPerson') }), people) : null,
+    sp.state === 'done' && open.length ? h('div', { class: 'muted small sum-left' }, t('sumLeft', open.map(function (c) { return c.name; }).join(' · '))) : null);
+}
 function renderBoard(el) {
   var cards = filteredCards();
   el.appendChild(h('div', { class: 'view-h' }, h('h2', { id: 'h-board', text: t('v_board') }), h('span', { class: 'count', text: t('shown', cards.length) })));
+  if (state.sprint !== 'all') selectedSprints().forEach(function (sp) { el.appendChild(sprintSummary(sp)); });
   el.appendChild(howToMove());
   selectedSprints().forEach(function (sp) {
     var cap = sp.capacityCard; if (!cap) return;
@@ -359,15 +429,16 @@ function renderBoard(el) {
   var board = h('div', { class: 'board' + (state.descOpen ? ' has-open' : '') });
   ['TODO', 'IN PROGRESS', 'DONE', 'descoped'].forEach(function (st) {
     var list = cards.filter(function (c) { return c.status === st; });
-    list.sort(function (a, b) { return OWNERS.indexOf(a.owner) - OWNERS.indexOf(b.owner) || (a.sprint || 99) - (b.sprint || 99) || (a.doneAt || a.createdAt).localeCompare(b.doneAt || b.createdAt); });
+    if (st === 'DONE') list.sort(function (a, b) { return (b.doneAt || '').localeCompare(a.doneAt || ''); });
+    else list.sort(function (a, b) { return OWNERS.indexOf(a.owner) - OWNERS.indexOf(b.owner) || (a.sprint || 99) - (b.sprint || 99) || (a.doneAt || a.createdAt).localeCompare(b.doneAt || b.createdAt); });
     var hrs = list.reduce(function (s2, c) { return s2 + c.hours; }, 0);
-    var head = [statusDot(st), h('span', { text: t(st) }), h('span', { class: 'n', text: list.length }), h('span', { class: 'hrs', text: fmtH(hrs) })];
+    var head = [statusDot(st), h('span', { class: 'col-name', text: t(st) }), h('span', { class: 'n', text: list.length }), h('span', { class: 'hrs', text: fmtH(hrs) })];
     var col;
     if (st === 'descoped') {
       col = h('div', { class: 'col descoped-col' + (state.descOpen ? ' open' : '') },
         h('button', { type: 'button', class: 'col-toggle col-h', 'aria-expanded': state.descOpen ? 'true' : 'false', onclick: function () { state.descOpen = !state.descOpen; update(); } }, head));
       if (!state.descOpen) { board.appendChild(col); return; }
-    } else col = h('div', { class: 'col' }, h('div', { class: 'col-h' }, head));
+    } else col = h('div', { class: 'col col-' + stClass(st) }, h('div', { class: 'col-h' }, head));
     var body = h('div', { class: 'col-b' });
     if (!list.length) body.appendChild(h('div', { class: 'empty', text: t('noCards') }));
     if (state.group) {
@@ -378,9 +449,14 @@ function renderBoard(el) {
       });
     } else list.forEach(function (c) { body.appendChild(cardEl(c)); });
     col.appendChild(body);
+    if (st === 'DONE' && list.length) {
+      var med = median(list.map(function (c) { return c.cycleTime; }).filter(function (x) { return x != null; }));
+      var last = list.map(function (c) { return c.doneAt; }).filter(Boolean).sort().pop();
+      col.appendChild(h('div', { class: 'col-f', text: t('colFootDone', med == null ? t('none') : fmtDur(med), last ? fmtDay(last) : t('none')) }));
+    }
     board.appendChild(col);
   });
-  el.appendChild(board);
+  el.appendChild(h('div', { class: 'board-bg' }, board));
 }
 
 // ---------- table ----------
