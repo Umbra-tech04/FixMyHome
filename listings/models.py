@@ -179,10 +179,12 @@ class Job(models.Model):
 
     Status = JobStatus
 
-    # Only forward, one step at a time; done is final.
+    # Only forward, one step at a time; done is final. A disputed job leaves only by the support's decision
+    # (tickets): closed, or sent back to the master.
     TRANSITIONS = {
         Status.ASSIGNED: {Status.IN_PROGRESS, Status.DISPUTED},
         Status.IN_PROGRESS: {Status.DONE, Status.DISPUTED},
+        Status.DISPUTED: {Status.DONE, Status.IN_PROGRESS},
     }
     BADGE_CLASSES = {
         Status.ASSIGNED: "badge-accepted",
@@ -223,14 +225,19 @@ class Job(models.Model):
     def can_transition_to(self, status):
         return status in self.TRANSITIONS.get(self.status, ())
 
+    def _refuse(self, status):
+        target = dict(self.Status.choices).get(status, status)
+        raise ValidationError(_("Ez az állapotváltás nem lehetséges: %(current)s → %(target)s.")
+                              % {"current": self.get_status_display(), "target": target})
+
     def transition_to(self, status):
         if not self.can_transition_to(status):
-            target = dict(self.Status.choices).get(status, status)
-            raise ValidationError(_("Ez az állapotváltás nem lehetséges: %(current)s → %(target)s.")
-                                  % {"current": self.get_status_display(), "target": target})
+            self._refuse(status)
         self.status = status
 
     def start(self):
+        if self.status == self.Status.DISPUTED:
+            self._refuse(self.Status.IN_PROGRESS)  # a disputed job goes back only by the support's decision
         self.transition_to(self.Status.IN_PROGRESS)
         self.save(update_fields=["status"])
 

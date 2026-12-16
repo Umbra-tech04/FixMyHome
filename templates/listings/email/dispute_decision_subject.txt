@@ -1,0 +1,1 @@
+{% load i18n %}{% autoescape off %}{% if closed %}{% blocktranslate with title=ad.title %}{{ site_name }}: az ügyfélszolgálat lezárta a(z) „{{ title }}” munkát{% endblocktranslate %}{% else %}{% blocktranslate with title=ad.title %}{{ site_name }}: az ügyfélszolgálat visszaküldte javításra a(z) „{{ title }}” munkát{% endblocktranslate %}{% endif %}{% endautoescape %}

@@ -1,7 +1,7 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
 
-from tickets.models import Ticket, TicketMessage
+from tickets.models import Decision, Ticket, TicketMessage
 
 IMAGE_ACCEPT = "image/jpeg,image/png,image/webp,image/gif"
 
@@ -74,3 +74,17 @@ class TicketStatusForm(forms.Form):
             self.add_error("reason", _("A lezárt hibajegy újranyitásához add meg az okát."))
         cleaned["reason"] = reason
         return cleaned
+
+
+class DisputeDecisionForm(forms.Form):
+    """The two buttons of the support (the value of the pressed one is the decision) and the shared reason."""
+
+    decision = forms.ChoiceField(choices=Decision.choices)
+    reason = forms.CharField(label=_("Indoklás"), widget=forms.Textarea(attrs={"rows": 3}),
+                             error_messages={"required": _("A döntéshez add meg az indoklást.")})
+
+    def clean_reason(self):
+        reason = self.cleaned_data["reason"].strip()
+        if not reason:
+            raise forms.ValidationError(_("A döntéshez add meg az indoklást."), code="required")
+        return reason
