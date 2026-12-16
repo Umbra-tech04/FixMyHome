@@ -346,7 +346,7 @@ A Django egyetlen stíluslapja a `static/css/base.css`.
 
 ## Telepíthető app (PWA)
 
-- **Manifest:** `static/manifest.webmanifest` (név, ikonok, `theme_color` = `--ink`, `background_color` = `--bg`; egy teszt figyeli, hogy egyezzen a `base.css` tokenjeivel). Ikonok: `static/icons/` (192, 512, maskable 512, apple-touch 180), a logó lime jele fekete alapon.
+- **Manifest:** `static/manifest.webmanifest` (név, ikonok, `theme_color` = `--ink`, `background_color` = `--bg`; egy teszt figyeli, hogy egyezzen a `base.css` tokenjeivel). Ikonok: `static/icons/` (192, 512, maskable 512, apple-touch 180), lime franciakulcs fekete alapon; a forrás a `static/icons/icon.svg` (ebből készültek a PNG-k, a maskable 80%-ra kicsinyítve).
 - **Service worker:** `/sw.js` (Django-nézet: `config/pwa.py`, sablon: `templates/pwa/sw.js`), így az egész oldalra érvényes. Csak a „Nincs internet” oldalt (`/nincs-internet/`) és a hozzá kellő CSS-t, betűket tárolja, süti nélkül letöltve; minden más oldal mindig a hálózatról jön, bejelentkezett oldal nem kerül a gépre. Net nélkül a navigáció a „Nincs internet” oldalra esik vissza. Ha az offline oldal vagy a CSS-e változik, a `sw.js`-ben a `CACHE` nevét át kell írni (`v1` → `v2`), különben a telefonon a régi marad.
 - **Az offline oldal** egyszer kerül a tárba, és bármelyik nyelven jöhet elő, ezért magyarul és szerbül is ott van rajta minden (nem a fordítási fájlból jön).
 - **Kipróbálás:** asztali Chrome, `localhost` → DevTools → Application (Manifest, Service workers; a Network fülön „Offline”). Telefonra telepíteni csak HTTPS-en lehet.
