@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-16 14:30+0100\n"
+"POT-Creation-Date: 2026-12-16 13:42+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -15,7 +15,8 @@ msgstr ""
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
 #: templates/accounts/company_invitation_detail.html:3
 #: templates/accounts/company_invitation_detail.html:9
@@ -109,7 +110,7 @@ msgstr "Povlačiš ovu pozivnicu?"
 
 #: templates/accounts/company_invitation_list.html:35
 #: templates/accounts/company_invitation_list.html:37
-#: templates/listings/ad_detail.html:53 templates/listings/ad_detail.html:208
+#: templates/listings/ad_detail.html:53 templates/listings/ad_detail.html:228
 msgid "Visszavonás"
 msgstr "Povuci"
 
@@ -143,8 +144,8 @@ msgstr "Firme koje čekaju odobrenje"
 
 #: templates/accounts/company_review_list.html:8
 msgid ""
-"Ellenőrizd az adatokat, majd hagyd jóvá vagy utasítsd el a céget. A döntésről"
-" e-mailt kap."
+"Ellenőrizd az adatokat, majd hagyd jóvá vagy utasítsd el a céget. A "
+"döntésről e-mailt kap."
 msgstr "Proveri podatke, pa odobri ili odbij firmu. O odluci dobija e-mail."
 
 #: templates/accounts/company_review_list.html:16
@@ -197,6 +198,7 @@ msgstr "Trenutno nema registracija firmi koje čekaju odobrenje."
 #: templates/accounts/email/password_reset_body.txt:1
 #: templates/accounts/email/verification_body.txt:1 templates/home.html:9
 #: templates/listings/email/complaint_body.txt:1
+#: templates/listings/email/job_confirmed_body.txt:1
 #: templates/listings/email/job_rescheduled_body.txt:1
 #: templates/listings/email/offer_request_body.txt:1
 #: templates/listings/email/ticket_reply_body.txt:1
@@ -232,6 +234,7 @@ msgstr ""
 #: templates/accounts/email/password_reset_body.txt:13
 #: templates/accounts/email/verification_body.txt:9
 #: templates/listings/email/complaint_body.txt:12
+#: templates/listings/email/job_confirmed_body.txt:9
 #: templates/listings/email/job_rescheduled_body.txt:12
 #: templates/listings/email/offer_request_body.txt:10
 #: templates/listings/email/ticket_reply_body.txt:11
@@ -335,8 +338,8 @@ msgid ""
 "Ha nem te kérted, hagyd figyelmen kívül ezt a levelet: a jelszavad nem "
 "változik, és a fiókoddal nincs teendőd."
 msgstr ""
-"Ako to nisi tražio/la ti, zanemari ovu poruku: tvoja lozinka se ne menja i ne"
-" moraš ništa da radiš."
+"Ako to nisi tražio/la ti, zanemari ovu poruku: tvoja lozinka se ne menja i "
+"ne moraš ništa da radiš."
 
 #: templates/accounts/email/password_reset_subject.txt:1
 #, python-format
@@ -346,8 +349,8 @@ msgstr "%(site_name)s: postavljanje nove lozinke"
 #: templates/accounts/email/verification_body.txt:3
 #, python-format
 msgid ""
-"Köszönjük, hogy regisztráltál ezen az oldalon: %(site_name)s. Az e-mail-címed"
-" megerősítéséhez nyisd meg ezt a linket:"
+"Köszönjük, hogy regisztráltál ezen az oldalon: %(site_name)s. Az e-mail-"
+"címed megerősítéséhez nyisd meg ezt a linket:"
 msgstr ""
 "Hvala što si se registrovao/la na sajtu %(site_name)s. Da potvrdiš e-mail "
 "adresu, otvori ovaj link:"
@@ -377,8 +380,8 @@ msgstr "Previše neuspelih pokušaja. Pokušaj ponovo za %(minutes)s min."
 #: templates/accounts/lockout.html:9
 #, python-format
 msgid ""
-"Ha nem emlékszel a jelszavadra, <a href=\"%(reset_url)s\">állíts be újat</a>:"
-" ez a tiltást is feloldja."
+"Ha nem emlékszel a jelszavadra, <a href=\"%(reset_url)s\">állíts be újat</"
+"a>: ez a tiltást is feloldja."
 msgstr ""
 "Ako se ne sećaš lozinke, <a href=\"%(reset_url)s\">postavi novu</a>: time se "
 "ukida i blokada."
@@ -453,11 +456,11 @@ msgstr "Proveri svoje sanduče"
 
 #: templates/accounts/password_reset_sent.html:8
 msgid ""
-"Ha van ilyen fiókod, elküldtük a levelet. A benne lévő link 1 óráig érvényes,"
-" és csak egyszer használható."
+"Ha van ilyen fiókod, elküldtük a levelet. A benne lévő link 1 óráig "
+"érvényes, és csak egyszer használható."
 msgstr ""
-"Ako imaš takav nalog, poslali smo poruku. Link u njoj važi 1 sat i može da se"
-" iskoristi samo jednom."
+"Ako imaš takav nalog, poslali smo poruku. Link u njoj važi 1 sat i može da "
+"se iskoristi samo jednom."
 
 #: templates/accounts/password_reset_sent.html:9
 msgid ""
@@ -589,9 +592,9 @@ msgstr "Registruj firmu"
 
 #: templates/accounts/verification_invalid.html:9
 msgid ""
-"A megerősítő link 24 óráig érvényes, és csak ahhoz az e-mail-címhez tartozik,"
-" amelyre küldtük. Kérj új levelet, vagy ha már megerősítetted a címedet, lépj"
-" be."
+"A megerősítő link 24 óráig érvényes, és csak ahhoz az e-mail-címhez "
+"tartozik, amelyre küldtük. Kérj új levelet, vagy ha már megerősítetted a "
+"címedet, lépj be."
 msgstr ""
 "Link za potvrdu važi 24 sata i važi samo za e-mail adresu na koju smo ga "
 "poslali. Zatraži novu poruku ili se prijavi ako si već potvrdio/la adresu."
@@ -639,11 +642,11 @@ msgstr ""
 
 #: templates/accounts/verification_sent.html:11
 msgid ""
-"A levélben lévő linkkel erősítsd meg az e-mail-címedet; utána be tudsz lépni."
-" A link 24 óráig érvényes."
+"A levélben lévő linkkel erősítsd meg az e-mail-címedet; utána be tudsz "
+"lépni. A link 24 óráig érvényes."
 msgstr ""
-"Potvrdi e-mail adresu linkom iz poruke; posle toga možeš da se prijaviš. Link"
-" važi 24 sata."
+"Potvrdi e-mail adresu linkom iz poruke; posle toga možeš da se prijaviš. "
+"Link važi 24 sata."
 
 #: templates/accounts/verification_sent.html:13
 #, python-format
@@ -784,8 +787,8 @@ msgstr "Gde"
 msgid "Feladva"
 msgstr "Postavljeno"
 
-#: templates/listings/_ad_card.html:16 templates/listings/ad_detail.html:137
-#: templates/listings/ad_detail.html:138
+#: templates/listings/_ad_card.html:16 templates/listings/ad_detail.html:157
+#: templates/listings/ad_detail.html:158
 msgid "Jelentkezők"
 msgstr "Prijavljeni"
 
@@ -813,21 +816,36 @@ msgstr "Prijavio/la si se"
 msgid "Munka megkezdése"
 msgstr "Započni posao"
 
-#: templates/listings/_ad_card.html:26
+#: templates/listings/_ad_card.html:26 templates/listings/ad_detail.html:78
+msgid "Kész a munka?"
+msgstr "Da li je posao gotov?"
+
+#: templates/listings/_ad_card.html:26 templates/listings/ad_detail.html:78
+msgid ""
+"Akkor igazold, ha a munka elkészült. Ha a másik fél is igazolja, a munka "
+"lezárul."
+msgstr "Potvrdi kada je posao završen. Kada i druga strana potvrdi, posao se zatvara."
+
+#: templates/listings/_ad_card.html:26 templates/listings/ad_detail.html:78
+#: templates/listings/ad_detail.html:80
+msgid "Kész"
+msgstr "Gotovo"
+
+#: templates/listings/_ad_card.html:27
 msgid "Fotó a kész munkáról"
 msgstr "Fotografija završenog posla"
 
-#: templates/listings/_ad_card.html:27 templates/listings/job_schedule.html:7
+#: templates/listings/_ad_card.html:28 templates/listings/job_schedule.html:7
 #: templates/listings/job_schedule.html:28
 msgid "Áthelyezés"
 msgstr "Pomeri termin"
 
-#: templates/listings/_ad_card.html:27 templates/listings/job_schedule.html:3
+#: templates/listings/_ad_card.html:28 templates/listings/job_schedule.html:3
 #: templates/listings/job_schedule.html:7
 msgid "Időpont megadása"
 msgstr "Zakaži termin"
 
-#: templates/listings/_ad_card.html:29
+#: templates/listings/_ad_card.html:30
 msgid "Megnézem"
 msgstr "Pogledaj"
 
@@ -850,7 +868,7 @@ msgstr ""
 msgid "%(n)s. kép a hirdetéshez: %(title)s"
 msgstr "Slika %(n)s. uz oglas: %(title)s"
 
-#: templates/listings/_gallery.html:11 templates/listings/ad_detail.html:122
+#: templates/listings/_gallery.html:11 templates/listings/ad_detail.html:142
 msgid "Jelentés"
 msgstr "Prijavi"
 
@@ -910,8 +928,9 @@ msgstr "Oglas je otvoren: majstori mogu da se prijave, a ti biraš s kim radiš.
 
 #: templates/listings/ad_detail.html:11
 #, python-format
-msgid "Kiválasztottad: %(name)s. Ha elkészült a munka, zárd le."
-msgstr "Izabrao/la si: %(name)s. Kada je posao gotov, zatvori ga."
+msgid ""
+"Kiválasztottad: %(name)s. Ha elkészült a munka, igazold a „Kész” gombbal."
+msgstr "Izabrao/la si: %(name)s. Kada je posao gotov, potvrdi to dugmetom „Gotovo”."
 
 #: templates/listings/ad_detail.html:12
 msgid "A munka lezárva. Köszönjük, hogy a FixMyHome-ot választottad!"
@@ -1027,19 +1046,46 @@ msgid ""
 "Panaszt tettél erre a munkára. Az ügyfélszolgálat megvizsgálja; amíg nem "
 "döntenek, a munka nem zárható le."
 msgstr ""
-"Uložio/la si žalbu na ovaj posao. Korisnička podrška će je razmotriti; dok ne"
-" odluče, posao se ne može zatvoriti."
+"Uložio/la si žalbu na ovaj posao. Korisnička podrška će je razmotriti; dok "
+"ne odluče, posao se ne može zatvoriti."
 
 #: templates/listings/ad_detail.html:62
 msgid "A hibajegyed"
 msgstr "Tvoj tiket"
 
 #: templates/listings/ad_detail.html:69
+msgid "A munka igazolása"
+msgstr "Potvrda završenog posla"
+
+#: templates/listings/ad_detail.html:72 templates/listings/master_ads.html:11
+#: templates/listings/service_form.html:6
+msgid "Mester"
+msgstr "Majstor"
+
+#: templates/listings/ad_detail.html:72 templates/listings/ad_detail.html:73
+msgid "Igazolta"
+msgstr "Potvrdio/la"
+
+#: templates/listings/ad_detail.html:72 templates/listings/ad_detail.html:73
+msgid "Még nem igazolta"
+msgstr "Još nije potvrdio/la"
+
+#: templates/listings/ad_detail.html:73
+msgid "Felhasználó"
+msgstr "Korisnik"
+
+#: templates/listings/ad_detail.html:75
+msgid ""
+"A munka csak akkor zárul le, ha a mester és a felhasználó is igazolta, hogy "
+"kész."
+msgstr "Posao se zatvara tek kada i majstor i korisnik potvrde da je gotov."
+
+#: templates/listings/ad_detail.html:89
 #: templates/listings/master_detail.html:50
 msgid "A kész munka fotói"
 msgstr "Fotografije završenog posla"
 
-#: templates/listings/ad_detail.html:71
+#: templates/listings/ad_detail.html:91
 #, python-format
 msgid "%(n)s fotó"
 msgid_plural "%(n)s fotó"
@@ -1047,33 +1093,33 @@ msgstr[0] "%(n)s fotografija"
 msgstr[1] "%(n)s fotografije"
 msgstr[2] "%(n)s fotografija"
 
-#: templates/listings/ad_detail.html:73
+#: templates/listings/ad_detail.html:93
 #, python-format
 msgid "%(n)s. fotó a kész munkáról: %(title)s"
 msgstr "Fotografija %(n)s. završenog posla: %(title)s"
 
-#: templates/listings/ad_detail.html:82
+#: templates/listings/ad_detail.html:102
 msgid "Újabb fotók"
 msgstr "Nove fotografije"
 
-#: templates/listings/ad_detail.html:82
+#: templates/listings/ad_detail.html:102
 msgid "Fotózd le a kész munkát"
 msgstr "Fotografiši završeni posao"
 
-#: templates/listings/ad_detail.html:82 templates/listings/ad_detail.html:107
+#: templates/listings/ad_detail.html:102 templates/listings/ad_detail.html:127
 #, python-format
 msgid "(még %(n)s tölthető fel)"
 msgstr "(može još %(n)s)"
 
-#: templates/listings/ad_detail.html:83
+#: templates/listings/ad_detail.html:103
 msgid "Fotó készítése vagy"
 msgstr "Snimi fotografiju ili"
 
-#: templates/listings/ad_detail.html:83
+#: templates/listings/ad_detail.html:103
 msgid "kép kiválasztása"
 msgstr "izaberi sliku"
 
-#: templates/listings/ad_detail.html:85
+#: templates/listings/ad_detail.html:105
 msgid ""
 "Legalább egy kép kell. JPG, PNG, WebP vagy GIF, képenként legfeljebb 5 MB; a "
 "feltöltéskor kicsinyítjük. A hirdető és az adatlapodat nézők látják."
@@ -1082,44 +1128,44 @@ msgstr ""
 "pri otpremanju je smanjujemo. Vide ih oglašivač i oni koji gledaju tvoj "
 "profil."
 
-#: templates/listings/ad_detail.html:88
+#: templates/listings/ad_detail.html:108
 msgid "Fotók feltöltése"
 msgstr "Otpremi fotografije"
 
-#: templates/listings/ad_detail.html:91
+#: templates/listings/ad_detail.html:111
 msgid ""
 "Ehhez a munkához már nem tölthetsz fel több fotót (legfeljebb 10 lehet)."
 msgstr "Za ovaj posao ne možeš više da otpremiš fotografije (najviše 10)."
 
-#: templates/listings/ad_detail.html:96
+#: templates/listings/ad_detail.html:116
 msgid "A mester még nem töltött fel fotót a kész munkáról."
 msgstr "Majstor još nije otpremio fotografiju završenog posla."
 
-#: templates/listings/ad_detail.html:101
+#: templates/listings/ad_detail.html:121
 msgid "Képek hozzáadása"
 msgstr "Dodavanje slika"
 
-#: templates/listings/ad_detail.html:107
+#: templates/listings/ad_detail.html:127
 msgid "Újabb képek"
 msgstr "Nove slike"
 
-#: templates/listings/ad_detail.html:108
+#: templates/listings/ad_detail.html:128
 msgid "Húzd ide a képeket, vagy"
 msgstr "Prevuci slike ovde ili"
 
-#: templates/listings/ad_detail.html:108
+#: templates/listings/ad_detail.html:128
 msgid "kattints a tallózáshoz"
 msgstr "klikni da ih izabereš"
 
-#: templates/listings/ad_detail.html:112 templates/listings/ad_detail.html:146
+#: templates/listings/ad_detail.html:132 templates/listings/ad_detail.html:166
 msgid "Képek feltöltése"
 msgstr "Otpremi slike"
 
-#: templates/listings/ad_detail.html:115
+#: templates/listings/ad_detail.html:135
 msgid "A hirdetéshez már nem tölthetsz fel több képet (legfeljebb 10 lehet)."
 msgstr "Ovom oglasu ne možeš više da dodaš slike (najviše 10)."
 
-#: templates/listings/ad_detail.html:125
+#: templates/listings/ad_detail.html:145
 msgid ""
 "Sértő vagy oda nem illő tartalmat látsz? Jelezd, és az ügyfélszolgálat "
 "megnézi."
@@ -1127,101 +1173,101 @@ msgstr ""
 "Vidiš uvredljiv ili neprikladan sadržaj? Prijavi ga i korisnička podrška će "
 "ga pregledati."
 
-#: templates/listings/ad_detail.html:129
+#: templates/listings/ad_detail.html:149
 msgid "Jelentés küldése"
 msgstr "Pošalji prijavu"
 
-#: templates/listings/ad_detail.html:146
+#: templates/listings/ad_detail.html:166
 msgid "Több képet kér a munkáról."
 msgstr "Traži još slika za ovaj posao."
 
-#: templates/listings/ad_detail.html:149 templates/listings/ad_detail.html:186
+#: templates/listings/ad_detail.html:169 templates/listings/ad_detail.html:206
 msgid "Helyszíni megtekintés"
 msgstr "Pregled na licu mesta"
 
-#: templates/listings/ad_detail.html:154
+#: templates/listings/ad_detail.html:174
 msgid "Elfogadom"
 msgstr "Prihvatam"
 
-#: templates/listings/ad_detail.html:158
+#: templates/listings/ad_detail.html:178
 msgid "Elutasítom"
 msgstr "Odbijam"
 
-#: templates/listings/ad_detail.html:162
+#: templates/listings/ad_detail.html:182
 msgid "A mester új időpontot javasolhat."
 msgstr "Majstor može da predloži novi termin."
 
-#: templates/listings/ad_detail.html:167
+#: templates/listings/ad_detail.html:187
 #, python-format
 msgid "%(name)s kiválasztása"
 msgstr "Izbor: %(name)s"
 
-#: templates/listings/ad_detail.html:167
+#: templates/listings/ad_detail.html:187
 msgid ""
 "A többi jelentkezést elutasítjuk, a hirdetés Folyamatban állapotba kerül."
 msgstr "Ostale prijave odbijamo, a oglas prelazi u status U toku."
 
-#: templates/listings/ad_detail.html:167 templates/listings/ad_detail.html:168
+#: templates/listings/ad_detail.html:187 templates/listings/ad_detail.html:188
 msgid "Kiválasztom"
 msgstr "Izaberi"
 
-#: templates/listings/ad_detail.html:174
+#: templates/listings/ad_detail.html:194
 msgid "Még nincs jelentkező"
 msgstr "Još nema prijavljenih"
 
-#: templates/listings/ad_detail.html:174
+#: templates/listings/ad_detail.html:194
 msgid "Amint egy környékbeli mester jelentkezik, itt látod."
 msgstr "Čim se prijavi majstor iz okoline, videćeš ga ovde."
 
-#: templates/listings/ad_detail.html:178 templates/listings/ad_detail.html:179
+#: templates/listings/ad_detail.html:198 templates/listings/ad_detail.html:199
 msgid "Jelentkezés"
 msgstr "Prijava na oglas"
 
-#: templates/listings/ad_detail.html:179
+#: templates/listings/ad_detail.html:199
 msgid "Jelentkezésed"
 msgstr "Tvoja prijava"
 
-#: templates/listings/ad_detail.html:184
+#: templates/listings/ad_detail.html:204
 msgid "Több képet kértél a hirdetőtől."
 msgstr "Tražio/la si još slika od oglašivača."
 
-#: templates/listings/ad_detail.html:189
+#: templates/listings/ad_detail.html:209
 msgid "A hirdető még nem válaszolt."
 msgstr "Oglašivač još nije odgovorio."
 
-#: templates/listings/ad_detail.html:190
+#: templates/listings/ad_detail.html:210
 msgid "A hirdető elfogadta, az időpont a naptáradban is látszik."
 msgstr "Oglašivač je prihvatio, termin se vidi i u tvom kalendaru."
 
-#: templates/listings/ad_detail.html:191
+#: templates/listings/ad_detail.html:211
 msgid "A hirdető elutasította. Javasolhatsz másik időpontot."
 msgstr "Oglašivač je odbio. Možeš da predložiš drugi termin."
 
-#: templates/listings/ad_detail.html:193
+#: templates/listings/ad_detail.html:213
 msgid "Ha előbb személyesen megnéznéd a munkát, javasolj egy időpontot."
 msgstr "Ako bi prvo lično da pogledaš posao, predloži termin."
 
-#: templates/listings/ad_detail.html:203
+#: templates/listings/ad_detail.html:223
 msgid "Új időpont javaslása"
 msgstr "Predloži novi termin"
 
-#: templates/listings/ad_detail.html:203
+#: templates/listings/ad_detail.html:223
 msgid "Időpont javaslása"
 msgstr "Predloži termin"
 
-#: templates/listings/ad_detail.html:208
+#: templates/listings/ad_detail.html:228
 msgid "Visszavonod a jelentkezést?"
 msgstr "Povlačiš prijavu?"
 
-#: templates/listings/ad_detail.html:209
+#: templates/listings/ad_detail.html:229
 msgid "Jelentkezés visszavonása"
 msgstr "Povuci prijavu"
 
-#: templates/listings/ad_detail.html:222
+#: templates/listings/ad_detail.html:242
 msgid "Helyszíni megtekintés (nem kötelező)"
 msgstr "Pregled na licu mesta (nije obavezno)"
 
-#: templates/listings/ad_detail.html:223
+#: templates/listings/ad_detail.html:243
 msgid ""
 "Ha előbb személyesen megnéznéd a munkát, javasolj egy időpontot. A hirdető "
 "elfogadja vagy elutasítja."
@@ -1229,7 +1275,7 @@ msgstr ""
 "Ako bi prvo lično da pogledaš posao, predloži termin. Oglašivač ga prihvata "
 "ili odbija."
 
-#: templates/listings/ad_detail.html:230 templates/listings/ad_detail.html:233
+#: templates/listings/ad_detail.html:250 templates/listings/ad_detail.html:253
 #: templates/listings/master_ads.html:43
 msgid "Jelentkezem"
 msgstr "Prijavljujem se"
@@ -1471,6 +1517,33 @@ msgstr "Korisnička podrška će te uskoro kontaktirati."
 msgid "%(site_name)s: panasz érkezett a(z) „%(title)s” munkára"
 msgstr "%(site_name)s: stigla je žalba na posao „%(title)s”"
 
+#: templates/listings/email/job_confirmed_body.txt:3
+#, python-format
+msgid ""
+"A mester (%(confirmed_by_name)s) igazolta, hogy elkészült a(z) „%(title)s” "
+"munka."
+msgstr "Majstor (%(confirmed_by_name)s) je potvrdio da je posao „%(title)s” završen."
+
+#: templates/listings/email/job_confirmed_body.txt:3
+#, python-format
+msgid ""
+"A hirdető (%(confirmed_by_name)s) igazolta, hogy elkészült a(z) „%(title)s” "
+"munka."
+msgstr "Oglašivač (%(confirmed_by_name)s) je potvrdio da je posao „%(title)s” završen."
+
+#: templates/listings/email/job_confirmed_body.txt:5
+msgid "A munka akkor zárul le, ha te is igazolod a „Kész” gombbal:"
+msgstr "Posao se zatvara kada i ti potvrdiš dugmetom „Gotovo”:"
+
+#: templates/listings/email/job_confirmed_body.txt:7
+msgid "Ha a munka még nincs kész, egyeztess a másik féllel."
+msgstr "Ako posao još nije gotov, dogovori se sa drugom stranom."
+
+#: templates/listings/email/job_confirmed_subject.txt:1
+#, python-format
+msgid "%(site_name)s: igazold, hogy kész a(z) „%(title)s” munka"
+msgstr "%(site_name)s: potvrdi da je posao „%(title)s” gotov"
+
 #: templates/listings/email/job_rescheduled_body.txt:3
 #, python-format
 msgid "%(master_name)s áthelyezte a(z) „%(title)s” munkád időpontját."
@@ -1570,10 +1643,6 @@ msgstr "Ipak sačuvaj"
 #: templates/listings/master_ads.html:3 templates/listings/master_ads.html:12
 msgid "Hirdetések a környéken"
 msgstr "Oglasi u okolini"
-
-#: templates/listings/master_ads.html:11 templates/listings/service_form.html:6
-msgid "Mester"
-msgstr "Majstor"
 
 #: templates/listings/master_ads.html:13
 #, python-format
@@ -1883,8 +1952,8 @@ msgstr "Gde tražiš majstora?"
 
 #: templates/listings/nearby_masters.html:109
 msgid ""
-"Írd be a települést vagy az irányítószámot, vagy nyomd meg a helymeghatározás"
-" gombot."
+"Írd be a települést vagy az irányítószámot, vagy nyomd meg a "
+"helymeghatározás gombot."
 msgstr ""
 "Upiši mesto ili poštanski broj, ili pritisni dugme za određivanje lokacije."
 
@@ -2032,8 +2101,8 @@ msgid ""
 "Írd le, mit vállalsz és mennyiért. Minden mező kötelező, az árat pontosan, "
 "dinárban add meg."
 msgstr ""
-"Opiši šta radiš i po kojoj ceni. Sva polja su obavezna, a cenu unesi tačno, u"
-" dinarima."
+"Opiši šta radiš i po kojoj ceni. Sva polja su obavezna, a cenu unesi tačno, "
+"u dinarima."
 
 #: templates/listings/service_form.html:14
 msgid ""
@@ -2113,8 +2182,8 @@ msgid ""
 "hibajegy lesz az ügyfélszolgálatnak, a munka vitatott lesz, és amíg nem "
 "döntenek, nem zárható le. A mester e-mailben értesítést kap."
 msgstr ""
-"Nisi zadovoljan/na radom majstora %(name)s? Opiši u čemu je problem. Od žalbe"
-" nastaje tiket za korisničku podršku, posao postaje sporan i ne može se "
+"Nisi zadovoljan/na radom majstora %(name)s? Opiši u čemu je problem. Od "
+"žalbe nastaje tiket za korisničku podršku, posao postaje sporan i ne može se "
 "zatvoriti dok ne odluče. Majstor dobija obaveštenje imejlom."
 
 #: templates/tickets/complaint_form.html:17
@@ -2134,8 +2203,8 @@ msgid ""
 "Az ügyfélszolgálatnak küldött hibajegyeid, a legújabb elöl. Nyisd meg, hogy "
 "lásd a válaszokat."
 msgstr ""
-"Tiketi koje si poslao/la korisničkoj podršci, najnoviji prvi. Otvori tiket da"
-" vidiš odgovore."
+"Tiketi koje si poslao/la korisničkoj podršci, najnoviji prvi. Otvori tiket "
+"da vidiš odgovore."
 
 #: templates/tickets/my_tickets.html:10
 msgid "Új hibajelentés"
@@ -2168,8 +2237,8 @@ msgstr "Korisnička podrška"
 
 #: templates/tickets/support_tickets.html:5
 msgid ""
-"A felhasználók, mesterek és cégek hibajegyei. Szűrd állapot szerint, és nyisd"
-" meg, amelyiket kezelnéd."
+"A felhasználók, mesterek és cégek hibajegyei. Szűrd állapot szerint, és "
+"nyisd meg, amelyiket kezelnéd."
 msgstr ""
 "Tiketi korisnika, majstora i firmi. Filtriraj po statusu i otvori onaj koji "
 "obrađuješ."
@@ -2272,8 +2341,8 @@ msgid ""
 "Írd meg, miben segíthetünk, vagy mi nem működik. Az ügyfélszolgálat válaszát "
 "a Saját hibajegyeim oldalon látod."
 msgstr ""
-"Napiši u čemu možemo da pomognemo ili šta ne radi. Odgovor korisničke podrške"
-" vidiš na stranici Moji tiketi."
+"Napiši u čemu možemo da pomognemo ili šta ne radi. Odgovor korisničke "
+"podrške vidiš na stranici Moji tiketi."
 
 #: templates/tickets/ticket_form.html:18
 msgid "Pl. képernyőkép a hibáról. JPG, PNG, WebP vagy GIF, legfeljebb 5 MB."

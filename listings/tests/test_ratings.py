@@ -5,6 +5,7 @@ from django.urls import reverse
 from listings import ratings
 from listings.models import Application, Job, Rating
 from listings.templatetags.fmh import rating as rating_tag, stars
+from listings.tests.test_job_confirm import finish_job
 from listings.tests.test_seed_demo import SeedTestCase
 from listings.tests.test_sprint1 import make_ad, make_master, make_user
 
@@ -14,8 +15,7 @@ def done_job(owner, master, title="Csöpög a csap"):
     ad.title = title
     ad.save(update_fields=["title"])
     ad.choose(master)
-    ad.close()
-    return Job.objects.get(ad=ad)
+    return finish_job(Job.objects.get(ad=ad))
 
 
 def rate(job, stars_given, comment=""):

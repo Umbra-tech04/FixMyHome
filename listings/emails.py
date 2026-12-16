@@ -61,3 +61,19 @@ def send_offer_request_email(request, master, ad):
             ad_url=request.build_absolute_uri(reverse("listings:ad_detail", args=[ad.pk])),
         )
     transaction.on_commit(lambda: _deliver("offer_request", master, subject, body))
+
+
+def send_job_confirmed_email(request, job, confirmed_by):
+    """US-4: `confirmed_by` (the job's master or the ad's owner) confirmed first that the work is done; ask the
+    other side to confirm too. Sent once, for the first confirmation only (Job.confirm returned CONFIRMED), in the
+    recipient's language, after the transaction commits; nothing goes to an inactive account."""
+    recipient = job.ad.owner if confirmed_by.pk == job.master_id else job.master
+    if not recipient.is_active:
+        return
+    with translation.override(recipient.language):
+        subject, body = _render(
+            "job_confirmed", user=recipient, ad=job.ad, confirmed_by_name=confirmed_by.name,
+            by_master=confirmed_by.pk == job.master_id,
+            ad_url=request.build_absolute_uri(reverse("listings:ad_detail", args=[job.ad_id]) + "#igazolas"),
+        )
+    transaction.on_commit(lambda: _deliver("job_confirmed", recipient, subject, body))

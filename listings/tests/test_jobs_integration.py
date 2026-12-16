@@ -99,12 +99,12 @@ class JobWithReportsTests(JobIntegrationTestCase):
         response = self.client.get(reverse("listings:report_list"))
         self.assertContains(response, self.ad.title)
 
-    def test_closing_a_reported_ad_closes_its_job_and_keeps_the_report(self):
+    def test_confirming_a_reported_job_keeps_the_report(self):
         Report.objects.create(reporter=self.other_master, ad=self.ad, reason=Report.Reason.OFFENSIVE)
         self.client.force_login(self.owner)
-        self.client.post(reverse("listings:ad_set_status", args=[self.ad.pk]), {"status": "done"})
+        self.client.post(reverse("listings:job_confirm", args=[self.job.pk]))
         self.job.refresh_from_db()
-        self.assertEqual(self.job.status, Job.Status.DONE)
+        self.assertIsNotNone(self.job.customer_confirmed_at)
         self.assertEqual(Report.objects.filter(ad=self.ad).count(), 1)
 
     def test_the_masters_my_jobs_page_lists_a_reported_ad(self):

@@ -19,10 +19,11 @@ látszik, ha a nézet annotálta őket. A cím és a leírás sorszáma korláto
     {% if job %}<div class="wide"><dt>{% translate "Időpont" %}</dt><dd>{% icon "calendar" %}<span>{% if job.scheduled_at %}{{ job.scheduled_at|job_time }}{% else %}{% translate "Még nincs időpont" %}{% endif %}</span></dd></div>{% endif %}
   </dl>
   <div class="card-actions">
-    {% if job %}{% include "listings/_job_badge.html" %}{% else %}{% include "listings/_ad_badge.html" %}{% endif %}
+    {% if job %}{% include "listings/_job_badge.html" %}{% include "listings/_job_confirmation.html" with hide_done=True %}{% else %}{% include "listings/_ad_badge.html" %}{% endif %}
     {% if applied %}<span class="badge badge-pending">{% translate "Jelentkeztél" %}</span>{% endif %}
     {% if job %}
       {% if job.status == "assigned" %}<form method="post" action="{% url 'listings:job_start' job.pk %}">{% csrf_token %}<button type="submit" class="btn btn-primary btn-sm">{% translate "Munka megkezdése" %}</button></form>{% endif %}
+      {% if job.status == "in_progress" and not job.master_confirmed_at %}<form method="post" action="{% url 'listings:job_confirm' job.pk %}" data-confirm="{% translate "Kész a munka?" %}" data-confirm-body="{% translate "Akkor igazold, ha a munka elkészült. Ha a másik fél is igazolja, a munka lezárul." %}" data-confirm-ok="{% translate "Kész" %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button type="submit" class="btn btn-primary btn-sm">{% icon "ok" %}{% translate "Kész" %}</button></form>{% endif %}
       {% if job.can_upload_photos %}<a class="btn btn-secondary btn-sm" href="{% url 'listings:ad_detail' ad.pk %}#fotok">{% icon "image" %}{% translate "Fotó a kész munkáról" %}</a>{% endif %}
       {% if job.can_schedule %}<a class="btn btn-secondary btn-sm" href="{% url 'listings:job_schedule' job.pk %}">{% if job.scheduled_at %}{% translate "Áthelyezés" %}{% else %}{% translate "Időpont megadása" %}{% endif %}</a>{% endif %}
     {% endif %}

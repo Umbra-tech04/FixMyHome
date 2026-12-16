@@ -184,6 +184,21 @@ def _job_photos_context(job, user, forms):
     return context
 
 
+def _job_confirm_context(job, user):
+    """US-4, two-sided confirmation: what the job's master or the ad's owner sees of it on the ad page."""
+    if job is None or job.status == Job.Status.DISPUTED:
+        return {}
+    is_master = job.master_id == user.pk
+    mine = job.master_confirmed_at if is_master else job.customer_confirmed_at
+    context = {"show_confirmation": True, "can_confirm": job.can_confirm and mine is None}
+    if is_master and context["can_confirm"]:
+        if job.status != Job.Status.IN_PROGRESS:
+            context.update(can_confirm=False, confirm_hint=_("A „Kész” gomb a munka megkezdése után jelenik meg."))
+        elif not job.has_completion_photos:
+            context["confirm_hint"] = _("Mielőtt igazolod, tölts fel legalább egy fotót a kész munkáról.")
+    return context
+
+
 def _owner_context(ad, forms):
     job = Job.objects.filter(ad=ad).first()
     disputed = job is not None and job.status == Job.Status.DISPUTED
@@ -192,7 +207,8 @@ def _owner_context(ad, forms):
         "applications": ratings.attach(ad.applications.select_related("master__master_profile")
                                        .prefetch_related("master__master_profile__professions"), "master"),
         "can_withdraw": ad.can_transition_to(Ad.Status.WITHDRAWN),
-        "can_close": ad.can_transition_to(Ad.Status.DONE) and not disputed,
+        # With a job, the owner does not close the ad alone: both sides confirm it (_job_confirm_context).
+        "can_close": ad.can_transition_to(Ad.Status.DONE) and job is None,
         "can_complain": job is not None and job.can_complain,
         "complaint": job.tickets.order_by("-created_at").first() if disputed else None,
     }
@@ -238,6 +254,7 @@ def _render_ad_detail(request, ad, status=200, **forms):
     elif user.role == Role.MASTER:
         context.update(_master_context(ad, user, forms))
     context.update(_job_photos_context(context.get("job"), user, forms))
+    context.update(_job_confirm_context(context.get("job"), user))
     context.update(forms)
     return render(request, "listings/ad_detail.html", context, status=status)
 
@@ -631,6 +648,34 @@ def job_photos(request, pk):
             return redirect(reverse("listings:ad_detail", args=[job.ad_id]) + "#fotok")
     ad = Ad.objects.select_related("owner", "category", "chosen_master").get(pk=job.ad_id)
     return _render_ad_detail(request, ad, photo_form=form, status=400)
+
+
+@login_required
+@require_POST
+def job_confirm(request, pk):
+    """US-4: the job's master or the ad's owner presses "Kész". The job is done once both have; the first one's
+    confirmation is e-mailed to the other side. Pressing it again changes nothing."""
+    job = get_object_or_404(Job.objects.select_related("ad__owner", "master"), pk=pk)
+    if request.user.pk not in (job.master_id, job.ad.owner_id):
+        raise PermissionDenied
+    next_url = request.POST.get("next")
+    if not (next_url and url_has_allowed_host_and_scheme(next_url, {request.get_host()}, request.is_secure())):
+        next_url = reverse("listings:ad_detail", args=[job.ad_id])
+    try:
+        result = job.confirm(request.user)
+    except ValidationError as error:
+        messages.error(request, error.messages[0])
+        if request.user.pk == job.master_id and job.status == Job.Status.IN_PROGRESS:
+            return redirect(reverse("listings:ad_detail", args=[job.ad_id]) + "#fotok")  # the missing photo
+        return redirect(next_url)
+    if result == Job.CLOSED:
+        messages.success(request, _("Mindketten igazoltátok: a munka lezárva."))
+    elif result == Job.CONFIRMED:
+        emails.send_job_confirmed_email(request, job, request.user)
+        messages.success(request, _("Igazoltad, hogy kész a munka. Ha a másik fél is igazolja, lezárul."))
+    else:
+        messages.info(request, _("Ezt a munkát már igazoltad."))
+    return redirect(next_url)
 
 
 @role_required(Role.MASTER)

@@ -8,7 +8,7 @@
     <p class="page-lead">
       {% if user == ad.owner %}
         {% if ad.status == "open" %}{% translate "A hirdetés nyitott: a mesterek jelentkezhetnek, te kiválasztod, kivel dolgozol." %}
-        {% elif ad.status == "in_progress" %}{% blocktranslate with name=ad.chosen_master.name %}Kiválasztottad: {{ name }}. Ha elkészült a munka, zárd le.{% endblocktranslate %}
+        {% elif ad.status == "in_progress" %}{% blocktranslate with name=ad.chosen_master.name %}Kiválasztottad: {{ name }}. Ha elkészült a munka, igazold a „Kész” gombbal.{% endblocktranslate %}
         {% elif ad.status == "done" %}{% translate "A munka lezárva. Köszönjük, hogy a FixMyHome-ot választottad!" %}
         {% else %}{% translate "A hirdetést visszavontad." %}{% endif %}
       {% elif user.role == "support" %}{% translate "Ügyfélszolgálati nézet: a sértő tartalmat lent törölheted, a törlés naplózva van." %}
@@ -61,6 +61,26 @@
         {% if job.status == "disputed" %}
           <p class="dispute-note" role="status">{% translate "Panaszt tettél erre a munkára. Az ügyfélszolgálat megvizsgálja; amíg nem döntenek, a munka nem zárható le." %}{% if complaint %} <a href="{% url 'tickets:ticket_detail' complaint.pk %}">{% translate "A hibajegyed" %}</a>{% endif %}</p>
         {% endif %}
+      {% endif %}
+
+      {% if show_confirmation %}
+        {# US-4: mindkét fél igazolja, hogy kész a munka; csak ha mindketten igazolták, lesz Lezárva. #}
+        <section class="image-upload" id="igazolas" aria-labelledby="igazolas-cim">
+          <h2 class="eyebrow" id="igazolas-cim">{% translate "A munka igazolása" %}</h2>
+          {% include "listings/_job_confirmation.html" %}
+          <dl class="ad-meta">
+            <div><dt class="eyebrow">{% translate "Mester" %}</dt><dd>{% if job.master_confirmed_at %}{% translate "Igazolta" %}: {{ job.master_confirmed_at|job_time }}{% else %}{% translate "Még nem igazolta" %}{% endif %}</dd></div>
+            <div><dt class="eyebrow">{% translate "Felhasználó" %}</dt><dd>{% if job.customer_confirmed_at %}{% translate "Igazolta" %}: {{ job.customer_confirmed_at|job_time }}{% else %}{% translate "Még nem igazolta" %}{% endif %}</dd></div>
+          </dl>
+          {% if job.status != "done" %}<p class="muted small">{% translate "A munka csak akkor zárul le, ha a mester és a felhasználó is igazolta, hogy kész." %}</p>{% endif %}
+          {% if confirm_hint %}<p class="muted small" role="status">{{ confirm_hint }}</p>{% endif %}
+          {% if can_confirm %}
+            <form method="post" action="{% url 'listings:job_confirm' job.pk %}" data-confirm="{% translate "Kész a munka?" %}" data-confirm-body="{% translate "Akkor igazold, ha a munka elkészült. Ha a másik fél is igazolja, a munka lezárul." %}" data-confirm-ok="{% translate "Kész" %}">
+              {% csrf_token %}
+              <button type="submit" class="btn btn-primary">{% icon "ok" %}{% translate "Kész" %}</button>
+            </form>
+          {% endif %}
+        </section>
       {% endif %}
 
       {% if job_photos or photo_form %}

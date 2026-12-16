@@ -259,7 +259,11 @@ class Command(BaseCommand):
                 continue
             now = timezone.now()
             job_status = JOB_STATUS.get(title, Job.Status.DONE if status == DONE else Job.Status.ASSIGNED)
-            closed = {"closed_at": now, "customer_confirmed_at": now} if job_status == Job.Status.DONE else {}
+            # A done job was confirmed by both sides (US-4, Job.confirm).
+            closed = (
+                {"closed_at": now, "customer_confirmed_at": now, "master_confirmed_at": now}
+                if job_status == Job.Status.DONE else {}
+            )
             job, _ = Job.objects.get_or_create(ad=self.ads[title], defaults={
                 "master": self.masters[chosen], "status": job_status, **closed,
             })

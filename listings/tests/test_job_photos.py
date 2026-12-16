@@ -12,6 +12,7 @@ from PIL import Image
 
 from accounts.models import Role
 from listings.models import IMAGE_MAX_SIDE, MAX_UPLOAD_MB, Ad, Job, JobPhoto
+from listings.tests.test_job_confirm import finish_job
 from listings.tests.test_references import picture
 from listings.tests.test_sprint1 import make_ad, make_master, make_user
 
@@ -125,7 +126,7 @@ class JobPhotoTests(TestCase):
         profile_url = reverse("listings:master_detail", args=[self.master.pk])
         self.client.force_login(make_user("vendeg@example.com"))
         self.assertNotContains(self.client.get(profile_url), photo.image.url)  # not done yet
-        self.ad.close()
+        finish_job(self.job)
         response = self.client.get(profile_url)
         self.assertContains(response, photo.image.url)
         self.assertContains(response, "A kész munka fotói")

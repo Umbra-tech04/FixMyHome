@@ -136,17 +136,18 @@ class Ad(models.Model):
             Job.objects.create(ad=self, master=master)
 
     def close(self):
-        """The owner closes the ad; its Job (if it has one) is closed in the same transaction."""
+        """The owner closes an ad that has no open Job (e.g. the master's account was deleted). An ad with a Job is
+        closed by the two-sided confirmation instead (Job.confirm): the owner alone cannot close it."""
         with transaction.atomic():
             self._lock_and_refresh_status()
             self.transition_to(self.Status.DONE)
-            # Locked, so a master starting the job at the same moment waits for this and then sees it done.
+            # Locked, so a master starting or confirming the job at the same moment waits for this.
             job = Job.objects.select_for_update().filter(ad=self).first()
             if job and job.status == Job.Status.DISPUTED:
                 raise ValidationError(_("A munka vitatott: amíg az ügyfélszolgálat nem dönt, nem zárható le."))
-            self.save(update_fields=["status"])
             if job and job.status != Job.Status.DONE:
-                job.close()
+                raise ValidationError(_("A munkát a mesternek és neked is igazolnod kell a „Kész” gombbal."))
+            self.save(update_fields=["status"])
 
     @property
     def accepts_applications(self):
@@ -238,14 +239,73 @@ class Job(models.Model):
     def can_complain(self):
         return self.can_transition_to(self.Status.DISPUTED)
 
-    def close(self):
-        """The owner confirms the work: closed now, and a job the master has not started yet walks through
-        both steps (so the order is kept), saved once."""
-        if self.status == self.Status.ASSIGNED:
-            self.transition_to(self.Status.IN_PROGRESS)
-        self.transition_to(self.Status.DONE)
-        self.closed_at = self.customer_confirmed_at = timezone.now()
-        self.save(update_fields=["status", "closed_at", "customer_confirmed_at"])
+    # The results of confirm().
+    CONFIRMED = "confirmed"  # this side's confirmation is saved, the other side's is still missing
+    CLOSED = "closed"  # this was the second confirmation: the job (and its ad) is done now
+    ALREADY = "already"  # nothing changed: this side had already confirmed (a double click)
+
+    def confirm(self, user):
+        """`user` (the job's master or the ad's owner) confirms that the work is done. Either side may go first;
+        the job is done only when both have confirmed: then it becomes DONE with closed_at, and its ad is closed in
+        the same transaction. Returns CONFIRMED, CLOSED or ALREADY; a second click changes nothing and is no error.
+
+        This is the only place a job becomes DONE through the site, and the conditional update below lets exactly
+        one request do it: anything that must happen once when the work is done (e.g. payment, #94) hangs on the
+        CLOSED result.
+        """
+        if user.pk == self.master_id:
+            field = "master_confirmed_at"
+        elif user.pk == self.ad.owner_id:
+            field = "customer_confirmed_at"
+        else:
+            raise PermissionDenied
+        with transaction.atomic():
+            # The ad first, then the job: the same order as Ad.close, so the two cannot deadlock.
+            Ad.objects.select_for_update().values_list("pk", flat=True).get(pk=self.ad_id)
+            self.refresh_from_db(fields=["status", "customer_confirmed_at", "master_confirmed_at", "closed_at"],
+                                 from_queryset=Job.objects.select_for_update())
+            if getattr(self, field) is not None:
+                return self.ALREADY
+            if self.status == self.Status.DISPUTED:
+                raise ValidationError(_("A munka vitatott: amíg az ügyfélszolgálat nem dönt, nem zárható le."))
+            if self.status not in self.ACTIVE_STATUSES:
+                raise ValidationError(_("Ez a munka már nem igazolható."))
+            if field == "master_confirmed_at":
+                if self.status != self.Status.IN_PROGRESS:
+                    raise ValidationError(_("Előbb kezdd meg a munkát."))
+                if not self.has_completion_photos:
+                    raise ValidationError(_("Mielőtt igazolod, tölts fel legalább egy fotót a kész munkáról."))
+            now = timezone.now()
+            # Conditional: if a parallel click got here first (SQLite has no row locks), this one changes nothing.
+            if not Job.objects.filter(pk=self.pk, **{f"{field}__isnull": True}).update(**{field: now}):
+                self.refresh_from_db(fields=[field])
+                return self.ALREADY
+            setattr(self, field, now)
+            closed = Job.objects.filter(
+                pk=self.pk, status=self.Status.IN_PROGRESS,
+                customer_confirmed_at__isnull=False, master_confirmed_at__isnull=False,
+            ).update(status=self.Status.DONE, closed_at=now)
+            if not closed:
+                return self.CONFIRMED
+            self.status, self.closed_at = self.Status.DONE, now
+            Ad.objects.filter(pk=self.ad_id, status=Ad.Status.IN_PROGRESS).update(status=Ad.Status.DONE)
+            return self.CLOSED
+
+    @property
+    def can_confirm(self):
+        """The job can still be confirmed (by the side that has not done it yet)."""
+        return self.status in self.ACTIVE_STATUSES
+
+    @property
+    def confirmation_label(self):
+        """Where the two-sided confirmation stands, for the badges: None while nobody has confirmed."""
+        if self.status == self.Status.DONE:
+            return self.Status.DONE.label
+        if self.master_confirmed_at:
+            return _("Mester igazolta")
+        if self.customer_confirmed_at:
+            return _("Felhasználó igazolta")
+        return None
 
     # The jobs that are still to be done: the master can (re)schedule them, and they book their hour.
     ACTIVE_STATUSES = (Status.ASSIGNED, Status.IN_PROGRESS)

@@ -30,6 +30,7 @@ urlpatterns = [
     path("munkaim/<int:pk>/megkezdes/", views.job_start, name="job_start"),
     path("munkaim/<int:pk>/idopont/", views.job_schedule, name="job_schedule"),
     path("munkaim/<int:pk>/fotok/", views.job_photos, name="job_photos"),
+    path("munka/<int:pk>/kesz/", views.job_confirm, name="job_confirm"),
     path("naptar/", views.calendar, name="calendar"),
     path("torlesi-naplo/", views.deletion_log, name="deletion_log"),
     path("jelentesek/", views.report_list, name="report_list"),
