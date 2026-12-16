@@ -341,8 +341,8 @@ A Django egyetlen stíluslapja a `static/css/base.css`.
 - **Űrlap:** `.form-field` (aláhúzott mező, mono címke; hibánál `.has-error`), alatta `<p class="field-error">`; a `templates/listings/_form_fields.html` ezt egy sorból kirakja. Űrlapszintű hiba: `.form-alert`.
 - **Címkék és jelölők:** `.badge` + `.badge-open/-progress/-closed/-withdrawn` (hirdetés), `.badge-pending/-accepted/-rejected` (jelentkezés; a munka „Elvállalva” állapota is `.badge-accepted`), `.chip`, `.pill-distance`, `.trade-label`, `.avatar`, `.toggle`, `.empty-state`. A naptár saját osztályai: `.cal-*`. Ikonok és avatar: `{% load fmh %}`, `{% icon "pin" %}`, `{% avatar user.name %}`.
 - **Oldalszerkezetek (V2):** keresősor + lista/térkép (`.search`, `.split`, `.mlist`, `.mrow`), számozott űrlapszakaszok (`.sec`), hirdetés-idővonal és oldalpanel (`.timeline`, `.ad-grid`, `.side`, `.app`), mester-oldalak (`.m-filters`, `.board-row`, `.job`, `.svc-row`, `.switch`, `.tiles`).
-- **Mobil (900 px alatt):** ugyanaz a kinézet, mint gépen: a `@media` blokkban csak elrendezés változhat (oszlopok, sorrend, méret, térköz), szín, keret, árnyék és animáció nem. Minden gomb és link legalább 44 px magas.
-- JS-hookok (`static/js/fixmyhome.js`): `.sb-toggle`, `[data-geolocate]`, `#map[data-api]`, `input[data-preview]`, `form[data-confirm]`.
+- **Mobil (900 px alatt):** ugyanaz a kinézet, mint gépen: a `@media` blokkban csak elrendezés változhat (oszlopok, sorrend, méret, térköz), szín, keret, árnyék és animáció nem. Minden gomb, link, szakma-chip és választógomb legalább 44 px magas. A lista + térkép oldalakon (Mesterek a közelben, a mester Hirdetések oldala) a „Nézet: Lista / Térkép” váltó (`templates/listings/_view_switch.html`) mutatja az egyiket; gépen rejtve van, ott mindkettő látszik. A túl hosszú egyszavas címek (`.page-title`) betűmérete telefonon addig csökken, amíg elférnek. Ellenőrzés 360 és 390 px-en, Chromium és WebKit alatt, magyarul és szerbül.
+- JS-hookok (`static/js/fixmyhome.js`): `.sb-toggle`, `.view-switch`, `[data-geolocate]`, `#map[data-api]`, `input[data-preview]`, `form[data-confirm]`.
 
 ## Fordítás (magyar + szerb latin)
 

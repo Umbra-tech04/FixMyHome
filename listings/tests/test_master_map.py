@@ -77,3 +77,24 @@ class NoMapApiTests(TestCase):
     def test_no_template_asks_an_api_for_the_map(self):
         templates = Path(settings.BASE_DIR) / "templates"
         self.assertEqual([p.name for p in templates.rglob("*.html") if "data-api" in p.read_text(encoding="utf-8")], [])
+
+
+class ViewSwitchTests(TestCase):
+    """#102: phones switch between the list and the map ("Nézet: Lista / Térkép"); the list shows first."""
+
+    def assert_switch(self, response):
+        self.assertContains(response, '<div class="split" data-view="list">', count=1)
+        self.assertContains(response, '<button type="button" value="list" aria-pressed="true">', count=1)
+        self.assertContains(response, '<button type="button" value="map" aria-pressed="false">', count=1)
+
+    def test_nearby_masters_has_the_switch(self):
+        self.client.force_login(make_user("anna@example.com"))
+        lat, lng = CITIES["Szabadka"]
+        session = self.client.session
+        session["location"] = {"lat": lat, "lng": lng, "text": "Szabadka"}
+        session.save()
+        self.assert_switch(self.client.get(reverse("listings:nearby_masters")))
+
+    def test_master_ads_has_the_switch(self):
+        self.client.force_login(make_master("bela@example.com", profession=["Vízszerelő"], city="Szabadka"))
+        self.assert_switch(self.client.get(reverse("listings:master_ads")))

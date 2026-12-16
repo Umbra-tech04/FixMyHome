@@ -1,0 +1,6 @@
+{% load i18n %}{# 900px alatt váltás a lista és a térkép között (fixmyhome.js: initViewSwitch); gépen rejtve, ott mindkettő látszik #}
+<div class="m-filters view-switch" role="group" aria-label="{% translate "Nézet" %}">
+  <span class="label">{% translate "Nézet" %}</span>
+  <button type="button" value="list" aria-pressed="true">{% translate "Lista" %}</button>
+  <button type="button" value="map" aria-pressed="false">{% translate "Térkép" %}</button>
+</div>

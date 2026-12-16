@@ -35,7 +35,8 @@
       <span class="count">{% blocktranslate count n=ads|length with r=radius|floatformat:"0" %}{{ n }} nyitott hirdetés · {{ r }} km{% plural %}{{ n }} nyitott hirdetés · {{ r }} km{% endblocktranslate %}</span>
     </div>
     {# Lista + térkép, mint a „Mesterek a közelben”: a jelölők a lista kártyáiból jönnek (data-map-item, fixmyhome.js: initMap) #}
-    <div class="split">
+    {% include "listings/_view_switch.html" %}
+    <div class="split" data-view="list">
       <div class="mlist">
         {% if ads %}
           <ul class="card-list one-col">
