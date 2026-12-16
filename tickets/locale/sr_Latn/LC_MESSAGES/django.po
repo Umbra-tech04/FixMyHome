@@ -243,3 +243,56 @@ msgstr "Najnoviji prvi"
 #: views.py:118
 msgid "Legrégebbi elöl"
 msgstr "Najstariji prvi"
+
+#: models.py
+msgid "A munka rendben, lezárva"
+msgstr "Posao je u redu, zatvoren"
+
+#: models.py
+msgid "Visszaküldve a mesterhez javításra"
+msgstr "Vraćeno majstoru na popravku"
+
+#: models.py
+msgid "Érvénytelen döntés."
+msgstr "Nevažeća odluka."
+
+#: models.py
+msgid "A döntéshez add meg az indoklást."
+msgstr "Za odluku navedi obrazloženje."
+
+#: models.py
+msgid "Ehhez a hibajegyhez nem tartozik vitatott munka."
+msgstr "Uz ovaj tiket ne postoji sporan posao."
+
+#: models.py
+msgid "Ez a munka nem vitatott, nincs miről dönteni."
+msgstr "Ovaj posao nije sporan, nema o čemu da se odlučuje."
+
+#: models.py
+#, python-format
+msgid "Döntés: %(decision)s. Indoklás: %(reason)s"
+msgstr "Odluka: %(decision)s. Obrazloženje: %(reason)s"
+
+#: models.py
+msgid "döntés"
+msgstr "odluka"
+
+#: models.py
+msgid "döntött"
+msgstr "odlučio/la"
+
+#: models.py
+msgid "Az indoklás nem lehet üres."
+msgstr "Obrazloženje ne sme biti prazno."
+
+#: models.py
+msgid "döntés vitatott munkáról"
+msgstr "odluka o spornom poslu"
+
+#: models.py
+msgid "döntések vitatott munkákról"
+msgstr "odluke o spornim poslovima"
+
+#: views.py
+msgid "A döntést rögzítettük, a hirdető és a mester e-mailt kap róla."
+msgstr "Odluka je zabeležena, oglašivač i majstor dobijaju e-poštu o njoj."

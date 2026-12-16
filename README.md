@@ -92,26 +92,27 @@ Ha már fut egy PostgreSQL, elég a `DATABASE_URL`-t beállítani. A tesztekhez 
 
 | Fiók | Szerep | Mit tartalmaz |
 |---|---|---|
-| `felhasznalo@fixmyhome.test` | felhasználó (mentett helye: Szabadka) | 9 hirdetés minden állapotban (nyitott, folyamatban, lezárt, visszavont), fényképekkel; a „Csöpög a konyhai csap” hirdetésre függő jelentkezés vár, a „Fürdőszoba csempézése” jelentkezője több képet kér |
-| `felhasznalo2@fixmyhome.test` | felhasználó (Szabadka) | 2 folyamatban lévő hirdetés (a „Lámpák cseréje az irodában” és a „Kábelezés a garázsban”), így a munkák két hirdetőhöz tartoznak |
-| `villanyszerelo@fixmyhome.test` | mester (Szabadka) | 4 munka a Munkáim oldalon és a naptárban, 2 szolgáltatás pontos árral |
-| `vizszerelo@fixmyhome.test` | mester (Palics; vízszerelő és burkoló) | 1 szolgáltatás kiinduló („-tól”) árral |
-| `festo@fixmyhome.test` | mester (Topolya), a `ceg@` cég mestere | 1 szolgáltatás m²-árral, 1 régi típusú szolgáltatás ár nélkül |
+| `felhasznalo@fixmyhome.test` | felhasználó (mentett helye: Szabadka) | 12 hirdetés minden állapotban (nyitott, folyamatban, lezárt, visszavont), fényképekkel; a „Csöpög a konyhai csap” hirdetésre függő jelentkezés vár, a „Fürdőszoba csempézése” jelentkezője több képet kér; 3 lezárt munka értékeléssel (a mesterek átlagához) |
+| `felhasznalo2@fixmyhome.test` | felhasználó (Szabadka) | 3 folyamatban lévő hirdetés (a „Lámpák cseréje az irodában”, a „Kábelezés a garázsban” és a „Fürdőszobai villanyszerelés”, utóbbi vitatott munka panasszal), így a munkák két hirdetőhöz tartoznak |
+| `villanyszerelo@fixmyhome.test` | mester (Szabadka) | 6 munka a Munkáim oldalon és a naptárban (2 lezárt, 1 vitatott), 2 szolgáltatás pontos árral, 2 értékelés (5 és 4 csillag, átlag 4,5) |
+| `vizszerelo@fixmyhome.test` | mester (Palics; vízszerelő és burkoló) | 1 szolgáltatás kiinduló („-tól”) árral, 1 lezárt munka értékeléssel (5 csillag) |
+| `festo@fixmyhome.test` | mester (Topolya), a `ceg@` cég mestere | 1 szolgáltatás m²-árral, 1 régi típusú szolgáltatás ár nélkül, 1 lezárt munka értékeléssel (3 csillag) |
 | `asztalos@fixmyhome.test` | mester (Zenta, nem elérhető; asztalos és lakatos) | 1 szolgáltatás darabárral (a közeli mesterek között nem jelenik meg) |
 | `ceg@fixmyhome.test` | cég (Bácskai Felújító Kft., jóváhagyva) | 1 mester (`festo@`), 1 függő meghívó (`meghivott.mester@example.com`) |
 | `ceg2@fixmyhome.test` | cég (Tisza Szerviz Kft., jóváhagyásra vár) | nem tud belépni; az ügyfélszolgálat Cégregisztrációk listájában vár |
-| `ugyfelszolgalat@fixmyhome.test` | ügyfélszolgálat | 2 jelentés (egy hirdetés és egy kép), 1 bejegyzés a törlési naplóban, a függő cég, 3 hibajegy |
+| `ugyfelszolgalat@fixmyhome.test` | ügyfélszolgálat | 2 jelentés (egy hirdetés és egy kép), 1 bejegyzés a törlési naplóban, a függő cég, 4 hibajegy (köztük a vitatott munka panasza) |
 
 **Mit hol látni** (a `villanyszerelo@` mesterrel belépve, ha nincs másképp megadva)
 
-- **Munkák három állapotban** (Munkáim): *Elvállalva* a „Kiégett a konyhai biztosíték” és a „Kábelezés a garázsban”, *Folyamatban* a „Lámpák cseréje az irodában”, *Lezárva* a „Villanyóra-szekrény cseréje”.
-- **Időpontok:** mind a futtatás napjához képest számolódik, ezért a Naptár az aktuális héten **mindig** mutat munkát: a „Lámpák…” ma 09:00-kor, a „Villanyóra…” a hét hétfőjén 08:00-kor, a „Kiégett…” holnap 10:00-kor, a „Kábelezés…” holnap 14:00-kor van (vasárnap a két holnapi munka már a következő hétre esik, a másik kettő még az aktuális hétre). **Újrafuttatáskor a bemutató-munkák időpontja újra a futtatás napjához igazodik, azaz átíródik** (akkor is, ha kézzel áthelyezted őket); az állapotukat a futtatás nem bántja.
+- **Munkák** (Munkáim): *Elvállalva* a „Kiégett a konyhai biztosíték” és a „Kábelezés a garázsban”, *Folyamatban* a „Lámpák cseréje az irodában”, *Lezárva* a „Villanyóra-szekrény cseréje” és a „Konnektor cseréje a konyhában”, *Vitatott* a „Fürdőszobai villanyszerelés” (a „Mind” fülön; a panasz hibajegye az ügyfélszolgálatnál van).
+- **Értékelések:** Kovács Péter adatlapján 2 értékelés (5 és 4 csillag), átlag „★ 4,5”; a többi lezárt munka értékelése a Vízszerelő, a Festő és a Villanyszerelő mester adatlapján látszik.
+- **Időpontok:** mind a futtatás napjához képest számolódik, ezért a Naptár az aktuális héten **mindig** mutat munkát: a „Lámpák…” ma 09:00-kor, a „Villanyóra…” a hét hétfőjén 08:00-kor, a „Kiégett…” holnap 10:00-kor, a „Kábelezés…” holnap 14:00-kor van (vasárnap a két holnapi munka már a következő hétre esik, a másik kettő még az aktuális hétre). A 3. sprint lezárt és vitatott munkái is a hét hétfőjén vannak (09:00, 10:00, 13:00, 15:00); ezek nem foglalnak. **Újrafuttatáskor a bemutató-munkák időpontja újra a futtatás napjához igazodik, azaz átíródik** (akkor is, ha kézzel áthelyezted őket); az állapotukat a futtatás nem bántja.
 - **Áthelyezési figyelmeztetés:** Munkáim → a „Kábelezés a garázsban” → Áthelyezés → válaszd a holnapi napot és a 10:00-t → a „Kiégett a konyhai biztosíték” ütközésére figyelmeztet, a „Mentés mégis” gombbal menthető. A hirdető (`felhasznalo2@`) ilyenkor e-mailt kap az új időpontról (fejlesztői környezetben a konzolon).
 - **Szolgáltatások pontos árral** (Szolgáltatásaim a mesterekkel; a közeli mesterek kártyáján és a térkép felugró ablakán a felhasználóval, Szabadka körül, 50 km-en belül): `3 000 din/óra`, `2 500 din/alkalom` (villanyszerelő), `4 500 din/alkalom-tól` (vízszerelő, ez a „-tól” ár), `450 din/m²` (festő), `1 500 din/darab` (asztalos). A festő „Homlokzatfestés” szolgáltatása régi típusú sor (csak árkategóriával): „Ár egyeztetés alapján” feliratot kap, és szerkesztéskor kötelezően kéri a pontos árat. Ennek az árát a futtatás nem írja vissza, ha egyszer megadtad.
 - **Képek:** a hirdetések fényképei a `listings/demo_images/` mappából jönnek (szabad licencű Wikimedia Commons-képek, a szerzők és a licencek: `KREDITEK.md`); a parancs a `media/` mappába másolja őket (ezt a git nem követi), a feltöltéssel azonos kicsinyítéssel. Három hirdetésen két kép van (lapozható galéria). Egy hirdetéshez csak akkor kerül kép, ha még nincs.
 - **Moderálás** (`ugyfelszolgalat@`): a Jelentések listán a „Zárcsere a bejárati ajtón” hirdetés és a „Szobafestés, 2 szoba” 2. képe; a Törlési naplóban egy reklámhirdetés, amelyet a parancs első futtatáskor naplózva töröl (a napló csak bővíthető, ezért ez csak egyszer történik meg).
 
-**Ami kimaradt** (a mainben még nincs hozzá modell, ezért nincs mit feltölteni): mester profilkép és referenciakép, helyszíni megtekintés. Ha ezek bekerülnek, a `seed_demo` bővítendő.
+**Ami kimaradt** (a mainben még nincs hozzá modell, ezért nincs mit feltölteni): mester profilkép, referenciakép, helyszíni megtekintés és munkafotó. Ha ezek bekerülnek, a `seed_demo` bővítendő.
 
 ## Alagút és éles futtatás
 
@@ -248,7 +249,7 @@ A mester pontos árat ad meg dinárban egy szolgáltatásnál (Szolgáltatásaim
 
 Amikor a hirdető kiválaszt egy mestert (`Ad.choose`), ugyanabban a tranzakcióban létrejön a hirdetés `Job`-ja **Elvállalva** állapotban. Egy hirdetéshez egy munka tartozik; ha a Job létrehozása nem sikerül, a hirdetés állapota sem változik.
 
-- **Állapotok:** Elvállalva (`assigned`) → Folyamatban (`in_progress`) → Lezárva (`done`). Csak előre, csak ebben a sorrendben (`Job.TRANSITIONS`, `can_transition_to`, `transition_to`); a Lezárva végállapot. A még le nem zárt munka panasz után **Vitatott** (`disputed`) lesz (lásd: Hibajegyek).
+- **Állapotok:** Elvállalva (`assigned`) → Folyamatban (`in_progress`) → Lezárva (`done`). Csak előre, csak ebben a sorrendben (`Job.TRANSITIONS`, `can_transition_to`, `transition_to`); a Lezárva végállapot. A még le nem zárt munka panasz után **Vitatott** (`disputed`) lesz; onnan csak az ügyfélszolgálat döntésével lehet tovább: Lezárva vagy vissza Folyamatban (lásd: Hibajegyek).
 - **Megkezdés:** a mester a Munkáim oldalon a „Munka megkezdése” gombbal (POST `/munkaim/<id>/megkezdes/`) léptet Elvállalva → Folyamatban. Csak a saját munkáját érheti el (más mester munkájára 404, nem mesterre 403).
 - **Lezárás:** a munkát mindkét fél igazolja a „Kész” gombbal (lásd lent: „Mindkét fél igazolja, hogy kész a munka”); a második igazolással a Job Lezárva lesz, és a hirdetés is. A hirdető „Lezárás” gombja (`Ad.close`) csak Job nélküli hirdetésnél van meg (a mester fiókját törölték); ha a hirdetésnek van le nem zárt Jobja, az `Ad.close` hibát ad.
 - **Munkáim:** a `Job` táblából olvas. Fülek: Elvállalva / Folyamatban / Lezárva / Mind (alapértelmezett: Mind, `?allapot=assigned|in_progress|closed|all`); a kártyán a Job állapota látszik. Ha a munkának van időpontja, az látszik a „Még nincs időpont” helyén; a le nem zárt munkán „Időpont megadása” (ha még nincs időpont) vagy „Áthelyezés” (ha van) gomb van. A Folyamatban lévő munkán „Kész” gomb van (a mester igazolása), és látszik, ha valamelyik fél már igazolta.
@@ -264,11 +265,14 @@ Amikor a hirdető kiválaszt egy mestert (`Ad.choose`), ugyanabban a tranzakció
 A mester értékelései (`listings.Rating`: munkánként egy, 1–5 csillag és vélemény; migráció: `listings/0015_rating`) a mester adatlapján jelennek meg: a kártyán az átlag és a darabszám („★ 4,5 · 3 értékelés”), alatta a legutóbbi 5 értékelés, a Korábbi munkák listáján pedig minden munka saját értékelése (és a kész munka fotói, lásd lent). Ugyanez az átlag látszik a közeli mesterek kártyáján (és így a térkép felugró lapján, amely a kártya másolata) és a hirdető jelentkezői között. Értékelés nélkül marad a „Még nincs értékelés” felirat.
 
 - **Az átlag nincs tárolva:** a `listings/ratings.py` minden oldalbetöltéskor a `Rating` táblából számolja (egy lekérdezés egy egész listára, `ratings.attach`), ezért egy új értékelés után rögtön mindenhol az új átlag látszik. A szöveget egy sablontag írja: `{% rating osszegzes %}` (`{% load fmh %}`), a csillagokat a `{{ n|stars }}` szűrő.
-- **Ami nem ez a kártya:** az értékelés tábla és a „ki értékelhet” szabály (Kriszti), valamint az értékelő űrlap (Norbi). A `Rating` modell itt csak a megjelenítéshez szükséges minimum; ha az ő kártyáik bekerülnek, ezt kell bővíteni. Addig értékelés az adminban vagy a `seed_demo`-val kerül be (a bemutató adatokban a „Villanyóra-szekrény cseréje” munka 5 csillagos).
+- **Értékelő (`author`):** az értékelést a hirdetés gazdája írja a munka mesteréről (`job.master`; külön mester mező nincs). Az `author` a `User`-re mutat (`null=True`, fiók törlésekor `SET_NULL`); a `0016_rating_author_comment_limit` migráció a meglévő sorokban a `job.ad.owner`-rel tölti ki (adatmigráció, visszafelé nem csinál semmit).
+- **Szabályok (a modellben és a `listings/ratings.py`-ban, nem űrlapban; az űrlap ezeket hívja):** csillag 1–5 (validátor és adatbázis-szabály); a vélemény legfeljebb `ratings.RATING_COMMENT_MAX` = 500 karakter (`MaxLengthValidator` és `listings_rating_comment_max_length` DB-szabály); `Rating.clean()`: a munka csak `done` (lezárt) lehet („Csak lezárt munkát lehet értékelni.”), és az `author` a `job.ad.owner` kell legyen; munkánként egy értékelés (OneToOne).
+- **Ki értékelhet:** `ratings.can_rate(user, job)` igaz, ha a munka lezárt, a felhasználó a hirdetés gazdája és a munkának még nincs értékelése; bejelentkezetlen felhasználóra (vagy `None`-ra) hamis. **Szerkeszthetőség:** `Rating.is_editable(now=None)` a létrehozástól számított `ratings.EDIT_WINDOW` = 48 óráig igaz.
+- **Ami nem ez a kártya:** az értékelő űrlap és a nézet (Norbi), amely a fenti szabályokat hívja. Addig értékelés az adminban vagy a `seed_demo`-val kerül be (a bemutató adatokban a „Villanyóra-szekrény cseréje” munka 5 csillagos).
 
 ## A kész munka fotói (US-4)
 
-Amikor a mester végzett, lefotózza a kész munkát, hogy legyen bizonyíték (`listings.JobPhoto`, migráció: `listings/0016_job_photo`).
+Amikor a mester végzett, lefotózza a kész munkát, hogy legyen bizonyíték (`listings.JobPhoto`, migráció: `listings/0017_job_photo`).
 
 - **Feltöltés:** a hirdetés oldalán, „A kész munka fotói” résznél (`#fotok`; a Munkáim kártyáján a „Fotó a kész munkáról” gomb visz ide), POST `/munkaim/<id>/fotok/`. Egyszerre több kép is mehet; telefonon a mező a hátsó kamerát nyitja (`accept="image/*" capture="environment"`). **Legalább egy kép kötelező:** üres beküldésre hibaüzenet jön, és a `Job.has_completion_photos` mondja meg, van-e már fotó (a mester igazolása ezt megköveteli).
 - **Ellenőrzés és kicsinyítés:** ugyanaz, mint a referenciaképeknél: legfeljebb 5 MB, JPG, PNG, WebP vagy GIF (`validate_image_upload`), és a Pillow-nak valódi képnek kell lennie; ha egy kép rossz, a csomagból semmi nem kerül fel. Mentéskor a `shrink_image` legfeljebb 1600 px-es JPEG-re kicsinyít. Munkánként legfeljebb 10 fotó (`JobPhoto.MAX_COUNT`).
@@ -294,7 +298,7 @@ Bármely belépett felhasználó jelentheti a sértő vagy oda nem illő tartalm
 
 - **Mit lehet jelenteni:** a hirdetést és a képeit (1. sprint, a hirdetés oldalán a „Jelentés” gomb, `/hirdetes/<id>/jelentes/`), valamint az értékelést, a szolgáltatást, a mester profilképét, a referenciaképet és a kész munka fotóit (#88). Ez utóbbiaknál a „Jelentés” gomb egy külön oldalra visz (`/jelentes/<fajta>/<id>/`, fajta: `ertekeles`, `szolgaltatas`, `profilkep`, `referenciakep`, `munkafoto`), ott kell okot választani (POST, CSRF-fel), utána visszavisz oda, ahonnan jött (`?next=`, csak ugyanerre az oldalra).
 - **Hol a gomb:** a mester adatlapján (profilkép, értékelések, a Korábbi munkák fotói és értékelései, referenciaképek), a közeli mesterek listáján (szolgáltatások), és a hirdetés oldalán a kész munka fotóin (a hirdetőnek). Csak ott, ahol a néző a tartalmat egyébként is látja: a még le nem zárt munka fotóit csak a hirdető (és a mester) látja, a szolgáltatásokat a felhasználók, a profilképet csak mesternél (az adatlapján). A saját tartalmán senkinek nincs gomb (az értékelést a hirdető írta, a mester jelentheti), és az ügyfélszolgálat sem jelent, hanem nála ugyanott „Törlés” link van.
-- **Egyszer:** ugyanazt a tartalmat egy felhasználó csak egyszer jelentheti (adatbázis-szabály is). A `Report` most pontosan egy tartalomra mutat: `ad` (+ ha kép, `image`), `rating`, `service`, `avatar_user` (akinek a profilképe), `reference` vagy `job_photo` (`listings_report_one_target`); migráció: `listings/0017_report_new_content` (csak új, üres oszlopok és szabályok, a meglévő jelentések változatlanok maradnak).
+- **Egyszer:** ugyanazt a tartalmat egy felhasználó csak egyszer jelentheti (adatbázis-szabály is). A `Report` most pontosan egy tartalomra mutat: `ad` (+ ha kép, `image`), `rating`, `service`, `avatar_user` (akinek a profilképe), `reference` vagy `job_photo` (`listings_report_one_target`); migráció: `listings/0018_report_new_content` (csak új, üres oszlopok és szabályok, a meglévő jelentések változatlanok maradnak).
 - **Jelentések listája** (`/jelentesek/`): minden jelentés egy helyen, a tartalom fajtájával, címével / képével, az okkal és a jelentővel. A „Kezelés” a hirdetésnél és a képénél a hirdetés oldalának moderálás részére visz, a többinél a moderálás oldalra (`/moderalas/<fajta>/<id>/`, csak az ügyfélszolgálat), ahol a tartalom, a jelentései és a törlés indoklással látszanak.
 - **Törlés:** egy tranzakcióban a tartalom és a jelentései törlődnek, és minden a naplóba kerül (ki, mikor, miért, mi). A profilkép nem külön rekord: a fiók megmarad, csak a kép tűnik el (naplóban: „profilkép”, a fiók azonosítójával). A képfájlok a sikeres törlés után a lemezről is törlődnek. A szerző e-mailt kap (a hirdetés és a hirdetéskép törléséről is) a saját nyelvén, a tartalom fajtájával, címével és az indoklással (`emails.send_content_deleted_email`, sablon: `templates/listings/email/content_deleted_*.txt`); inaktív fióknak nem megy levél. A logika a `listings/moderation.py`-ban van (`KINDS`: fajtánként ki a szerző, ki látja, hogyan jelenik meg); új tartalomfajta egy új `Kind` és egy új `Report` mező.
 - **A törölt értékelés nem számít az átlagba:** az átlag nincs tárolva, minden oldalbetöltéskor a `Rating` táblából számolódik (lásd: Értékelések), ezért a törlés után azonnal mindenhol nélküle látszik.
@@ -307,14 +311,18 @@ Panaszok és problémák az ügyfélszolgálatnak (US-13, US-4), külön appban 
 - **`Ticket`:** ki küldte (`author`), melyik munkához tartozik (`job`, nem kötelező: csak a munka miatti panasznál), tárgy, leírás, kép (nem kötelező, feltöltéskor kicsinyítve, mint a hirdetésképek), állapot, beküldés és utolsó módosítás ideje. Állapotok: **Új** (`new`) → **Folyamatban** (`in_progress`) → **Lezárva** (`closed`).
 - **`TicketMessage`:** a hibajegy üzenetei (az ügyfélszolgálat válaszai és a küldő további üzenetei), időrendben. Ha a szerző fiókját törlik, az üzenet megmarad (szerző nélkül).
 - **Adatbázis-szabályok:** az állapot csak a felsoroltak egyike, a tárgy, a leírás és az üzenet nem lehet üres. A munka törlése a hibajegyet nem törli (`SET_NULL`), a küldő fiókjának törlése igen (`CASCADE`, naplózva: a `tickets` app is a törlési naplóba kerül).
-- **Bemutató adatok:** a `seed_demo` 3 hibajegyet tölt be, mindhárom állapotban (egy a felhasználótól munka nélkül, egy a villanyszerelőtől egy munkához válaszokkal, egy lezárt a felhasználótól). Egy már betöltött hibajegyet nem ír felül.
+- **Bemutató adatok:** a `seed_demo` 4 hibajegyet tölt be (egy a felhasználótól munka nélkül, egy a villanyszerelőtől egy munkához válaszokkal, egy lezárt a felhasználótól, és egy panasz a második hirdetőtől a vitatott „Fürdőszobai villanyszerelés” munkára, az ügyfélszolgálat és a hirdető üzeneteivel). Egy már betöltött hibajegyet nem ír felül.
 - Az adminban (`/admin/`) a hibajegyek az üzeneteikkel együtt szerkeszthetők.
 - **Beküldés** (`/hibajegyek/uj/`, menü: „Segítség / hibajelentés”): a felhasználó, a mester és a (jóváhagyott) cég írhat az ügyfélszolgálatnak tárggyal, leírással és nem kötelező képpel (JPG, PNG, WebP, GIF, legfeljebb 5 MB). Az ügyfélszolgálat nem küld hibajegyet (403).
 - **Saját hibajegyeim** (`/hibajegyek/`, az oldalsáv alján): a saját hibajegyek állapottal, a legújabb elöl. Megnyitva (`/hibajegyek/<id>/`) a leírás, a kép és az üzenetek látszanak; amíg a hibajegy nincs lezárva, a küldő válaszolhat is (`/hibajegyek/<id>/uzenet/`). Más hibajegye 404, mintha nem létezne.
 - **Állapotváltás** (csak az ügyfélszolgálat, a hibajegy oldalán; POST `/hibajegyek/<id>/allapot/`): Új → Folyamatban → Lezárva, egyesével (`Ticket.TRANSITIONS`, `Ticket.change_status`). Lezárt hibajegy újranyitható (vissza Folyamatban), de csak indoklással. Minden váltás a `TicketStatusChange` táblába kerül (ki, mikor, miről mire, miért); az oldal „Előzmények” része ezt mutatja a küldőnek és az ügyfélszolgálatnak is (a küldő nem látja, ki váltott). A sor zárolva változik, így két ügyintéző nem lépteti ugyanabból az állapotból egyszerre. A `seed_demo` a bemutató hibajegyekhez is betölti az előzményeket.
 - **Az ügyfélszolgálat listája** (`/ugyfelszolgalat/hibajegyek/`, menü: „Hibajegyek”, csak az ügyfélszolgálat): táblázat az állapottal, a tárggyal, a küldővel és a beküldés idejével. Szűrés állapotra (`?allapot=all|new|in_progress|closed`, a füleken a darabszámmal), rendezés dátumra (`?rendezes=uj|regi`, alapból a legújabb elöl); hibás érték esetén az alapértelmezés. Megnyitva a hibajegy oldalán a teljes leírás, a kép, a hozzá tartozó munka (linkkel a hirdetésre) és az üzenetek látszanak.
 - **Válasz a hibajegyre** (POST `/hibajegyek/<id>/uzenet/`): a hibajegy oldalán az ügyfélszolgálat válaszolhat, a küldő pedig visszaírhat, amíg a hibajegy nincs lezárva. Az ügyfélszolgálat válaszáról a küldő e-mailt kap a válasz szövegével és a hibajegy linkjével (`tickets/emails.py`, sablon: `templates/listings/email/ticket_reply_*.txt`; a tranzakció után megy ki, inaktív fióknak nem). A Saját hibajegyeim listán minden hibajegynél látszik, hány válasz érkezett rá.
-- **Panasz egy munkára** (US-4, a hirdetés oldalán a „Probléma van” gomb, `/hirdetes/<id>/panasz/`): a hirdető a lezárás (igazolás) helyett panaszt tehet szöveggel és nem kötelező képpel, amíg a munka Elvállalva vagy Folyamatban van. Egy tranzakcióban: a munkából hibajegy lesz (`Ticket.job` kitöltve, tárgy: „Panasz: <a hirdetés címe>”), a munka új állapota **Vitatott** (`Job.Status.DISPUTED`, migráció: `listings/0014_job_disputed`), a mester pedig e-mailt kap (`tickets/emails.py`, sablon: `templates/listings/email/complaint_*.txt`; a tranzakció után megy ki, inaktív mesternek nem). Vitatott munkára nem lehet újra panaszt tenni, és a hirdetés nem zárható le (`Ad.close` hibát ad, a gomb eltűnik), a mester sem kezdheti meg. A vitatott munka a Munkáim „Mind” fülén látszik. Hogy mi lesz a vitatott munkával, azt az ügyfélszolgálat dönti el (Kriszti kártyája): addig a Vitatott végállapot. A gomb a „Kész” (igazolás) mellett van; a vitatott munkát egyik fél sem igazolhatja.
+- **Panasz egy munkára** (US-4, a hirdetés oldalán a „Probléma van” gomb, `/hirdetes/<id>/panasz/`): a hirdető a lezárás (igazolás) helyett panaszt tehet szöveggel és nem kötelező képpel, amíg a munka Elvállalva vagy Folyamatban van. Egy tranzakcióban: a munkából hibajegy lesz (`Ticket.job` kitöltve, tárgy: „Panasz: <a hirdetés címe>”), a munka új állapota **Vitatott** (`Job.Status.DISPUTED`, migráció: `listings/0014_job_disputed`), a mester pedig e-mailt kap (`tickets/emails.py`, sablon: `templates/listings/email/complaint_*.txt`; a tranzakció után megy ki, inaktív mesternek nem). Vitatott munkára nem lehet újra panaszt tenni, és a hirdetés nem zárható le (`Ad.close` hibát ad, a gomb eltűnik), a mester sem kezdheti meg. A vitatott munka a Munkáim „Mind” fülén látszik. Hogy mi lesz a vitatott munkával, azt az ügyfélszolgálat dönti el (lásd lent). A gomb a „Kész” (igazolás) mellett van; a vitatott munkát egyik fél sem igazolhatja.
+- **Az ügyfélszolgálat dönt a vitatott munkáról** (US-4, csak az ügyfélszolgálat, POST `/hibajegyek/<id>/dontes/`, `tickets.views.ticket_dispute_decision`, `Ticket.decide_dispute`): ha a hibajegy munkája Vitatott, a hibajegy oldalán két gomb jelenik meg közös indoklás-mezővel: **„A munka rendben, lezárható”** és **„Vissza a mesterhez javításra”**. Indoklás nélkül (üres vagy csak szóköz), ismeretlen döntéssel vagy nem vitatott munkánál hibaüzenet jön (400), és semmi sem változik. Más szerepkör 403, belépés nélkül a belépéshez irányít.
+  - **Lezárás:** egy tranzakcióban, zárolt hirdetés- és munkasorral (előbb a hirdetés, mint az `Ad.close`-nál) a hirdetés Lezárva lesz, és a munka is (`Job.close_by_support`: `closed_at` és `customer_confirmed_at` kitöltve, az ügyfélszolgálat a hirdető igazolása helyett dönt, így a hirdető utána értékelhet). **Visszaküldés:** a munka újra Folyamatban (`Job.TRANSITIONS`: Vitatott → Lezárva / Folyamatban), a `closed_at` üres marad, a hirdetés Folyamatban marad; a hirdető újra panaszt tehet.
+  - **Tárolás:** a döntés a `DisputeDecision` táblába kerül (döntés, indoklás, ki döntött, mikor; migráció: `tickets/0003_dispute_decision`), egy üzenet is a hibajegyre (hogy a küldő lássa), és a hibajegy állapota is követi: lezáráskor Lezárva, visszaküldéskor Folyamatban (lezárt hibajegyet újranyit). A hibajegy „Előzmények” része a döntést és az indoklást is mutatja.
+  - **E-mail:** a hirdető és a mester is levelet kap a döntésről és az indoklásról (`tickets/emails.py` `send_dispute_decision_emails`, sablon: `templates/listings/email/dispute_decision_*.txt`; mindenki a saját nyelvén, a tranzakció után megy ki, inaktív fióknak nem; hibánál csak a kivétel típusa kerül a naplóba).
 
 ## Közös elemek (kinézet)
 
@@ -364,3 +372,95 @@ Az app kétnyelvű: magyar (alapértelmezett) és szerb latin (`sr-latn`). A nye
 - Az AI-ügynökök (és mindenki) szabályai: `AGENTS.md`.
 - A kód és az azonosítók angolul, a felület magyarul (és szerbül) íródik.
 - Titkot (`.env`, jelszó, kulcs) soha ne commitolj.
+
+## Bemutató telefonról (HTTPS)
+
+A telefonos helymeghatározás és a PWA csak HTTPS-en működik. A bemutatóhoz a saját gépeden futó szervert Cloudflare-alagúton (quick tunnel) tesszük elérhetővé HTTPS-en. Az adatbázis (`db.sqlite3`) és a feltöltött képek (`media/`) a saját gépeden maradnak, a bemutató ugyanazokkal az adatokkal fut. A részletes háttér (miért kell `TRUST_PROXY_SSL_HEADER`, miért nem `*.trycloudflare.com` a host) a fenti **„Alagút és éles futtatás”** szakaszban van.
+
+> ⚠️ **Nyilvános lesz:** amíg az alagút fut, a link ismerője eléri az oldalt. A bemutató-fiókok jelszava `test1234` (lásd **„Bemutató adatok”**), a feltöltött fájlok (avatar, hibajegy, képek) pedig a `DEMO_SERVE_FILES=1` miatt nyilvánosan elérhetők. Használat után **mindig állítsd le** az alagutat és a szervert (9. lépés), és a `.env`-ben állítsd vissza a `DEBUG=1`-et.
+
+### 1. lépés: cloudflared telepítése (egyszer)
+
+- **Windows:** PowerShellben: `winget install --id Cloudflare.cloudflared`. Ellenőrzés: `cloudflared --version`. Ha a winget nem ismeri fel, töltsd le a `cloudflared-windows-amd64.exe` fájlt a [cloudflared kiadásai](https://github.com/cloudflare/cloudflared/releases) oldalról, és nevezd át `cloudflared.exe`-re.
+- **Linux (Debian/Ubuntu, amd64):** töltsd le a `cloudflared-linux-amd64.deb` csomagot a [kiadások](https://github.com/cloudflare/cloudflared/releases) oldalról, majd `sudo dpkg -i cloudflared-linux-amd64.deb`. Ellenőrzés: `cloudflared --version`. Más architektúránál a megfelelő csomagot válaszd.
+
+Fiók nem kell hozzá. A `cloudflared` a kapott címet minden indításkor újragenerálja.
+
+### 2. lépés: a `.env` beállítása (bemutató előtt, DEBUG=1-gyel)
+
+A projekt mappájában (ahol a `manage.py` van), ha még nincs `.env`:
+
+```powershell
+copy .env.example .env        # Windows (PowerShell)
+cp .env.example .env          # Linux
+```
+
+A bemutató előtti (első) futtatáshoz hagyd a `.env`-ben `DEBUG=1`-et, a `SECRET_KEY` lehet a példa értéke.
+
+### 3. lépés: adatbázis és bemutató adatok (DEBUG=1 mellett)
+
+A `seed_demo` **DEBUG=0 mellett leáll** (tilos éles/alagútos környezetben), ezért ezt még a `DEBUG=1` állapotban futtasd. Ha már korábban lefutott, ez a lépés elhagyható (többször is futtatható, nem duplikál).
+
+```bash
+python manage.py migrate
+python manage.py seed_demo
+```
+
+Ez a `media/` mappába is átmásolja a demo képeket.
+
+### 4. lépés: a DEBUG=0 beállítások előkészítése
+
+Generálj egy véletlen titkos kulcsot (legalább 50 karakter). A kimenetet **ne** másold a README-be, se GitHubra, csak a saját `.env`-edbe:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(50))"
+```
+
+### 5. lépés: alagút indítása (1. terminál)
+
+```bash
+cloudflared tunnel --url http://127.0.0.1:8000
+```
+
+A kimenetben keresd a `https://<valami>.trycloudflare.com` címet. Ezt másold ki. Amíg a szerver nem fut, a címen 502-t kapsz, ez normális. **A cloudflaredet hagyd futni.**
+
+### 6. lépés: a `.env` frissítése az új címmel
+
+Állítsd a `.env`-et a kimásolt címmel (a `<cím>` helyére a saját címed kerüljön, a `https://` maradjon benne):
+
+```env
+DEBUG=0
+SECRET_KEY=<a 4. lépésben generált kulcs>
+ALLOWED_HOSTS=<cím, https:// nélkül, pl. valami-valami.trycloudflare.com>
+CSRF_TRUSTED_ORIGINS=https://<cím, pl. valami-valami.trycloudflare.com>
+TRUST_PROXY_SSL_HEADER=1
+DEMO_SERVE_FILES=1
+```
+
+- Ne írd be a `*.trycloudflare.com` mintát: a pontos címet kell megadni.
+- Az alagút címe minden indításkor más. Ha újraindítod a cloudflaredet, az új címmel ezt a lépést újra el kell végezni.
+- `TRUST_PROXY_SSL_HEADER=1` nélkül végtelen átirányítás lesz. A `DEMO_SERVE_FILES=1` nélkül a CSS, JS és a feltöltött képek nem töltődnek be DEBUG=0 mellett.
+
+### 7. lépés: szerver indítása (2. terminál)
+
+```bash
+python manage.py check
+python manage.py runserver 127.0.0.1:8000
+```
+
+A szerver **127.0.0.1-en** fusson, ne `0.0.0.0`-n: kívülről így csak az alagúton át érhető el. A `check` figyelmeztetéseket adhat (pl. HSTS); hiba nélkül le kell futnia.
+
+### 8. lépés: megnyitás a telefonon
+
+1. A telefonon nyisd meg a `https://<cím>` (pl. `https://valami-valami.trycloudflare.com`) oldalt Chrome-ban vagy Safariban. Mobilnetről és Wi-Fi-ről is működik, a telefonnak nem kell ugyanarra a hálózatra kerülnie.
+2. Jelentkezz be a bemutató-fiókkal, pl. `villanyszerelo@fixmyhome.test` / `test1234` (több fiók: lásd **„Bemutató adatok”**).
+3. Helymeghatározás: a böngésző engedélyt kér. Engedd meg. Ha nem kéri, a böngésző oldalbeállításaiban add meg az oldalnak a helyhozzáférést, iPhone-on a Beállítások → Adatvédelem → Helyszolgáltatások alatt a böngésző helyhozzáférését is kapcsold be.
+4. Ellenőrzés: a közeli mesterek/hirdetések listája a telefon helyzete szerint (a demo adatok Szabadka körül vannak) töltődjön be, a képek és a CSS (kinézet) jelenjenek meg.
+
+> A repóban jelenleg nincs webalkalmazás-manifest (`manifest.json`) és service worker, ezért a telefonos megnyitás „PWA-ként” (főképernyőre tételként) nem érhető el. A HTTPS-es elérés és a helymeghatározás ettől függetlenül működik.
+
+### 9. lépés: leállítás (bemutató után)
+
+1. A 2. terminálban: `Ctrl+C` (a szerver leáll).
+2. Az 1. terminálban: `Ctrl+C` (az alagút megszűnik, a link érvénytelen).
+3. A `.env`-ben állítsd vissza a helyi fejlesztést: `DEBUG=1`, és töröld vagy kommentezd ki a `DEMO_SERVE_FILES=1` sort.

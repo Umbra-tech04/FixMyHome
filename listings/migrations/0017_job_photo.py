@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("listings", "0015_rating"),
+        ("listings", "0016_rating_author_comment_limit"),
     ]
 
     operations = [

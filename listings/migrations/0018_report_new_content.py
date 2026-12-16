@@ -12,7 +12,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ("listings", "0016_job_photo"),
+        ("listings", "0017_job_photo"),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

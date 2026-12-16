@@ -1,4 +1,5 @@
 from django.db import IntegrityError, transaction
+from django.db.models import F
 from django.test import TestCase
 from django.urls import reverse
 
@@ -114,5 +115,7 @@ class RatingSeedTests(SeedTestCase):
     def test_seed_rates_the_done_demo_job_once(self):
         self.seed()
         self.seed()
-        rating = Rating.objects.get()
-        self.assertEqual((rating.job.ad.title, rating.stars), ("Villanyóra-szekrény cseréje", 5))
+        self.assertEqual(Rating.objects.count(), 4)
+        rating = Rating.objects.get(job__ad__title="Villanyóra-szekrény cseréje")
+        self.assertEqual(rating.stars, 5)
+        self.assertFalse(Rating.objects.exclude(author=F("job__ad__owner")).exists())
