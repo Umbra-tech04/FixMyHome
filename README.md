@@ -330,3 +330,95 @@ Az app kétnyelvű: magyar (alapértelmezett) és szerb latin (`sr-latn`). A nye
 - Az AI-ügynökök (és mindenki) szabályai: `AGENTS.md`.
 - A kód és az azonosítók angolul, a felület magyarul (és szerbül) íródik.
 - Titkot (`.env`, jelszó, kulcs) soha ne commitolj.
+
+## Bemutató telefonról (HTTPS)
+
+A telefonos helymeghatározás és a PWA csak HTTPS-en működik. A bemutatóhoz a saját gépeden futó szervert Cloudflare-alagúton (quick tunnel) tesszük elérhetővé HTTPS-en. Az adatbázis (`db.sqlite3`) és a feltöltött képek (`media/`) a saját gépeden maradnak, a bemutató ugyanazokkal az adatokkal fut. A részletes háttér (miért kell `TRUST_PROXY_SSL_HEADER`, miért nem `*.trycloudflare.com` a host) a fenti **„Alagút és éles futtatás”** szakaszban van.
+
+> ⚠️ **Nyilvános lesz:** amíg az alagút fut, a link ismerője eléri az oldalt. A bemutató-fiókok jelszava `test1234` (lásd **„Bemutató adatok”**), a feltöltött fájlok (avatar, hibajegy, képek) pedig a `DEMO_SERVE_FILES=1` miatt nyilvánosan elérhetők. Használat után **mindig állítsd le** az alagutat és a szervert (9. lépés), és a `.env`-ben állítsd vissza a `DEBUG=1`-et.
+
+### 1. lépés: cloudflared telepítése (egyszer)
+
+- **Windows:** PowerShellben: `winget install --id Cloudflare.cloudflared`. Ellenőrzés: `cloudflared --version`. Ha a winget nem ismeri fel, töltsd le a `cloudflared-windows-amd64.exe` fájlt a [cloudflared kiadásai](https://github.com/cloudflare/cloudflared/releases) oldalról, és nevezd át `cloudflared.exe`-re.
+- **Linux (Debian/Ubuntu, amd64):** töltsd le a `cloudflared-linux-amd64.deb` csomagot a [kiadások](https://github.com/cloudflare/cloudflared/releases) oldalról, majd `sudo dpkg -i cloudflared-linux-amd64.deb`. Ellenőrzés: `cloudflared --version`. Más architektúránál a megfelelő csomagot válaszd.
+
+Fiók nem kell hozzá. A `cloudflared` a kapott címet minden indításkor újragenerálja.
+
+### 2. lépés: a `.env` beállítása (bemutató előtt, DEBUG=1-gyel)
+
+A projekt mappájában (ahol a `manage.py` van), ha még nincs `.env`:
+
+```powershell
+copy .env.example .env        # Windows (PowerShell)
+cp .env.example .env          # Linux
+```
+
+A bemutató előtti (első) futtatáshoz hagyd a `.env`-ben `DEBUG=1`-et, a `SECRET_KEY` lehet a példa értéke.
+
+### 3. lépés: adatbázis és bemutató adatok (DEBUG=1 mellett)
+
+A `seed_demo` **DEBUG=0 mellett leáll** (tilos éles/alagútos környezetben), ezért ezt még a `DEBUG=1` állapotban futtasd. Ha már korábban lefutott, ez a lépés elhagyható (többször is futtatható, nem duplikál).
+
+```bash
+python manage.py migrate
+python manage.py seed_demo
+```
+
+Ez a `media/` mappába is átmásolja a demo képeket.
+
+### 4. lépés: a DEBUG=0 beállítások előkészítése
+
+Generálj egy véletlen titkos kulcsot (legalább 50 karakter). A kimenetet **ne** másold a README-be, se GitHubra, csak a saját `.env`-edbe:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(50))"
+```
+
+### 5. lépés: alagút indítása (1. terminál)
+
+```bash
+cloudflared tunnel --url http://127.0.0.1:8000
+```
+
+A kimenetben keresd a `https://<valami>.trycloudflare.com` címet. Ezt másold ki. Amíg a szerver nem fut, a címen 502-t kapsz, ez normális. **A cloudflaredet hagyd futni.**
+
+### 6. lépés: a `.env` frissítése az új címmel
+
+Állítsd a `.env`-et a kimásolt címmel (a `<cím>` helyére a saját címed kerüljön, a `https://` maradjon benne):
+
+```env
+DEBUG=0
+SECRET_KEY=<a 4. lépésben generált kulcs>
+ALLOWED_HOSTS=<cím, https:// nélkül, pl. valami-valami.trycloudflare.com>
+CSRF_TRUSTED_ORIGINS=https://<cím, pl. valami-valami.trycloudflare.com>
+TRUST_PROXY_SSL_HEADER=1
+DEMO_SERVE_FILES=1
+```
+
+- Ne írd be a `*.trycloudflare.com` mintát: a pontos címet kell megadni.
+- Az alagút címe minden indításkor más. Ha újraindítod a cloudflaredet, az új címmel ezt a lépést újra el kell végezni.
+- `TRUST_PROXY_SSL_HEADER=1` nélkül végtelen átirányítás lesz. A `DEMO_SERVE_FILES=1` nélkül a CSS, JS és a feltöltött képek nem töltődnek be DEBUG=0 mellett.
+
+### 7. lépés: szerver indítása (2. terminál)
+
+```bash
+python manage.py check
+python manage.py runserver 127.0.0.1:8000
+```
+
+A szerver **127.0.0.1-en** fusson, ne `0.0.0.0`-n: kívülről így csak az alagúton át érhető el. A `check` figyelmeztetéseket adhat (pl. HSTS); hiba nélkül le kell futnia.
+
+### 8. lépés: megnyitás a telefonon
+
+1. A telefonon nyisd meg a `https://<cím>` (pl. `https://valami-valami.trycloudflare.com`) oldalt Chrome-ban vagy Safariban. Mobilnetről és Wi-Fi-ről is működik, a telefonnak nem kell ugyanarra a hálózatra kerülnie.
+2. Jelentkezz be a bemutató-fiókkal, pl. `villanyszerelo@fixmyhome.test` / `test1234` (több fiók: lásd **„Bemutató adatok”**).
+3. Helymeghatározás: a böngésző engedélyt kér. Engedd meg. Ha nem kéri, a böngésző oldalbeállításaiban add meg az oldalnak a helyhozzáférést, iPhone-on a Beállítások → Adatvédelem → Helyszolgáltatások alatt a böngésző helyhozzáférését is kapcsold be.
+4. Ellenőrzés: a közeli mesterek/hirdetések listája a telefon helyzete szerint (a demo adatok Szabadka körül vannak) töltődjön be, a képek és a CSS (kinézet) jelenjenek meg.
+
+> A repóban jelenleg nincs webalkalmazás-manifest (`manifest.json`) és service worker, ezért a telefonos megnyitás „PWA-ként” (főképernyőre tételként) nem érhető el. A HTTPS-es elérés és a helymeghatározás ettől függetlenül működik.
+
+### 9. lépés: leállítás (bemutató után)
+
+1. A 2. terminálban: `Ctrl+C` (a szerver leáll).
+2. Az 1. terminálban: `Ctrl+C` (az alagút megszűnik, a link érvénytelen).
+3. A `.env`-ben állítsd vissza a helyi fejlesztést: `DEBUG=1`, és töröld vagy kommentezd ki a `DEMO_SERVE_FILES=1` sort.
