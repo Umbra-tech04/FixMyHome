@@ -92,26 +92,27 @@ Ha már fut egy PostgreSQL, elég a `DATABASE_URL`-t beállítani. A tesztekhez 
 
 | Fiók | Szerep | Mit tartalmaz |
 |---|---|---|
-| `felhasznalo@fixmyhome.test` | felhasználó (mentett helye: Szabadka) | 9 hirdetés minden állapotban (nyitott, folyamatban, lezárt, visszavont), fényképekkel; a „Csöpög a konyhai csap” hirdetésre függő jelentkezés vár, a „Fürdőszoba csempézése” jelentkezője több képet kér |
-| `felhasznalo2@fixmyhome.test` | felhasználó (Szabadka) | 2 folyamatban lévő hirdetés (a „Lámpák cseréje az irodában” és a „Kábelezés a garázsban”), így a munkák két hirdetőhöz tartoznak |
-| `villanyszerelo@fixmyhome.test` | mester (Szabadka) | 4 munka a Munkáim oldalon és a naptárban, 2 szolgáltatás pontos árral |
-| `vizszerelo@fixmyhome.test` | mester (Palics; vízszerelő és burkoló) | 1 szolgáltatás kiinduló („-tól”) árral |
-| `festo@fixmyhome.test` | mester (Topolya), a `ceg@` cég mestere | 1 szolgáltatás m²-árral, 1 régi típusú szolgáltatás ár nélkül |
+| `felhasznalo@fixmyhome.test` | felhasználó (mentett helye: Szabadka) | 12 hirdetés minden állapotban (nyitott, folyamatban, lezárt, visszavont), fényképekkel; a „Csöpög a konyhai csap” hirdetésre függő jelentkezés vár, a „Fürdőszoba csempézése” jelentkezője több képet kér; 3 lezárt munka értékeléssel (a mesterek átlagához) |
+| `felhasznalo2@fixmyhome.test` | felhasználó (Szabadka) | 3 folyamatban lévő hirdetés (a „Lámpák cseréje az irodában”, a „Kábelezés a garázsban” és a „Fürdőszobai villanyszerelés”, utóbbi vitatott munka panasszal), így a munkák két hirdetőhöz tartoznak |
+| `villanyszerelo@fixmyhome.test` | mester (Szabadka) | 6 munka a Munkáim oldalon és a naptárban (2 lezárt, 1 vitatott), 2 szolgáltatás pontos árral, 2 értékelés (5 és 4 csillag, átlag 4,5) |
+| `vizszerelo@fixmyhome.test` | mester (Palics; vízszerelő és burkoló) | 1 szolgáltatás kiinduló („-tól”) árral, 1 lezárt munka értékeléssel (5 csillag) |
+| `festo@fixmyhome.test` | mester (Topolya), a `ceg@` cég mestere | 1 szolgáltatás m²-árral, 1 régi típusú szolgáltatás ár nélkül, 1 lezárt munka értékeléssel (3 csillag) |
 | `asztalos@fixmyhome.test` | mester (Zenta, nem elérhető; asztalos és lakatos) | 1 szolgáltatás darabárral (a közeli mesterek között nem jelenik meg) |
 | `ceg@fixmyhome.test` | cég (Bácskai Felújító Kft., jóváhagyva) | 1 mester (`festo@`), 1 függő meghívó (`meghivott.mester@example.com`) |
 | `ceg2@fixmyhome.test` | cég (Tisza Szerviz Kft., jóváhagyásra vár) | nem tud belépni; az ügyfélszolgálat Cégregisztrációk listájában vár |
-| `ugyfelszolgalat@fixmyhome.test` | ügyfélszolgálat | 2 jelentés (egy hirdetés és egy kép), 1 bejegyzés a törlési naplóban, a függő cég, 3 hibajegy |
+| `ugyfelszolgalat@fixmyhome.test` | ügyfélszolgálat | 2 jelentés (egy hirdetés és egy kép), 1 bejegyzés a törlési naplóban, a függő cég, 4 hibajegy (köztük a vitatott munka panasza) |
 
 **Mit hol látni** (a `villanyszerelo@` mesterrel belépve, ha nincs másképp megadva)
 
-- **Munkák három állapotban** (Munkáim): *Elvállalva* a „Kiégett a konyhai biztosíték” és a „Kábelezés a garázsban”, *Folyamatban* a „Lámpák cseréje az irodában”, *Lezárva* a „Villanyóra-szekrény cseréje”.
+- **Munkák** (Munkáim): *Elvállalva* a „Kiégett a konyhai biztosíték” és a „Kábelezés a garázsban”, *Folyamatban* a „Lámpák cseréje az irodában”, *Lezárva* a „Villanyóra-szekrény cseréje” és a „Konnektor cseréje a konyhában”, *Vitatott* a „Fürdőszobai villanyszerelés” (a „Mind” fülön; a panasz hibajegye az ügyfélszolgálatnál van).
+- **Értékelések:** Kovács Péter adatlapján 2 értékelés (5 és 4 csillag), átlag „★ 4,5”; a többi lezárt munka értékelése a Vízszerelő, a Festő és a Villanyszerelő mester adatlapján látszik.
 - **Időpontok:** mind a futtatás napjához képest számolódik, ezért a Naptár az aktuális héten **mindig** mutat munkát: a „Lámpák…” ma 09:00-kor, a „Villanyóra…” a hét hétfőjén 08:00-kor, a „Kiégett…” holnap 10:00-kor, a „Kábelezés…” holnap 14:00-kor van (vasárnap a két holnapi munka már a következő hétre esik, a másik kettő még az aktuális hétre). **Újrafuttatáskor a bemutató-munkák időpontja újra a futtatás napjához igazodik, azaz átíródik** (akkor is, ha kézzel áthelyezted őket); az állapotukat a futtatás nem bántja.
 - **Áthelyezési figyelmeztetés:** Munkáim → a „Kábelezés a garázsban” → Áthelyezés → válaszd a holnapi napot és a 10:00-t → a „Kiégett a konyhai biztosíték” ütközésére figyelmeztet, a „Mentés mégis” gombbal menthető. A hirdető (`felhasznalo2@`) ilyenkor e-mailt kap az új időpontról (fejlesztői környezetben a konzolon).
 - **Szolgáltatások pontos árral** (Szolgáltatásaim a mesterekkel; a közeli mesterek kártyáján és a térkép felugró ablakán a felhasználóval, Szabadka körül, 50 km-en belül): `3 000 din/óra`, `2 500 din/alkalom` (villanyszerelő), `4 500 din/alkalom-tól` (vízszerelő, ez a „-tól” ár), `450 din/m²` (festő), `1 500 din/darab` (asztalos). A festő „Homlokzatfestés” szolgáltatása régi típusú sor (csak árkategóriával): „Ár egyeztetés alapján” feliratot kap, és szerkesztéskor kötelezően kéri a pontos árat. Ennek az árát a futtatás nem írja vissza, ha egyszer megadtad.
 - **Képek:** a hirdetések fényképei a `listings/demo_images/` mappából jönnek (szabad licencű Wikimedia Commons-képek, a szerzők és a licencek: `KREDITEK.md`); a parancs a `media/` mappába másolja őket (ezt a git nem követi), a feltöltéssel azonos kicsinyítéssel. Három hirdetésen két kép van (lapozható galéria). Egy hirdetéshez csak akkor kerül kép, ha még nincs.
 - **Moderálás** (`ugyfelszolgalat@`): a Jelentések listán a „Zárcsere a bejárati ajtón” hirdetés és a „Szobafestés, 2 szoba” 2. képe; a Törlési naplóban egy reklámhirdetés, amelyet a parancs első futtatáskor naplózva töröl (a napló csak bővíthető, ezért ez csak egyszer történik meg).
 
-**Ami kimaradt** (a mainben még nincs hozzá modell, ezért nincs mit feltölteni): mester profilkép és referenciakép, helyszíni megtekintés. Ha ezek bekerülnek, a `seed_demo` bővítendő.
+**Ami kimaradt** (a mainben még nincs hozzá modell, ezért nincs mit feltölteni): mester profilkép, referenciakép, helyszíni megtekintés és munkafotó. Ha ezek bekerülnek, a `seed_demo` bővítendő.
 
 ## Alagút és éles futtatás
 
@@ -276,7 +277,7 @@ Panaszok és problémák az ügyfélszolgálatnak (US-13, US-4), külön appban 
 - **`Ticket`:** ki küldte (`author`), melyik munkához tartozik (`job`, nem kötelező: csak a munka miatti panasznál), tárgy, leírás, kép (nem kötelező, feltöltéskor kicsinyítve, mint a hirdetésképek), állapot, beküldés és utolsó módosítás ideje. Állapotok: **Új** (`new`) → **Folyamatban** (`in_progress`) → **Lezárva** (`closed`).
 - **`TicketMessage`:** a hibajegy üzenetei (az ügyfélszolgálat válaszai és a küldő további üzenetei), időrendben. Ha a szerző fiókját törlik, az üzenet megmarad (szerző nélkül).
 - **Adatbázis-szabályok:** az állapot csak a felsoroltak egyike, a tárgy, a leírás és az üzenet nem lehet üres. A munka törlése a hibajegyet nem törli (`SET_NULL`), a küldő fiókjának törlése igen (`CASCADE`, naplózva: a `tickets` app is a törlési naplóba kerül).
-- **Bemutató adatok:** a `seed_demo` 3 hibajegyet tölt be, mindhárom állapotban (egy a felhasználótól munka nélkül, egy a villanyszerelőtől egy munkához válaszokkal, egy lezárt a felhasználótól). Egy már betöltött hibajegyet nem ír felül.
+- **Bemutató adatok:** a `seed_demo` 4 hibajegyet tölt be (egy a felhasználótól munka nélkül, egy a villanyszerelőtől egy munkához válaszokkal, egy lezárt a felhasználótól, és egy panasz a második hirdetőtől a vitatott „Fürdőszobai villanyszerelés” munkára, az ügyfélszolgálat és a hirdető üzeneteivel). Egy már betöltött hibajegyet nem ír felül.
 - Az adminban (`/admin/`) a hibajegyek az üzeneteikkel együtt szerkeszthetők.
 - **Beküldés** (`/hibajegyek/uj/`, menü: „Segítség / hibajelentés”): a felhasználó, a mester és a (jóváhagyott) cég írhat az ügyfélszolgálatnak tárggyal, leírással és nem kötelező képpel (JPG, PNG, WebP, GIF, legfeljebb 5 MB). Az ügyfélszolgálat nem küld hibajegyet (403).
 - **Saját hibajegyeim** (`/hibajegyek/`, az oldalsáv alján): a saját hibajegyek állapottal, a legújabb elöl. Megnyitva (`/hibajegyek/<id>/`) a leírás, a kép és az üzenetek látszanak; amíg a hibajegy nincs lezárva, a küldő válaszolhat is (`/hibajegyek/<id>/uzenet/`). Más hibajegye 404, mintha nem létezne.
