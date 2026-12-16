@@ -90,7 +90,7 @@
           {% if job_photos %}
             <div class="gallery-head"><span class="label">{% icon "image" %}{% blocktranslate count n=job_photos|length %}{{ n }} fotó{% plural %}{{ n }} fotó{% endblocktranslate %}</span></div>
             <div class="gallery" data-gallery>
-              {% for photo in job_photos %}<figure class="gallery-item"><a href="{{ photo.image.url }}" data-gallery-item><img src="{{ photo.image.url }}" alt="{% blocktranslate with n=forloop.counter title=ad.title %}{{ n }}. fotó a kész munkáról: {{ title }}{% endblocktranslate %}" loading="lazy"></a></figure>{% endfor %}
+              {% for photo in job_photos %}<figure class="gallery-item"><a href="{{ photo.image.url }}" data-gallery-item><img src="{{ photo.image.url }}" alt="{% blocktranslate with n=forloop.counter title=ad.title %}{{ n }}. fotó a kész munkáról: {{ title }}{% endblocktranslate %}" loading="lazy"></a>{% blocktranslate with n=forloop.counter asvar what %}{{ n }}. fotó{% endblocktranslate %}{% include "listings/_report_link.html" with kind="munkafoto" pk=photo.pk author_id=job.master_id what=what css="report-image" %}</figure>{% endfor %}
             </div>
           {% endif %}
           {% if photo_form %}

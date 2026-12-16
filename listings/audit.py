@@ -42,16 +42,16 @@ def _snapshot(obj):
     return "\n".join(lines)
 
 
+def _log(user, reason, object_type, object_id, object_repr):
+    return DeletionLog.objects.create(
+        deleted_by=user, deleted_by_label=f"{user.name} ({user.email})", reason=reason,
+        object_type=object_type, object_id=object_id, object_repr=object_repr,
+    )
+
+
 def record_deletion(user, obj, reason):
     """Bejegyzés a naplóba. A törlés ELŐTT hívd (utána nincs azonosító), vele egy tranzakcióban."""
-    return DeletionLog.objects.create(
-        deleted_by=user,
-        deleted_by_label=f"{user.name} ({user.email})",
-        reason=reason,
-        object_type=str(obj._meta.verbose_name),
-        object_id=obj.pk,
-        object_repr=_snapshot(obj),
-    )
+    return _log(user, reason, str(obj._meta.verbose_name), obj.pk, _snapshot(obj))
 
 
 @transaction.atomic
@@ -60,6 +60,25 @@ def delete_with_log(user, obj, reason):
     for item in _with_related([obj]):
         record_deletion(user, item, reason)
     obj.delete()
+
+
+@transaction.atomic
+def delete_avatar_with_log(user, owner, reason):
+    """A profilkép nem külön rekord, hanem a fiók mezője: a fiók marad, csak a kép tűnik el. A naplóba a kép kerül
+    (típus: profilkép, azonosító: a fiók azonosítója) és a jelentései, amelyek vele együtt törlődnek."""
+    field = owner._meta.get_field("avatar")
+    _log(user, reason, str(field.verbose_name), owner.pk,
+         f"{owner.name} ({owner.email})\n{field.verbose_name}: {owner.avatar.name}")
+    reports = list(owner.avatar_reports.all())
+    if reports:
+        for item in _with_related(reports):
+            record_deletion(user, item, reason)
+        owner.avatar_reports.all().delete()
+    name, storage = owner.avatar.name, owner.avatar.storage
+    owner.avatar = ""
+    owner.save(update_fields=["avatar"])
+    # Like the other pictures: the deleted file is not served at its old URL either, once the change is saved.
+    transaction.on_commit(lambda: storage.delete(name))
 
 
 def _with_related(objs):

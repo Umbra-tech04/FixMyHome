@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% load fmh i18n %}
+{% block title %}{% translate "Jelentés" %}{% endblock %}
+{% block content %}
+  <div class="page-head"><div>
+    <p class="eyebrow"><a href="{{ next }}">← {% translate "Vissza" %}</a></p>
+    <h1 class="page-title">{% translate "Jelentés" %}</h1>
+    <p class="page-lead">{% translate "Sértő vagy oda nem illő tartalmat látsz? Jelezd, és az ügyfélszolgálat megnézi." %}</p>
+  </div></div>
+  {% include "listings/_content_preview.html" %}
+  {% if already_reported %}
+    <p class="muted" role="status">{% translate "Ezt már jelentetted, az ügyfélszolgálat hamarosan megnézi." %}</p>
+  {% else %}
+    <form method="post" class="form" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {% include "listings/_hidden_errors.html" with form=form %}
+      {% include "listings/_field.html" with field=form.reason %}
+      <div class="form-actions">
+        <button type="submit" class="btn btn-secondary">{% icon "flag" %}{% translate "Jelentés küldése" %}</button>
+        <a class="btn btn-ghost" href="{{ next }}">{% translate "Mégse" %}</a>
+      </div>
+    </form>
+  {% endif %}
+{% endblock %}

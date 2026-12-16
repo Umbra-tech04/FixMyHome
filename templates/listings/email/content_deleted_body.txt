@@ -1,0 +1,13 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with name=user.name %}Szia, {{ name }}!{% endblocktranslate %}
+
+{% blocktranslate %}Az ügyfélszolgálat törölte a következő tartalmadat ({{ kind }}):{% endblocktranslate %}
+„{{ summary }}”
+
+{% translate "Az indoklás:" %}
+{{ reason }}
+
+{% translate "Ha szerinted tévedés történt, írj nekünk a Segítség / hibajelentés menüpontban." %}
+
+{% translate "Üdvözlettel:" %}
+{{ site_name }}
+{% endautoescape %}

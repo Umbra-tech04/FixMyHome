@@ -77,3 +77,15 @@ def send_job_confirmed_email(request, job, confirmed_by):
             ad_url=request.build_absolute_uri(reverse("listings:ad_detail", args=[job.ad_id]) + "#igazolas"),
         )
     transaction.on_commit(lambda: _deliver("job_confirmed", recipient, subject, body))
+
+
+def send_content_deleted_email(author, kind, summary, reason):
+    """US-12: tell the author that the support deleted their content (`kind`: what it was, a lazy label such as the
+    model's verbose_name; `summary`: its title or text), with the support's reason.
+
+    In the author's language; nothing goes to an inactive account. Sent when the deletion commits."""
+    if author is None or not author.is_active:
+        return
+    with translation.override(author.language):
+        subject, body = _render("content_deleted", user=author, kind=str(kind), summary=summary, reason=reason)
+    transaction.on_commit(lambda: _deliver("content_deleted", author, subject, body))

@@ -1,4 +1,6 @@
+from functools import reduce
 from io import BytesIO
+from operator import or_
 from pathlib import Path
 
 from django.conf import settings
@@ -684,16 +686,39 @@ class ReportReason(models.TextChoices):
     OTHER = "other", _("Egyéb")
 
 
+# The things a Report can point at: exactly one is set (an ad image is reported with its ad set too). US-12: first
+# the ads and their images, then the content that came later (ratings, services, profile and reference pictures,
+# photos of the finished work).
+REPORT_TARGETS = ("ad", "rating", "service", "avatar_user", "reference", "job_photo")
+
+
+def _only_target(field):
+    return Q(**{f"{name}__isnull": name != field for name in REPORT_TARGETS})
+
+
 class Report(models.Model):
-    """Egy hirdetés (image üres) vagy egy hirdetéskép jelentése; az ügyfélszolgálat listájába kerül."""
+    """Egy tartalom jelentése: hirdetés (image üres), hirdetéskép (ad és image), értékelés, szolgáltatás, profilkép
+    (avatar_user: akinek a profilképe), referenciakép vagy a kész munka fotója. Az ügyfélszolgálat listájába kerül."""
 
     Reason = ReportReason
 
     reporter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="reports",
                                  verbose_name=_("jelentette"))
-    ad = models.ForeignKey(Ad, on_delete=models.CASCADE, related_name="reports", verbose_name=_("hirdetés"))
+    ad = models.ForeignKey(Ad, null=True, blank=True, on_delete=models.CASCADE, related_name="reports",
+                           verbose_name=_("hirdetés"))
     image = models.ForeignKey(AdImage, null=True, blank=True, on_delete=models.CASCADE, related_name="reports",
                               verbose_name=_("kép"))
+    rating = models.ForeignKey(Rating, null=True, blank=True, on_delete=models.CASCADE, related_name="reports",
+                               verbose_name=_("értékelés"))
+    service = models.ForeignKey(ServiceListing, null=True, blank=True, on_delete=models.CASCADE,
+                                related_name="reports", verbose_name=_("szolgáltatás"))
+    # The profile picture lives on the user (User.avatar), so the report points at its owner.
+    avatar_user = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.CASCADE,
+                                    related_name="avatar_reports", verbose_name=_("profilkép"))
+    reference = models.ForeignKey(ReferenceImage, null=True, blank=True, on_delete=models.CASCADE,
+                                  related_name="reports", verbose_name=_("referenciakép"))
+    job_photo = models.ForeignKey(JobPhoto, null=True, blank=True, on_delete=models.CASCADE, related_name="reports",
+                                  verbose_name=_("munkafotó"))
     reason = models.CharField(_("ok"), max_length=20, choices=Reason.choices)
     created_at = models.DateTimeField(_("mikor"), auto_now_add=True)
 
@@ -701,14 +726,37 @@ class Report(models.Model):
         ordering = ["-created_at", "-pk"]
         constraints = [
             one_of("reason", ReportReason, "listings_report_reason_valid", _("Válassz egy okot a listából.")),
+            models.CheckConstraint(
+                condition=reduce(or_, (_only_target(field) for field in REPORT_TARGETS))
+                & (Q(image__isnull=True) | Q(ad__isnull=False)),
+                name="listings_report_one_target",
+                violation_error_message=_("A jelentés pontosan egy tartalomra vonatkozhat."),
+            ),
             # Ugyanazt csak egyszer: a hirdetést (kép nélkül) és minden képet külön.
             models.UniqueConstraint(fields=["reporter", "ad"], condition=Q(image__isnull=True),
                                     name="listings_report_once_per_ad", violation_error_message=_("Ezt már jelentetted.")),
             models.UniqueConstraint(fields=["reporter", "image"], condition=Q(image__isnull=False),
                                     name="listings_report_once_per_image", violation_error_message=_("Ezt már jelentetted.")),
+            *(models.UniqueConstraint(fields=["reporter", field], condition=Q(**{f"{field}__isnull": False}),
+                                      name=f"listings_report_once_per_{field}",
+                                      violation_error_message=_("Ezt már jelentetted."))
+              for field in REPORT_TARGETS[1:]),
         ]
         verbose_name = _("jelentés")
         verbose_name_plural = _("jelentések")
 
+    @property
+    def target_field(self):
+        """The name of the field the report points at ("image" for an ad image)."""
+        if self.image_id:
+            return "image"
+        return next(field for field in REPORT_TARGETS if getattr(self, f"{field}_id"))
+
+    @property
+    def target(self):
+        return getattr(self, self.target_field)
+
     def __str__(self):
-        return f"{self.ad} – {'kép' if self.image_id else 'hirdetés'}: {self.get_reason_display()}"
+        field = self.target_field
+        subject = self.ad if field == "image" else self.target  # an ad image has no name of its own
+        return f"{subject} – {self._meta.get_field(field).verbose_name}: {self.get_reason_display()}"

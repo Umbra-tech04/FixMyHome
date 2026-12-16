@@ -18,10 +18,10 @@ from django.views.decorators.http import require_GET, require_POST
 from accounts.forms import AccountProfileForm
 from accounts.models import Company, CompanyStatus, MasterProfile, Role, User
 from accounts.permissions import role_required
-from listings import audit, emails, geo, ratings, schedule
+from listings import audit, emails, geo, moderation, ratings, schedule
 from listings.forms import (
-    AdForm, AdImagesForm, ApplicationForm, InspectionForm, JobPhotosForm, JobScheduleForm, LocationForm,
-    MasterProfileForm, ModerationForm, ReferenceImageForm, ReportForm, ServiceListingForm,
+    AdForm, AdImagesForm, ApplicationForm, ContentModerationForm, ContentReportForm, InspectionForm, JobPhotosForm,
+    JobScheduleForm, LocationForm, MasterProfileForm, ModerationForm, ReferenceImageForm, ReportForm, ServiceListingForm,
 )
 from listings.models import Ad, Application, Category, DeletionLog, Job, ReferenceImage, Report, ServiceListing
 
@@ -310,8 +310,11 @@ def moderate(request, pk):
     form = ModerationForm(request.POST, ad=ad)
     if not form.is_valid():
         return _render_ad_detail(request, ad, moderation_form=form, status=400)
-    image = form.cleaned_data["target"]
-    audit.delete_with_log(request.user, image or ad, form.cleaned_data["reason"])
+    image, reason = form.cleaned_data["target"], form.cleaned_data["reason"]
+    with transaction.atomic():
+        audit.delete_with_log(request.user, image or ad, reason)
+        # US-12: the author learns about it too (the ad's title: an image has no name of its own).
+        emails.send_content_deleted_email(ad.owner, (image or ad)._meta.verbose_name, ad.title, reason)
     if image:
         messages.success(request, _("A kép törölve, a törlés bekerült a naplóba."))
         return redirect("listings:ad_detail", pk=ad.pk)
@@ -811,6 +814,60 @@ def reference_delete(request, pk):
     return redirect("listings:reference_list")
 
 
+# --- Jelentés és moderálás: az 1. sprint utáni tartalmak (US-12, listings.moderation) -----------------------------
+
+def _content(kind_slug, pk):
+    kind = moderation.KINDS.get(kind_slug)
+    if kind is None:
+        raise Http404
+    return kind, get_object_or_404(kind.queryset(), pk=pk)
+
+
+def _next_url(request, default):
+    """?next= (the page the report button was on), if it is on this site; otherwise where the content is seen."""
+    next_url = request.POST.get("next") or request.GET.get("next")
+    if next_url and url_has_allowed_host_and_scheme(next_url, {request.get_host()}, request.is_secure()):
+        return next_url
+    return default
+
+
+@login_required
+def report_content(request, kind, pk):
+    """A rating, a service, a profile or reference picture or a job photo is reported (POST); GET shows the form."""
+    kind, obj = _content(kind, pk)
+    if not kind.can_report(request.user, obj):
+        raise PermissionDenied
+    next_url = _next_url(request, kind.page_url(obj))
+    form = ContentReportForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        try:
+            with transaction.atomic():
+                Report.objects.create(reporter=request.user, reason=form.cleaned_data["reason"], **{kind.field: obj})
+        except IntegrityError:  # ugyanazt már jelentette (adatbázis-szabály)
+            messages.error(request, _("Ezt már jelentetted, az ügyfélszolgálat hamarosan megnézi."))
+        else:
+            messages.success(request, _("Köszönjük! A jelentést továbbítottuk az ügyfélszolgálatnak."))
+        return redirect(next_url)
+    return render(request, "listings/report_content.html", {
+        "item": kind.preview(obj), "form": form, "next": next_url,
+        "already_reported": moderation.reports_of(kind, obj).filter(reporter=request.user).exists(),
+    }, status=400 if request.method == "POST" else 200)
+
+
+@role_required(Role.SUPPORT)
+def moderate_content(request, kind, pk):
+    """The support deletes the content with a reason: logged, and its author gets an e-mail."""
+    kind, obj = _content(kind, pk)
+    form = ContentModerationForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        moderation.delete(kind, obj, request.user, form.cleaned_data["reason"])
+        messages.success(request, _("A tartalom törölve, a szerzője e-mailt kapott, a törlés bekerült a naplóba."))
+        return redirect("listings:report_list")
+    return render(request, "listings/moderate_content.html", {
+        "item": kind.preview(obj), "form": form, "reports": moderation.reports_of(kind, obj),
+    }, status=400 if request.method == "POST" else 200)
+
+
 # --- Ügyfélszolgálat ----------------------------------------------------------------------------
 
 @role_required(Role.SUPPORT)
@@ -839,5 +896,7 @@ def all_ads(request):
 @role_required(Role.SUPPORT)
 @require_GET
 def report_list(request):
-    reports = Report.objects.select_related("reporter", "ad", "image")
+    reports = list(Report.objects.select_related(*moderation.REPORT_RELATED))
+    for report in reports:
+        report.item = moderation.report_item(report)
     return render(request, "listings/report_list.html", {"reports": reports})

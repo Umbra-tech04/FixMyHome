@@ -269,6 +269,18 @@ class ModerationForm(ReportForm):
         self.fields["target"].label = _("Mit törölsz?")
 
 
+class ContentReportForm(forms.Form):
+    """US-12: the report of one rating, service, profile or reference picture or job photo (listings.moderation)."""
+
+    reason = forms.ChoiceField(label=_("Mi a gond vele?"), choices=ReportReason.choices, widget=forms.RadioSelect)
+
+
+class ContentModerationForm(forms.Form):
+    """Ügyfélszolgálat: egy értékelés, szolgáltatás vagy kép törlése, indoklással (a naplóba és a szerzőnek megy)."""
+
+    reason = forms.CharField(label=_("Indoklás"), max_length=500, widget=forms.Textarea(attrs={"rows": 2, "maxlength": 500}))
+
+
 class JobScheduleForm(forms.Form):
     """Day + whole hour, read in the current time zone (Europe/Belgrade); cleaned_data["scheduled_at"] is an aware
     datetime that Django stores as UTC."""
