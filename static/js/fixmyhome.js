@@ -412,6 +412,7 @@
   document.addEventListener('DOMContentLoaded', () => {
     // initCombos az initGeolocate után: az még az input[list=cities]-t keresi, amit a combobox átalakít.
     initMenu(); initMessages(); initGeolocate(); initCombos(); initMap(); initViewSwitch(); initPreview(); initGallery(); initConfirm(); stagger();
+    navigator.serviceWorker?.register('/sw.js'); // PWA: csak a „Nincs internet” oldalt tárolja (templates/pwa/sw.js)
     if ($('.page-title')) { fitTitles(); document.fonts?.ready.then(fitTitles); addEventListener('resize', fitTitles); }
   });
   window.FixMyHome = { toast, modal };

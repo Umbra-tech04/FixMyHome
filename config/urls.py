@@ -6,12 +6,15 @@ from django.urls import include, path, re_path
 from django.views.i18n import JavaScriptCatalog
 from django.views.static import serve as serve_media
 
+from config import pwa
 from listings import views as listings_views
 
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("i18n/", include("django.conf.urls.i18n")),
     path("jsi18n/", JavaScriptCatalog.as_view(), name="javascript-catalog"),
+    path("sw.js", pwa.service_worker, name="service_worker"),
+    path("nincs-internet/", pwa.offline, name="offline"),
     path("", include("accounts.urls")),
     path("", include("listings.urls")),
     path("", include("tickets.urls")),

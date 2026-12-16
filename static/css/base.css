@@ -722,3 +722,8 @@ dialog.modal::backdrop { background: var(--backdrop); animation: fade .3s both; 
   #toasts { left: 16px; right: 16px; bottom: 24px; }
   .toast { min-width: 0; width: 100%; }
 }
+
+/* ---- Nincs internet oldal (PWA, #103): oldalsáv nélkül, a belépés kártyájával ---- */
+body.offline { grid-template-columns: minmax(0, 1fr); }
+.offline-logo { display: flex; align-items: center; gap: 10px; margin: 0 0 24px; font: 700 1.45rem/1 var(--sans); letter-spacing: -.04em; }
+.offline-logo svg { width: 30px; height: 30px; }

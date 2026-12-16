@@ -344,6 +344,13 @@ A Django egyetlen stíluslapja a `static/css/base.css`.
 - **Mobil (900 px alatt):** ugyanaz a kinézet, mint gépen: a `@media` blokkban csak elrendezés változhat (oszlopok, sorrend, méret, térköz), szín, keret, árnyék és animáció nem. Minden gomb, link, szakma-chip és választógomb legalább 44 px magas. A lista + térkép oldalakon (Mesterek a közelben, a mester Hirdetések oldala) a „Nézet: Lista / Térkép” váltó (`templates/listings/_view_switch.html`) mutatja az egyiket; gépen rejtve van, ott mindkettő látszik. A túl hosszú egyszavas címek (`.page-title`) betűmérete telefonon addig csökken, amíg elférnek. Ellenőrzés 360 és 390 px-en, Chromium és WebKit alatt, magyarul és szerbül.
 - JS-hookok (`static/js/fixmyhome.js`): `.sb-toggle`, `.view-switch`, `[data-geolocate]`, `#map[data-api]`, `input[data-preview]`, `form[data-confirm]`.
 
+## Telepíthető app (PWA)
+
+- **Manifest:** `static/manifest.webmanifest` (név, ikonok, `theme_color` = `--ink`, `background_color` = `--bg`; egy teszt figyeli, hogy egyezzen a `base.css` tokenjeivel). Ikonok: `static/icons/` (192, 512, maskable 512, apple-touch 180), lime franciakulcs fekete alapon; a forrás a `static/icons/icon.svg` (ebből készültek a PNG-k, a maskable 80%-ra kicsinyítve).
+- **Service worker:** `/sw.js` (Django-nézet: `config/pwa.py`, sablon: `templates/pwa/sw.js`), így az egész oldalra érvényes. Csak a „Nincs internet” oldalt (`/nincs-internet/`) és a hozzá kellő CSS-t, betűket tárolja, süti nélkül letöltve; minden más oldal mindig a hálózatról jön, bejelentkezett oldal nem kerül a gépre. Net nélkül a navigáció a „Nincs internet” oldalra esik vissza. Ha az offline oldal vagy a CSS-e változik, a `sw.js`-ben a `CACHE` nevét át kell írni (`v1` → `v2`), különben a telefonon a régi marad.
+- **Az offline oldal** egyszer kerül a tárba, és bármelyik nyelven jöhet elő, ezért magyarul és szerbül is ott van rajta minden (nem a fordítási fájlból jön).
+- **Kipróbálás:** asztali Chrome, `localhost` → DevTools → Application (Manifest, Service workers; a Network fülön „Offline”). Telefonra telepíteni csak HTTPS-en lehet.
+
 ## Fordítás (magyar + szerb latin)
 
 Az app kétnyelvű: magyar (alapértelmezett) és szerb latin (`sr-latn`). A nyelvet az oldalsáv HU / SR gombja állítja (sütiben marad), ennek hiányában a böngésző `Accept-Language` fejléce. Az URL-ek mindkét nyelven magyarok.

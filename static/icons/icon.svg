@@ -1,0 +1,15 @@
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <rect width="512" height="512" fill="#0B0B0B"/>
+  <mask id="m" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512">
+    <rect width="512" height="512" fill="#fff"/>
+    <g fill="#000">
+      <rect x="238" y="40" width="64" height="112" rx="8"/>
+      <rect x="216" y="196" width="80" height="8" rx="4"/><rect x="216" y="212" width="80" height="8" rx="4"/><rect x="216" y="228" width="80" height="8" rx="4"/>
+      <rect x="246" y="332" width="20" height="72" rx="10"/>
+    </g>
+  </mask>
+  <g id="sign" transform="rotate(45 256 256)" mask="url(#m)" fill="#D4FF3A">
+    <path d="M168 170a88 88 0 0 1 176 0v18a14 14 0 0 1-14 14H182a14 14 0 0 1-14-14z"/>
+    <rect x="222" y="190" width="68" height="246" rx="34"/>
+  </g>
+</svg>
