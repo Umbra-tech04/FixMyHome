@@ -1,11 +1,15 @@
+from datetime import timedelta
 from io import BytesIO
 from pathlib import Path
 
 from django.conf import settings
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.files.base import ContentFile
+from django.core.validators import MaxLengthValidator, MaxValueValidator, MinValueValidator
 from django.db import models, transaction
 from django.db.models import F, Q
+from django.db.models.functions import Length
+from django.db.models.lookups import LessThanOrEqual
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 from django.utils import timezone
@@ -261,11 +265,23 @@ class Job(models.Model):
 
 
 class Rating(models.Model):
+    """One rating per job, written by the ad's owner about the job's master (`job.master`). The rules live here and in
+    `listings.ratings` (can_rate), not in a form."""
+
     MIN_STARS, MAX_STARS = 1, 5
+    COMMENT_MAX = 500
+    EDIT_WINDOW = timedelta(hours=48)
 
     job = models.OneToOneField(Job, on_delete=models.CASCADE, related_name="rating", verbose_name=_("munka"))
-    stars = models.PositiveSmallIntegerField(_("csillag"))
-    comment = models.TextField(_("vélemény"), blank=True)
+    # Null only for rows that predate the column (0016 fills them from the ad's owner) or after the account is deleted.
+    author = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, on_delete=models.SET_NULL, related_name="ratings_written",
+        verbose_name=_("értékelő"),
+    )
+    stars = models.PositiveSmallIntegerField(
+        _("csillag"), validators=[MinValueValidator(MIN_STARS), MaxValueValidator(MAX_STARS)],
+    )
+    comment = models.TextField(_("vélemény"), blank=True, validators=[MaxLengthValidator(COMMENT_MAX)])
     created_at = models.DateTimeField(_("mikor"), auto_now_add=True)
 
     class Meta:
@@ -275,12 +291,28 @@ class Rating(models.Model):
                 condition=Q(stars__gte=1, stars__lte=5), name="listings_rating_stars_range",
                 violation_error_message=_("Az értékelés 1 és 5 csillag között lehet."),
             ),
+            models.CheckConstraint(
+                condition=LessThanOrEqual(Length("comment"), 500), name="listings_rating_comment_max_length",
+                violation_error_message=_("A vélemény legfeljebb 500 karakter lehet."),
+            ),
         ]
         verbose_name = _("értékelés")
         verbose_name_plural = _("értékelések")
 
     def __str__(self):
         return f"{self.job}: {self.stars}★"
+
+    def clean(self):
+        super().clean()
+        if not self.job_id:
+            return
+        if self.job.status != Job.Status.DONE:
+            raise ValidationError(_("Csak lezárt munkát lehet értékelni."))
+        if self.author_id != self.job.ad.owner_id:
+            raise ValidationError(_("Csak a hirdetés gazdája értékelheti a munkát."))
+
+    def is_editable(self, now=None):
+        return (now or timezone.now()) < self.created_at + self.EDIT_WINDOW
 
 
 IMAGE_MAX_SIDE = 1600
