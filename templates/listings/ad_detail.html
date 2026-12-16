@@ -63,6 +63,39 @@
         {% endif %}
       {% endif %}
 
+      {% if job_photos or photo_form %}
+        {# US-4: a kész munka fotói; a hirdető és a munka mestere látja, a mester tölti fel (folyamatban lévő munkához). #}
+        <section class="image-upload" id="fotok" aria-labelledby="fotok-cim">
+          <h2 class="eyebrow" id="fotok-cim">{% translate "A kész munka fotói" %}</h2>
+          {% if job_photos %}
+            <div class="gallery-head"><span class="label">{% icon "image" %}{% blocktranslate count n=job_photos|length %}{{ n }} fotó{% plural %}{{ n }} fotó{% endblocktranslate %}</span></div>
+            <div class="gallery" data-gallery>
+              {% for photo in job_photos %}<figure class="gallery-item"><a href="{{ photo.image.url }}" data-gallery-item><img src="{{ photo.image.url }}" alt="{% blocktranslate with n=forloop.counter title=ad.title %}{{ n }}. fotó a kész munkáról: {{ title }}{% endblocktranslate %}" loading="lazy"></a></figure>{% endfor %}
+            </div>
+          {% endif %}
+          {% if photo_form %}
+            {% if photo_form.remaining %}
+              <form method="post" action="{% url 'listings:job_photos' job.pk %}" enctype="multipart/form-data" class="form" novalidate>
+                {% csrf_token %}
+                {% include "listings/_hidden_errors.html" with form=photo_form %}
+                <div class="form-field{% if photo_form.photos.errors %} has-error{% endif %}">
+                  <span class="label">{% if job_photos %}{% translate "Újabb fotók" %}{% else %}{% translate "Fotózd le a kész munkát" %}{% endif %} <span class="muted small">{% blocktranslate with n=photo_form.remaining %}(még {{ n }} tölthető fel){% endblocktranslate %}</span></span>
+                  <label class="dropzone" for="{{ photo_form.photos.id_for_label }}">{% translate "Fotó készítése vagy" %} <u>{% translate "kép kiválasztása" %}</u></label>
+                  {{ photo_form.photos }}
+                  <span class="hint">{% translate "Legalább egy kép kell. JPG, PNG, WebP vagy GIF, képenként legfeljebb 5 MB; a feltöltéskor kicsinyítjük. A hirdető és az adatlapodat nézők látják." %}</span>
+                  {% for error in photo_form.photos.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+                </div>
+                <div class="form-actions"><button type="submit" class="btn btn-primary">{% icon "plus" %}{% translate "Fotók feltöltése" %}</button></div>
+              </form>
+            {% else %}
+              <p class="muted small">{% translate "Ehhez a munkához már nem tölthetsz fel több fotót (legfeljebb 10 lehet)." %}</p>
+            {% endif %}
+          {% endif %}
+        </section>
+      {% elif job and user == ad.owner and job.status == "in_progress" %}
+        <p class="muted small">{% translate "A mester még nem töltött fel fotót a kész munkáról." %}</p>
+      {% endif %}
+
       {% if image_form %}
         <section class="image-upload" id="kepek" aria-labelledby="kepek-cim">
           <h2 class="eyebrow" id="kepek-cim">{% translate "Képek hozzáadása" %}</h2>

@@ -256,6 +256,17 @@ class Job(models.Model):
         return self.status in self.ACTIVE_STATUSES
 
     @property
+    def can_upload_photos(self):
+        """The master photographs the finished work while the job is in progress. Not after it is done (the
+        photos are the evidence the confirmation builds on) and not while it is disputed."""
+        return self.status == self.Status.IN_PROGRESS
+
+    @property
+    def has_completion_photos(self):
+        """At least one photo of the finished work is required: the two-sided confirmation checks this."""
+        return self.photos.exists()
+
+    @property
     def badge_class(self):
         return self.BADGE_CLASSES[self.status]
 
@@ -375,6 +386,37 @@ class ReferenceImage(models.Model):
 
 @receiver(post_delete, sender=ReferenceImage)
 def delete_reference_file(sender, instance, **kwargs):
+    transaction.on_commit(lambda: instance.image.delete(save=False))
+
+
+# --- A kész munka fotói (US-4) ----------------------------------------------------------------------------------
+
+class JobPhoto(models.Model):
+    """A mester fotója a kész munkáról: bizonyíték a hirdetőnek, és a mester adatlapján a Korábbi munkák között is
+    látszik. Csak folyamatban lévő munkához tölthető fel (Job.can_upload_photos)."""
+
+    MAX_COUNT = 10
+
+    job = models.ForeignKey(Job, on_delete=models.CASCADE, related_name="photos", verbose_name=_("munka"))
+    image = models.ImageField(_("kép"), upload_to="jobs/", validators=[validate_image_upload])
+    created_at = models.DateTimeField(_("feltöltve"), auto_now_add=True)
+
+    class Meta:
+        ordering = ["pk"]  # feltöltési sorrend
+        verbose_name = _("munkafotó")
+        verbose_name_plural = _("munkafotók")
+
+    def __str__(self):
+        return f"{self.job} – {self.image.name}"
+
+    def save(self, *args, **kwargs):
+        if self.image and not self.image._committed:  # csak az új feltöltést kicsinyítjük
+            self.image = shrink_image(self.image)
+        super().save(*args, **kwargs)
+
+
+@receiver(post_delete, sender=JobPhoto)
+def delete_job_photo_file(sender, instance, **kwargs):
     transaction.on_commit(lambda: instance.image.delete(save=False))
 
 

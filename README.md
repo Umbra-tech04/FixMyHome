@@ -261,10 +261,20 @@ Amikor a hirdető kiválaszt egy mestert (`Ad.choose`), ugyanabban a tranzakció
 
 ## Értékelések (US-3)
 
-A mester értékelései (`listings.Rating`: munkánként egy, 1–5 csillag és vélemény; migráció: `listings/0015_rating`) a mester adatlapján jelennek meg: a kártyán az átlag és a darabszám („★ 4,5 · 3 értékelés”), alatta a legutóbbi 5 értékelés, a Korábbi munkák listáján pedig minden munka saját értékelése. Ugyanez az átlag látszik a közeli mesterek kártyáján (és így a térkép felugró lapján, amely a kártya másolata) és a hirdető jelentkezői között. Értékelés nélkül marad a „Még nincs értékelés” felirat.
+A mester értékelései (`listings.Rating`: munkánként egy, 1–5 csillag és vélemény; migráció: `listings/0015_rating`) a mester adatlapján jelennek meg: a kártyán az átlag és a darabszám („★ 4,5 · 3 értékelés”), alatta a legutóbbi 5 értékelés, a Korábbi munkák listáján pedig minden munka saját értékelése (és a kész munka fotói, lásd lent). Ugyanez az átlag látszik a közeli mesterek kártyáján (és így a térkép felugró lapján, amely a kártya másolata) és a hirdető jelentkezői között. Értékelés nélkül marad a „Még nincs értékelés” felirat.
 
 - **Az átlag nincs tárolva:** a `listings/ratings.py` minden oldalbetöltéskor a `Rating` táblából számolja (egy lekérdezés egy egész listára, `ratings.attach`), ezért egy új értékelés után rögtön mindenhol az új átlag látszik. A szöveget egy sablontag írja: `{% rating osszegzes %}` (`{% load fmh %}`), a csillagokat a `{{ n|stars }}` szűrő.
 - **Ami nem ez a kártya:** az értékelés tábla és a „ki értékelhet” szabály (Kriszti), valamint az értékelő űrlap (Norbi). A `Rating` modell itt csak a megjelenítéshez szükséges minimum; ha az ő kártyáik bekerülnek, ezt kell bővíteni. Addig értékelés az adminban vagy a `seed_demo`-val kerül be (a bemutató adatokban a „Villanyóra-szekrény cseréje” munka 5 csillagos).
+
+## A kész munka fotói (US-4)
+
+Amikor a mester végzett, lefotózza a kész munkát, hogy legyen bizonyíték (`listings.JobPhoto`, migráció: `listings/0016_job_photo`).
+
+- **Feltöltés:** a hirdetés oldalán, „A kész munka fotói” résznél (`#fotok`; a Munkáim kártyáján a „Fotó a kész munkáról” gomb visz ide), POST `/munkaim/<id>/fotok/`. Egyszerre több kép is mehet; telefonon a mező a hátsó kamerát nyitja (`accept="image/*" capture="environment"`). **Legalább egy kép kötelező:** üres beküldésre hibaüzenet jön, és a `Job.has_completion_photos` mondja meg, van-e már fotó (az igazolás erre építhet).
+- **Ellenőrzés és kicsinyítés:** ugyanaz, mint a referenciaképeknél: legfeljebb 5 MB, JPG, PNG, WebP vagy GIF (`validate_image_upload`), és a Pillow-nak valódi képnek kell lennie; ha egy kép rossz, a csomagból semmi nem kerül fel. Mentéskor a `shrink_image` legfeljebb 1600 px-es JPEG-re kicsinyít. Munkánként legfeljebb 10 fotó (`JobPhoto.MAX_COUNT`).
+- **Ki tölthet fel:** csak a munka mestere (más mesternek 404, nem mesternek 403), és **csak Folyamatban lévő munkához** (`Job.can_upload_photos`): az Elvállalva munkát előbb meg kell kezdeni, a Lezárva és a Vitatott munkához nem kerülhet új fotó (a fotó a lezárás előtti bizonyíték, utólag ne lehessen hozzátenni). Törlés a felületen nincs, csak az adminban (naplózva).
+- **Ki látja:** a hirdetés oldalán a hirdető és a munka mestere (más mester és az ügyfélszolgálat a hirdetés oldalán nem). Lezárás után a mester adatlapján a Korábbi munkák között is megjelennek (az első 4 bélyegkép, mint a hirdetés képeinél). A képfájlok a többi feltöltött képhez hasonlóan a `media/jobs/` alatt vannak.
+- A `seed_demo` nem tölt be munkafotót.
 
 ## Hibajegyek (`tickets`)
 

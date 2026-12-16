@@ -20,8 +20,8 @@ from accounts.models import Company, CompanyStatus, MasterProfile, Role, User
 from accounts.permissions import role_required
 from listings import audit, emails, geo, ratings, schedule
 from listings.forms import (
-    AdForm, AdImagesForm, ApplicationForm, InspectionForm, JobScheduleForm, LocationForm, MasterProfileForm,
-    ModerationForm, ReferenceImageForm, ReportForm, ServiceListingForm,
+    AdForm, AdImagesForm, ApplicationForm, InspectionForm, JobPhotosForm, JobScheduleForm, LocationForm,
+    MasterProfileForm, ModerationForm, ReferenceImageForm, ReportForm, ServiceListingForm,
 )
 from listings.models import Ad, Application, Category, DeletionLog, Job, ReferenceImage, Report, ServiceListing
 
@@ -174,6 +174,16 @@ def _reporter_context(request, ad, forms):
     return context
 
 
+def _job_photos_context(job, user, forms):
+    """US-4: the photos of the finished work, for the owner and the job's master; the upload form for the master."""
+    if job is None:
+        return {}
+    context = {"job_photos": job.photos.all()}
+    if job.master_id == user.pk and job.can_upload_photos:
+        context["photo_form"] = forms.get("photo_form") or JobPhotosForm(job=job)
+    return context
+
+
 def _owner_context(ad, forms):
     job = Job.objects.filter(ad=ad).first()
     disputed = job is not None and job.status == Job.Status.DISPUTED
@@ -227,6 +237,7 @@ def _render_ad_detail(request, ad, status=200, **forms):
         context.update(_owner_context(ad, forms))
     elif user.role == Role.MASTER:
         context.update(_master_context(ad, user, forms))
+    context.update(_job_photos_context(context.get("job"), user, forms))
     context.update(forms)
     return render(request, "listings/ad_detail.html", context, status=status)
 
@@ -505,10 +516,10 @@ def master_detail(request, pk):
         user_id=pk, user__role=Role.MASTER, user__is_active=True,
     )
     company = profile.company if profile.company and _company_is_public(profile.company) else None
-    # US-6 "Korábbi munkák": the master's closed jobs with the ad's pictures (photos of the finished work and the
-    # ratings come in sprint 3), the newest first; jobs migrated from old ads have no closed_at, they go last.
+    # US-6 "Korábbi munkák": the master's closed jobs with the photos of the finished work (US-4) and the ad's
+    # pictures, the newest first; jobs migrated from old ads have no closed_at, they go last.
     past_jobs = (Job.objects.filter(master=profile.user, status=Job.Status.DONE)
-                 .select_related("ad__category", "rating").prefetch_related("ad__images")
+                 .select_related("ad__category", "rating").prefetch_related("ad__images", "photos")
                  .order_by(F("closed_at").desc(nulls_last=True), "-pk"))
     return render(request, "listings/master_detail.html", {
         "profile": profile, "master": profile.user, "company": company,
@@ -600,6 +611,26 @@ def job_start(request, pk):
         else:
             messages.success(request, _("A munka megkezdődött."))
     return redirect("listings:my_jobs")
+
+
+@role_required(Role.MASTER)
+@require_POST
+def job_photos(request, pk):
+    """US-4: the job's master uploads photos of the finished work (at least one) while the job is in progress."""
+    with transaction.atomic():
+        # Locked, like job_start: an owner closing the ad (or complaining) at the same moment is seen here.
+        job = get_object_or_404(Job.objects.select_for_update(), pk=pk, master=request.user)
+        if not job.can_upload_photos:
+            messages.error(request, _("Fotót csak folyamatban lévő munkához tölthetsz fel."))
+            return redirect("listings:ad_detail", pk=job.ad_id)
+        form = JobPhotosForm(request.POST, request.FILES, job=job)
+        if form.is_valid():
+            count = len(form.save())
+            messages.success(request, ngettext("A fotó feltöltve.", "%(count)d fotó feltöltve.", count)
+                             % {"count": count})
+            return redirect(reverse("listings:ad_detail", args=[job.ad_id]) + "#fotok")
+    ad = Ad.objects.select_related("owner", "category", "chosen_master").get(pk=job.ad_id)
+    return _render_ad_detail(request, ad, photo_form=form, status=400)
 
 
 @role_required(Role.MASTER)

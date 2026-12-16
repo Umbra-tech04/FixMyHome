@@ -38,7 +38,7 @@
     </ul>
   {% endif %}
 
-  {# Lezárt munkák a hirdetés képeivel; a kész munkáról készült fotók és az értékelés a 3. sprintben jönnek. #}
+  {# Lezárt munkák a kész munkáról készült fotókkal (US-4), a hirdetés képeivel és az értékeléssel. #}
   <h2 class="section-title">{% blocktranslate with n=past_jobs|length %}Korábbi munkák ({{ n }}){% endblocktranslate %}</h2>
   {% if past_jobs %}
     <ul class="past-jobs">
@@ -46,6 +46,12 @@
         <li class="card past-job">
           <h3>{{ job.ad.title }}</h3>
           <span class="meta">{{ job.ad.category }}{% if job.closed_at %} · {% translate "Lezárva" %}: {{ job.closed_at|date:"SHORT_DATE_FORMAT" }}{% endif %}</span>
+          {% with photos=job.photos.all %}{% if photos %}
+            <ul class="ref-thumbs" aria-label="{% translate "A kész munka fotói" %}">
+              {% for photo in photos|slice:":4" %}<li><a href="{{ photo.image.url }}"><img src="{{ photo.image.url }}" alt="{% blocktranslate with title=job.ad.title %}A kész munka: {{ title }}{% endblocktranslate %}" loading="lazy"></a></li>{% endfor %}
+              {% if photos|length > 4 %}<li class="ref-more">+{{ photos|length|add:"-4" }}</li>{% endif %}
+            </ul>
+          {% endif %}{% endwith %}
           {% with images=job.ad.images.all %}{% if images %}
             <ul class="ref-thumbs" aria-label="{% translate "A hirdetés képei" %}">
               {% for picture in images|slice:":4" %}<li><a href="{{ picture.image.url }}"><img src="{{ picture.image.url }}" alt="{{ job.ad.title }}" loading="lazy"></a></li>{% endfor %}
