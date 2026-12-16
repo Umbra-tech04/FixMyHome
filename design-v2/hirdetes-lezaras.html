@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kiégett a konyhai biztosíték – FixMyHome (3. sprint terv)</title>
+<link rel="stylesheet" href="../static/vendor/fonts.css">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../static/css/base.css">
+<link rel="stylesheet" href="s3.css">
+</head>
+<body data-states="A mester dolgozik|A mester kész (fotók)|Te igazoltad, a mesterre vár|Lezárva: értékelhető|Értékelve (még módosítható)|Értékelve (végleges)|Vitatott (panasz)">
+  <aside class="sb" aria-label="Oldalsáv">
+    <div class="sb-top">
+      <a class="logo" href="#"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/><path d="m14.5 12.5-4.8 4.8a1.2 1.2 0 0 1-1.7-1.7l4.8-4.8a2.6 2.6 0 0 1 3.4-3.2l-1.6 1.6.5 1.2 1.2.5 1.6-1.6a2.6 2.6 0 0 1-3.4 3.2"/></svg><span>FixMy<b>Home</b></span></a>
+      <button type="button" class="sb-toggle" aria-expanded="false" aria-controls="sb-menu">Menü</button>
+    </div>
+    <div class="sb-menu" id="sb-menu">
+      <nav class="sb-nav" aria-label="Főmenü">
+          <a href="#"><span>Mesterek</span></a>
+          <a href="#" aria-current="page"><span>Hirdetéseim</span></a>
+          <a href="#"><span>Segítség / hibajelentés</span></a>
+      </nav>
+        <div class="sb-cta"><a class="btn btn-primary btn-block btn-sm" href="#">Hirdetés feladása</a></div>
+      <div class="sb-foot">
+          <div class="sb-profile"><span class="avatar " style="--av:#8A5A00" aria-hidden="true">TF</span><span><b>Teszt Felhasználó</b><small>Felhasználó</small></span></div>
+          <div class="sb-links">
+            <a href="#"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Saját profil</a>
+            <a href="#"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg>Saját hibajegyeim</a>
+            <form method="post" action="#"><button type="submit">Kilépés</button></form>
+          </div>
+        <form class="sb-lang" method="post" action="#" aria-label="Nyelv">
+          <input type="hidden" name="next" value="/hirdetes/9/">
+          <button type="submit" name="language" value="hu" lang="hu" title="Magyar" aria-pressed="true">HU</button><button type="submit" name="language" value="sr-latn" lang="sr-latn" title="Srpski" aria-pressed="false">SR</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+  <main class="v2-main">
+<div class="page-head"><div>
+    <p class="eyebrow"><a href="#">Hirdetéseim</a> · Villanyszerelő</p>
+    <h1 class="page-title">Kiégett a konyhai biztosíték</h1>
+    <p class="page-lead" data-state="1">Kiválasztottad: Kovács Péter. Ha elkészült a munka, mindketten igazoljátok.</p>
+    <p class="page-lead" data-state="2">Kovács Péter jelezte, hogy elkészült. Nézd meg a fotókat, és ha minden rendben, igazold.</p>
+    <p class="page-lead" data-state="3">Igazoltad, hogy kész a munka. Ha a mester is igazolja, a munka lezárul.</p>
+    <p class="page-lead" data-state="4 5 6">A munka lezárva. Köszönjük, hogy a FixMyHome-ot választottad!</p>
+    <p class="page-lead" data-state="7">Panaszt tettél erre a munkára; amíg az ügyfélszolgálat nem dönt, a munka nem zárható le.</p>
+  </div></div>
+  <div data-state="1 2 3 7"><ol class="timeline" aria-label="Hirdetés állapota">
+      <li class="step done"><b>Nyitott</b><small>A mesterek jelentkezhetnek</small></li>
+      <li class="step current"><b>Folyamatban</b><small>Kiválasztottad a mestert</small></li>
+      <li class="step"><b>Lezárva</b><small>Mindketten igazoltátok</small></li>
+    </ol></div>
+  <div data-state="4 5 6"><ol class="timeline" aria-label="Hirdetés állapota">
+      <li class="step done"><b>Nyitott</b><small>A mesterek jelentkezhetnek</small></li>
+      <li class="step done"><b>Folyamatban</b><small>Kiválasztottad a mestert</small></li>
+      <li class="step done"><b>Lezárva</b><small>Mindketten igazoltátok</small></li>
+    </ol></div>
+  <div class="ad-grid">
+    <div>
+      <section class="job-close" aria-labelledby="lezaras-1" data-state="1">
+        <h2 class="section-title" id="lezaras-1">A munka lezárása</h2>
+        <p class="muted">A munka akkor zárul le, ha a mester és te is igazoljátok, hogy kész.</p>
+        <dl class="detail-list">
+          <dt>Mester</dt><dd><span class="badge badge-pending">Még nem igazolta</span></dd>
+          <dt>Te</dt><dd><span class="badge badge-pending">Még nem igazoltad</span></dd>
+        </dl>
+        <p class="gallery-empty muted small"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>A mester még nem töltött fel fotót a kész munkáról.</p>
+        <div class="card-actions"><form method="get" action="hirdetes-lezaras.html#3" data-confirm="Igazolod, hogy kész a munka?" data-confirm-body="Ha a mester is igazolja, a munka lezárul, és értékelheted. Lezárás után panaszt már nem tehetsz." data-confirm-ok="Kész, elfogadom"><button type="submit" class="btn btn-primary"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Kész, elfogadom</button></form><a class="btn btn-ghost" href="#7"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4"/><path d="M4 4h12l-2 4 2 4H4"/></svg>Probléma van</a></div>
+      </section>
+      <section class="job-close" aria-labelledby="lezaras-2" data-state="2">
+        <h2 class="section-title" id="lezaras-2">A munka lezárása</h2>
+        <p class="muted">A munka akkor zárul le, ha a mester és te is igazoljátok, hogy kész.</p>
+        <dl class="detail-list">
+          <dt>Mester</dt><dd><span class="badge badge-accepted">Kész</span> 2026. december 16. 15:20</dd>
+          <dt>Te</dt><dd><span class="badge badge-pending">Még nem igazoltad</span></dd>
+        </dl>
+        <div class="gallery-head"><span class="label"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>A kész munka fotói · 2 kép</span><span class="muted small">Kattints egy képre a nagyításhoz, lapozni nyilakkal vagy húzással lehet.</span></div>
+      <div class="gallery" data-gallery><figure class="gallery-item"><a href="../listings/demo_images/villanyora.jpg" data-gallery-item><img src="../listings/demo_images/villanyora.jpg" alt="1. fotó a kész munkáról: az új biztosítéktábla" loading="lazy"></a></figure><figure class="gallery-item"><a href="../listings/demo_images/konnektor.jpg" data-gallery-item><img src="../listings/demo_images/konnektor.jpg" alt="2. fotó a kész munkáról: a konyhai konnektor" loading="lazy"></a></figure></div>
+        <div class="card-actions"><form method="get" action="hirdetes-lezaras.html#3" data-confirm="Igazolod, hogy kész a munka?" data-confirm-body="Ha a mester is igazolja, a munka lezárul, és értékelheted. Lezárás után panaszt már nem tehetsz." data-confirm-ok="Kész, elfogadom"><button type="submit" class="btn btn-primary"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Kész, elfogadom</button></form><a class="btn btn-ghost" href="#7"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4"/><path d="M4 4h12l-2 4 2 4H4"/></svg>Probléma van</a></div>
+      </section>
+      <section class="job-close" aria-labelledby="lezaras-3" data-state="3">
+        <h2 class="section-title" id="lezaras-3">A munka lezárása</h2>
+        <p class="muted">A munka akkor zárul le, ha a mester és te is igazoljátok, hogy kész.</p>
+        <dl class="detail-list">
+          <dt>Mester</dt><dd><span class="badge badge-pending">Még nem igazolta</span></dd>
+          <dt>Te</dt><dd><span class="badge badge-accepted">Kész</span> 2026. december 16. 15:40</dd>
+        </dl>
+        <p class="gallery-empty muted small"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>A mester még nem töltött fel fotót a kész munkáról.</p>
+        <div class="card-actions"><a class="btn btn-ghost" href="#7"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V4"/><path d="M4 4h12l-2 4 2 4H4"/></svg>Probléma van</a></div>
+        <p class="muted small">A mester e-mailt kapott. Ha ő is igazolja, a munka lezárul, és értékelheted.</p>
+      </section>
+      <section class="job-close" aria-labelledby="lezaras-4" data-state="4">
+        <h2 class="section-title" id="lezaras-4">A munka lezárása</h2>
+        <p class="muted">Mindketten igazoltátok, a munka lezárva.</p>
+        <dl class="detail-list">
+          <dt>Mester</dt><dd><span class="badge badge-accepted">Kész</span> 2026. december 16. 15:20</dd>
+          <dt>Te</dt><dd><span class="badge badge-accepted">Kész</span> 2026. december 16. 15:40</dd>
+        </dl>
+        <div class="gallery-head"><span class="label"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>A kész munka fotói · 2 kép</span><span class="muted small">Kattints egy képre a nagyításhoz, lapozni nyilakkal vagy húzással lehet.</span></div>
+      <div class="gallery" data-gallery><figure class="gallery-item"><a href="../listings/demo_images/villanyora.jpg" data-gallery-item><img src="../listings/demo_images/villanyora.jpg" alt="1. fotó a kész munkáról: az új biztosítéktábla" loading="lazy"></a></figure><figure class="gallery-item"><a href="../listings/demo_images/konnektor.jpg" data-gallery-item><img src="../listings/demo_images/konnektor.jpg" alt="2. fotó a kész munkáról: a konyhai konnektor" loading="lazy"></a></figure></div>
+        <div class="card-actions"><a class="btn btn-primary" href="ertekeles.html#1">Értékelés</a></div>
+      </section>
+      <section class="job-close" aria-labelledby="lezaras-5" data-state="5">
+        <h2 class="section-title" id="lezaras-5">A munka lezárása</h2>
+        <p class="muted">Mindketten igazoltátok, a munka lezárva.</p>
+        <dl class="detail-list">
+          <dt>Mester</dt><dd><span class="badge badge-accepted">Kész</span> 2026. december 16. 15:20</dd>
+          <dt>Te</dt><dd><span class="badge badge-accepted">Kész</span> 2026. december 16. 15:40</dd>
+        </dl>
+        <div class="gallery-head"><span class="label"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>A kész munka fotói · 2 kép</span><span class="muted small">Kattints egy képre a nagyításhoz, lapozni nyilakkal vagy húzással lehet.</span></div>
+      <div class="gallery" data-gallery><figure class="gallery-item"><a href="../listings/demo_images/villanyora.jpg" data-gallery-item><img src="../listings/demo_images/villanyora.jpg" alt="1. fotó a kész munkáról: az új biztosítéktábla" loading="lazy"></a></figure><figure class="gallery-item"><a href="../listings/demo_images/konnektor.jpg" data-gallery-item><img src="../listings/demo_images/konnektor.jpg" alt="2. fotó a kész munkáról: a konyhai konnektor" loading="lazy"></a></figure></div>
+        <div class="card-actions"><a class="btn btn-ghost" href="ertekeles.html#4">Értékelés szerkesztése</a></div>
+        <p class="my-rating">Az értékelésed: <span class="stars" aria-hidden="true">★★★★★</span> <span class="sr-only">5 csillag</span> „Gyorsan kijött, megtalálta a hibát, és utána mindent összetakarított. Csak ajánlani tudom.”</p>
+      </section>
+      <section class="job-close" aria-labelledby="lezaras-6" data-state="6">
+        <h2 class="section-title" id="lezaras-6">A munka lezárása</h2>
+        <p class="muted">Mindketten igazoltátok, a munka lezárva.</p>
+        <dl class="detail-list">
+          <dt>Mester</dt><dd><span class="badge badge-accepted">Kész</span> 2026. december 16. 15:20</dd>
+          <dt>Te</dt><dd><span class="badge badge-accepted">Kész</span> 2026. december 16. 15:40</dd>
+        </dl>
+        <div class="gallery-head"><span class="label"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>A kész munka fotói · 2 kép</span><span class="muted small">Kattints egy képre a nagyításhoz, lapozni nyilakkal vagy húzással lehet.</span></div>
+      <div class="gallery" data-gallery><figure class="gallery-item"><a href="../listings/demo_images/villanyora.jpg" data-gallery-item><img src="../listings/demo_images/villanyora.jpg" alt="1. fotó a kész munkáról: az új biztosítéktábla" loading="lazy"></a></figure><figure class="gallery-item"><a href="../listings/demo_images/konnektor.jpg" data-gallery-item><img src="../listings/demo_images/konnektor.jpg" alt="2. fotó a kész munkáról: a konyhai konnektor" loading="lazy"></a></figure></div>
+        <p class="my-rating">Az értékelésed: <span class="stars" aria-hidden="true">★★★★★</span> <span class="sr-only">5 csillag</span> „Gyorsan kijött, megtalálta a hibát, és utána mindent összetakarított. Csak ajánlani tudom.”</p>
+      </section>
+      <div data-state="7">
+        <p class="dispute-note" role="status">Panaszt tettél erre a munkára. Az ügyfélszolgálat megvizsgálja; amíg nem döntenek, a munka nem zárható le. <a href="#">A hibajegyed</a></p>
+      </div>
+      <h2 class="section-title">A hirdetés</h2>
+      <div class="gallery-head"><span class="label"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-5-5L5 21"/></svg>1 kép</span><span class="muted small">Kattints egy képre a nagyításhoz, lapozni nyilakkal vagy húzással lehet.</span></div>
+      <div class="gallery" data-gallery><figure class="gallery-item"><a href="../listings/demo_images/biztositek.jpg" data-gallery-item><img src="../listings/demo_images/biztositek.jpg" alt="1. kép a hirdetéshez: Kiégett a konyhai biztosíték" loading="lazy"></a></figure></div>
+      <p class="ad-desc">A konyhában leold a biztosíték, ha a vízforralót és a mikrót egyszerre használjuk.</p>
+      <dl class="ad-meta cat-villanyszerelo">
+        <div><dt class="trade-label">Szakma</dt><dd>Villanyszerelő</dd></div>
+        <div><dt class="eyebrow">Hol</dt><dd>Szabadka</dd></div>
+        <div><dt class="eyebrow">Állapot</dt><dd><span class="badge badge-progress" data-state="1 2 3 7">Folyamatban</span><span class="badge badge-closed" data-state="4 5 6">Lezárva</span></dd></div>
+        <div><dt class="eyebrow">Időpont</dt><dd>2026. december 16. 10:00</dd></div>
+        <div data-state="7"><dt class="eyebrow">Munka</dt><dd><span class="badge badge-disputed">Vitatott</span></dd></div>
+      </dl>
+    </div>
+  </div>
+  </main>
+  <footer class="site-footer">© 2026 FixMyHome · Vajdaság · <a href="harmadik-sprint.html">3. sprint tervei</a></footer>
+  <script src="../static/js/fixmyhome.js" defer></script>
+  <script src="s3.js" defer></script>
+</body>
+</html>

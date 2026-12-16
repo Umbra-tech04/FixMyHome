@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kész a munka – FixMyHome (3. sprint terv)</title>
+<link rel="stylesheet" href="../static/vendor/fonts.css">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../static/css/base.css">
+<link rel="stylesheet" href="s3.css">
+</head>
+<body data-states="Üres|Hiba: nincs fotó">
+  <aside class="sb" aria-label="Oldalsáv">
+    <div class="sb-top">
+      <a class="logo" href="#"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/><path d="m14.5 12.5-4.8 4.8a1.2 1.2 0 0 1-1.7-1.7l4.8-4.8a2.6 2.6 0 0 1 3.4-3.2l-1.6 1.6.5 1.2 1.2.5 1.6-1.6a2.6 2.6 0 0 1-3.4 3.2"/></svg><span>FixMy<b>Home</b></span></a>
+      <button type="button" class="sb-toggle" aria-expanded="false" aria-controls="sb-menu">Menü</button>
+    </div>
+    <div class="sb-menu" id="sb-menu">
+      <nav class="sb-nav" aria-label="Főmenü">
+          <a href="#"><span>Hirdetések</span></a>
+          <a href="#" aria-current="page"><span>Munkáim</span></a>
+          <a href="#"><span>Naptár</span></a>
+          <a href="#"><span>Szolgáltatásaim</span></a>
+          <a href="#"><span>Referenciáim</span></a>
+          <a href="#"><span>Segítség / hibajelentés</span></a>
+      </nav>
+      <div class="sb-foot">
+          <div class="sb-profile"><span class="avatar " style="--av:#1565C0" aria-hidden="true">KP</span><span><b>Kovács Péter</b><small>Mester</small></span></div>
+          <div class="sb-links">
+            <a href="#"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Saját profil</a>
+            <a href="#"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg>Saját hibajegyeim</a>
+            <form method="post" action="#"><button type="submit">Kilépés</button></form>
+          </div>
+        <form class="sb-lang" method="post" action="#" aria-label="Nyelv">
+          <input type="hidden" name="next" value="/hirdetes/12/">
+          <button type="submit" name="language" value="hu" lang="hu" title="Magyar" aria-pressed="true">HU</button><button type="submit" name="language" value="sr-latn" lang="sr-latn" title="Srpski" aria-pressed="false">SR</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+  <main class="v2-main">
+<div class="page-head"><div>
+    <p class="eyebrow"><a href="munkaim.html">← Munkáim</a> · Villanyszerelő</p>
+    <h1 class="page-title">Kész a munka</h1>
+    <p class="page-lead">Lámpák cseréje az irodában · Második Felhasználó. Fotózd le a kész munkát: a hirdető ez alapján igazolja, és a képek a korábbi munkáid közé kerülnek az adatlapodon.</p>
+  </div></div>
+  <form class="form card" method="get" action="munkaim.html" novalidate data-state="1">
+      <div class="form-field">
+        <span class="label">Fotók a kész munkáról <span class="muted small">(legalább 1, legfeljebb 10)</span></span>
+        <label class="dropzone" for="photos-1"><strong>Fotózd le, vagy húzd ide a képeket</strong>Telefonon választhatsz: kamera vagy galéria</label>
+        <input type="file" id="photos-1" name="photos" accept="image/*" multiple hidden data-preview>
+        <span class="hint">JPG, PNG, WebP vagy GIF, képenként legfeljebb 5 MB. A nagy képeket a szerver kicsinyíti.</span>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Kész, befejeztem</button>
+        <a class="btn btn-ghost" href="munkaim.html">Mégse</a>
+      </div>
+      <p class="muted small">A hirdető e-mailt kap. A munka akkor zárul le, ha ő is igazolja; addig a fotókat ő is látja a hirdetésnél.</p>
+    </form>
+  <form class="form card" method="get" action="munkaim.html" novalidate data-state="2">
+      <div class="form-field has-error">
+        <span class="label">Fotók a kész munkáról <span class="muted small">(legalább 1, legfeljebb 10)</span></span>
+        <label class="dropzone" for="photos-2"><strong>Fotózd le, vagy húzd ide a képeket</strong>Telefonon választhatsz: kamera vagy galéria</label>
+        <input type="file" id="photos-2" name="photos" accept="image/*" multiple hidden data-preview>
+        <span class="hint">JPG, PNG, WebP vagy GIF, képenként legfeljebb 5 MB. A nagy képeket a szerver kicsinyíti.</span><p class="field-error" role="alert">Legalább egy fotót tölts fel a kész munkáról.</p>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Kész, befejeztem</button>
+        <a class="btn btn-ghost" href="munkaim.html">Mégse</a>
+      </div>
+      <p class="muted small">A hirdető e-mailt kap. A munka akkor zárul le, ha ő is igazolja; addig a fotókat ő is látja a hirdetésnél.</p>
+    </form>
+  </main>
+  <footer class="site-footer">© 2026 FixMyHome · Vajdaság · <a href="harmadik-sprint.html">3. sprint tervei</a></footer>
+  <script src="../static/js/fixmyhome.js" defer></script>
+  <script src="s3.js" defer></script>
+</body>
+</html>

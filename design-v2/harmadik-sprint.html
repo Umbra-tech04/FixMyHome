@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>A 3. sprint képernyőtervei – FixMyHome (3. sprint terv)</title>
+<link rel="stylesheet" href="../static/vendor/fonts.css">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../static/css/base.css">
+<link rel="stylesheet" href="s3.css">
+</head>
+<body class="mock-doc">
+  <main class="v2-main">
+<div class="page-head"><div>
+    <p class="eyebrow">#100 · Norbi · Terv a csapatnak</p>
+    <h1 class="page-title">3. sprint tervei</h1>
+    <p class="page-lead">A kész munka fotói, a „Kész” igazolás mindkét félnek, a panasz, az értékelés csillagokkal és a hibajegyek. Gépen és telefonon is ugyanaz az oldal: a valódi <code>static/css/base.css</code>-t használja, ezért pont úgy néz ki, mint az app.</p>
+  </div></div>
+  <p class="mock-note">Megnyitás: a repó gyökeréből <code>python -m http.server 8090</code>, majd <code>http://127.0.0.1:8090/design-v2/harmadik-sprint.html</code> (vagy egyszerűen dupla kattintás a fájlra). Telefonos nézet: a böngésző fejlesztői eszközeiben 360–390 px.</p>
+  <h2 class="section-title">Új képernyők</h2>
+  <ul class="card-list">
+    <li class="card">
+      <p class="eyebrow">#101 · megépítve: feature/norbi-ertekeles</p>
+      <h3>Értékelés írása csillagokkal</h3>
+      <p>A már megépített #101 (<code>rate_job.html</code>) jelölésével: 1–5 csillag és nem kötelező vélemény 500 karakterig, számlálóval. Külön oldal, mint a „Probléma van”.</p>
+      <p class="muted small">Állapotok (jobb alul a „Terv · állapot” választóval): üres, kitöltve, hiba (nincs csillag), szerkesztés 48 órán belül</p>
+      <div class="card-actions"><a class="btn btn-primary btn-sm" href="ertekeles.html">Megnyitom</a></div>
+    </li>
+    <li class="card">
+      <p class="eyebrow">#87, #31, #90, #101 · a hirdetés oldala</p>
+      <h3>A munka lezárása a hirdetőnél</h3>
+      <p>A teendő a hirdetés tetejére kerül: „A munka lezárása” blokk mutatja, ki igazolta már, a kész munka fotóit, és a „Kész, elfogadom” / „Probléma van” gombot. Lezárás után ugyanitt jön az értékelés.</p>
+      <p class="muted small">Állapotok (jobb alul a „Terv · állapot” választóval): a mester dolgozik, a mester kész (fotók), te igazoltad, lezárva: értékelhető, értékelve (módosítható / végleges), vitatott</p>
+      <div class="card-actions"><a class="btn btn-primary btn-sm" href="hirdetes-lezaras.html">Megnyitom</a></div>
+    </li>
+    <li class="card">
+      <p class="eyebrow">#31 + #87 · Filip</p>
+      <h3>Kész a munka (mester)</h3>
+      <p>Fotó és igazolás egy lépésben: legalább 1 fotó, telefonon kamera vagy galéria. A meglévő képfeltöltő (előnézet, lapozás, kicsinyítés) működik a tervben is: próbáld ki.</p>
+      <p class="muted small">Állapotok (jobb alul a „Terv · állapot” választóval): üres, hiba (nincs fotó)</p>
+      <div class="card-actions"><a class="btn btn-primary btn-sm" href="munka-kesz.html">Megnyitom</a></div>
+    </li>
+    <li class="card">
+      <p class="eyebrow">#87, #90 · mester</p>
+      <h3>Munkáim az új állapotokkal</h3>
+      <p>A Folyamatban lévő munkán a „Kész a munka” gomb vezet a fenti oldalra.</p>
+      <p class="muted small">Állapotok (jobb alul a „Terv · állapot” választóval): egy oldalon: folyamatban (Kész a munka gomb), igazoltad és várakozik, vitatott, lezárva a kapott csillaggal</p>
+      <div class="card-actions"><a class="btn btn-primary btn-sm" href="munkaim.html">Megnyitom</a></div>
+    </li>
+  </ul>
+  <h2 class="section-title">Ami már kész a mainben: a terv ezt követi</h2>
+  <p>Ezeket nem rajzoltam újra; a fenti képernyők ugyanazokat az elemeket használják (jelvények, <code>.dispute-note</code>, <code>.rating-list</code>). Bemutató adatok: <code>python manage.py seed_demo</code>, jelszó <code>test1234</code>.</p>
+  <ul>
+    <li><b>Panasz („Probléma van”)</b> · <code>/hirdetes/8/panasz/</code> · <span class="muted">felhasznalo@ · Sasa #90</span></li>
+    <li><b>Saját hibajegyeim, hibajegy részletei</b> · <code>/hibajegyek/, /hibajegyek/1/</code> · <span class="muted">felhasznalo@ · Sasa #115</span></li>
+    <li><b>Ügyfélszolgálat: hibajegyek szűrővel, állapotváltás, válasz</b> · <code>/ugyfelszolgalat/hibajegyek/</code> · <span class="muted">ugyfelszolgalat@ · Sasa #115, Adrian #116</span></li>
+    <li><b>Értékelések megjelenítése</b> · <code>/mester/3/ (Értékelések, Korábbi munkák), /mesterek/ (★ átlag)</code> · <span class="muted">felhasznalo@</span></li>
+  </ul>
+  <h2 class="section-title">Döntések a tervben</h2>
+  <ol>
+    <li><b>Csillagok (#101, megépítve):</b> natív rádiógombok JS nélkül (<code>fieldset.star-input</code> &gt; <code>.star-input-row</code>, a radio a címke előtt). Billentyűzet: Tab a csoportba, nyilak; a fókuszkeret <code>:focus</code>, mert a WebKit nyílbillentyűre leveszi a <code>:focus-visible</code>-t. A CSS a #101 <code>base.css</code>-éből: amíg a #101 nincs a mainben, a terv a <code>design-v2/s3.css</code>-ből tölti.</li>
+    <li><b>Számláló (#101):</b> „13 / 500 karakter”: a szöveget a szerver írja (JS nélkül és szerbül is jó), a <code>fixmyhome.js</code> <code>initCounters</code>-e csak a számot frissíti (<code>output[data-counter-for]</code>). A vélemény nem kötelező.</li>
+    <li><b>Az „Értékelés” gomb (#101)</b> csak lezárt munkánál látszik, a hirdetés gombsorában; 48 órán belül btn-ghost „Értékelés szerkesztése”, alatta „Az értékelésed: ★★★★★ „…””. A tervben ez a „A munka lezárása” blokk gombsora.</li>
+    <li><b>Kétoldalú lezárás:</b> bármelyik fél igazolhat elsőként; mindkét fél állapota jelvénnyel látszik. A hirdető „Kész, elfogadom” gombja a mostani „Lezárás” helyére jön, megerősítő ablakkal.</li>
+    <li><b>Mester:</b> a „Kész a munka” oldal egyben tölti fel a fotókat és igazol. A meglévő <code>MultipleImageField</code> kell hozzá (<code>accept="image/*"</code>): telefonon így a kamera és a galéria is választható. <code>capture</code> attribútum ne legyen, mert az csak a kamerát engedné.</li>
+    <li><b>Panasz:</b> a meglévő „Probléma van” a lezárás blokkba kerül; vitatott munkánál a „Kész” gomb eltűnik, és a meglévő <code>.dispute-note</code> látszik.</li>
+    <li><b>Telefon:</b> nincs új mobil szabály, minden a <code>base.css</code> meglévő elrendezése. Ellenőrizve 390 px-en (Chromium, WebKit) és 1280 px-en: nincs kilógás, minden gomb legalább 44 px.</li>
+  </ol>
+  <h2 class="section-title">Nyitott kérdések a csapatnak</h2>
+  <ol>
+    <li>Tehet-e panaszt a hirdető, miután ő már igazolta a munkát, de a mester még nem? (A tervben: igen, a „Probléma van” addig marad, amíg a munka nincs lezárva.)</li>
+    <li>Tölthet-e a mester még fotót, miután igazolt? (A tervben: nem.)</li>
+    <li>Ha a hirdető napokig nem igazol, záruljon-e le a munka magától? (Nincs a kártyákon, a tervben nincs.)</li>
+    <li>A mester adatlapján a „Korábbi munkák”-nál a kész munka fotója látszódjon a hirdetés képe helyett? (#31 szerint igen.)</li>
+  </ol>
+  </main>
+  <footer class="site-footer">© 2026 FixMyHome · Vajdaság · <a href="harmadik-sprint.html">3. sprint tervei</a></footer>
+  <script src="../static/js/fixmyhome.js" defer></script>
+  <script src="s3.js" defer></script>
+</body>
+</html>

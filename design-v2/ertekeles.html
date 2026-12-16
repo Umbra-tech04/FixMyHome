@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Értékelés – FixMyHome (3. sprint terv)</title>
+<link rel="stylesheet" href="../static/vendor/fonts.css">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../static/css/base.css">
+<link rel="stylesheet" href="s3.css">
+</head>
+<body data-states="Üres|Kitöltve|Hiba: nincs csillag|Szerkesztés 48 órán belül">
+  <aside class="sb" aria-label="Oldalsáv">
+    <div class="sb-top">
+      <a class="logo" href="#"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/><path d="m14.5 12.5-4.8 4.8a1.2 1.2 0 0 1-1.7-1.7l4.8-4.8a2.6 2.6 0 0 1 3.4-3.2l-1.6 1.6.5 1.2 1.2.5 1.6-1.6a2.6 2.6 0 0 1-3.4 3.2"/></svg><span>FixMy<b>Home</b></span></a>
+      <button type="button" class="sb-toggle" aria-expanded="false" aria-controls="sb-menu">Menü</button>
+    </div>
+    <div class="sb-menu" id="sb-menu">
+      <nav class="sb-nav" aria-label="Főmenü">
+          <a href="#"><span>Mesterek</span></a>
+          <a href="#" aria-current="page"><span>Hirdetéseim</span></a>
+          <a href="#"><span>Segítség / hibajelentés</span></a>
+      </nav>
+        <div class="sb-cta"><a class="btn btn-primary btn-block btn-sm" href="#">Hirdetés feladása</a></div>
+      <div class="sb-foot">
+          <div class="sb-profile"><span class="avatar " style="--av:#8A5A00" aria-hidden="true">TF</span><span><b>Teszt Felhasználó</b><small>Felhasználó</small></span></div>
+          <div class="sb-links">
+            <a href="#"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Saját profil</a>
+            <a href="#"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg>Saját hibajegyeim</a>
+            <form method="post" action="#"><button type="submit">Kilépés</button></form>
+          </div>
+        <form class="sb-lang" method="post" action="#" aria-label="Nyelv">
+          <input type="hidden" name="next" value="/hirdetes/9/">
+          <button type="submit" name="language" value="hu" lang="hu" title="Magyar" aria-pressed="true">HU</button><button type="submit" name="language" value="sr-latn" lang="sr-latn" title="Srpski" aria-pressed="false">SR</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+  <main class="v2-main">
+<div class="page-head"><div>
+    <p class="eyebrow"><a href="hirdetes-lezaras.html#4">← Kiégett a konyhai biztosíték</a></p>
+    <h1 class="page-title" data-state="1 2 3">Értékelés</h1>
+    <h1 class="page-title" data-state="4">Értékelés szerkesztése</h1>
+    <p class="page-lead" data-state="1 2 3">Milyen volt a munka <strong>Kovács Péter</strong> mesterrel? Elküldés után 48 óráig módosíthatod.</p>
+    <p class="page-lead" data-state="4">Milyen volt a munka <strong>Kovács Péter</strong> mesterrel? Eddig módosíthatod: <strong>2026. december 18. 15:40</strong>.</p>
+  </div></div>
+  <form class="form card" method="get" action="hirdetes-lezaras.html#5" novalidate data-state="1">
+      <fieldset class="form-field star-input">
+        <legend class="label">Hány csillagot adsz?</legend>
+        <div class="star-input-row"><input type="radio" name="stars" value="1" required id="s1_stars_0"><label for="s1_stars_0"><span aria-hidden="true">★</span><span class="sr-only">1 csillag</span></label><input type="radio" name="stars" value="2" required id="s1_stars_1"><label for="s1_stars_1"><span aria-hidden="true">★</span><span class="sr-only">2 csillag</span></label><input type="radio" name="stars" value="3" required id="s1_stars_2"><label for="s1_stars_2"><span aria-hidden="true">★</span><span class="sr-only">3 csillag</span></label><input type="radio" name="stars" value="4" required id="s1_stars_3"><label for="s1_stars_3"><span aria-hidden="true">★</span><span class="sr-only">4 csillag</span></label><input type="radio" name="stars" value="5" required id="s1_stars_4"><label for="s1_stars_4"><span aria-hidden="true">★</span><span class="sr-only">5 csillag</span></label></div>
+      </fieldset>
+      <div class="form-field">
+        <label for="comment-1">Vélemény a mesterről <span class="muted small">(nem kötelező)</span></label>
+        <textarea name="comment" cols="40" rows="4" maxlength="500" id="comment-1"></textarea>
+        <span class="hint"><output data-counter-for="comment-1">0</output> / 500 karakter</span>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Értékelés elküldése</button>
+        <a class="btn btn-ghost" href="hirdetes-lezaras.html#4">Mégse</a>
+      </div>
+    </form>
+  <form class="form card" method="get" action="hirdetes-lezaras.html#5" novalidate data-state="2">
+      <fieldset class="form-field star-input">
+        <legend class="label">Hány csillagot adsz?</legend>
+        <div class="star-input-row"><input type="radio" name="stars" value="1" required id="s2_stars_0"><label for="s2_stars_0"><span aria-hidden="true">★</span><span class="sr-only">1 csillag</span></label><input type="radio" name="stars" value="2" required id="s2_stars_1"><label for="s2_stars_1"><span aria-hidden="true">★</span><span class="sr-only">2 csillag</span></label><input type="radio" name="stars" value="3" required id="s2_stars_2"><label for="s2_stars_2"><span aria-hidden="true">★</span><span class="sr-only">3 csillag</span></label><input type="radio" name="stars" value="4" required id="s2_stars_3" checked><label for="s2_stars_3"><span aria-hidden="true">★</span><span class="sr-only">4 csillag</span></label><input type="radio" name="stars" value="5" required id="s2_stars_4"><label for="s2_stars_4"><span aria-hidden="true">★</span><span class="sr-only">5 csillag</span></label></div>
+      </fieldset>
+      <div class="form-field">
+        <label for="comment-2">Vélemény a mesterről <span class="muted small">(nem kötelező)</span></label>
+        <textarea name="comment" cols="40" rows="4" maxlength="500" id="comment-2">Gyorsan kijött, megtalálta a hibát, és utána mindent összetakarított. Csak ajánlani tudom.</textarea>
+        <span class="hint"><output data-counter-for="comment-2">90</output> / 500 karakter</span>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Értékelés elküldése</button>
+        <a class="btn btn-ghost" href="hirdetes-lezaras.html#4">Mégse</a>
+      </div>
+    </form>
+  <form class="form card" method="get" action="hirdetes-lezaras.html#5" novalidate data-state="3">
+      <fieldset class="form-field star-input has-error">
+        <legend class="label">Hány csillagot adsz?</legend>
+        <div class="star-input-row"><input type="radio" name="stars" value="1" required id="s3_stars_0"><label for="s3_stars_0"><span aria-hidden="true">★</span><span class="sr-only">1 csillag</span></label><input type="radio" name="stars" value="2" required id="s3_stars_1"><label for="s3_stars_1"><span aria-hidden="true">★</span><span class="sr-only">2 csillag</span></label><input type="radio" name="stars" value="3" required id="s3_stars_2"><label for="s3_stars_2"><span aria-hidden="true">★</span><span class="sr-only">3 csillag</span></label><input type="radio" name="stars" value="4" required id="s3_stars_3"><label for="s3_stars_3"><span aria-hidden="true">★</span><span class="sr-only">4 csillag</span></label><input type="radio" name="stars" value="5" required id="s3_stars_4"><label for="s3_stars_4"><span aria-hidden="true">★</span><span class="sr-only">5 csillag</span></label></div><p class="field-error" role="alert">Válaszd ki, hány csillagot adsz.</p>
+      </fieldset>
+      <div class="form-field">
+        <label for="comment-3">Vélemény a mesterről <span class="muted small">(nem kötelező)</span></label>
+        <textarea name="comment" cols="40" rows="4" maxlength="500" id="comment-3"></textarea>
+        <span class="hint"><output data-counter-for="comment-3">0</output> / 500 karakter</span>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Értékelés elküldése</button>
+        <a class="btn btn-ghost" href="hirdetes-lezaras.html#4">Mégse</a>
+      </div>
+    </form>
+  <form class="form card" method="get" action="hirdetes-lezaras.html#5" novalidate data-state="4">
+      <fieldset class="form-field star-input">
+        <legend class="label">Hány csillagot adsz?</legend>
+        <div class="star-input-row"><input type="radio" name="stars" value="1" required id="s4_stars_0"><label for="s4_stars_0"><span aria-hidden="true">★</span><span class="sr-only">1 csillag</span></label><input type="radio" name="stars" value="2" required id="s4_stars_1"><label for="s4_stars_1"><span aria-hidden="true">★</span><span class="sr-only">2 csillag</span></label><input type="radio" name="stars" value="3" required id="s4_stars_2"><label for="s4_stars_2"><span aria-hidden="true">★</span><span class="sr-only">3 csillag</span></label><input type="radio" name="stars" value="4" required id="s4_stars_3"><label for="s4_stars_3"><span aria-hidden="true">★</span><span class="sr-only">4 csillag</span></label><input type="radio" name="stars" value="5" required id="s4_stars_4" checked><label for="s4_stars_4"><span aria-hidden="true">★</span><span class="sr-only">5 csillag</span></label></div>
+      </fieldset>
+      <div class="form-field">
+        <label for="comment-4">Vélemény a mesterről <span class="muted small">(nem kötelező)</span></label>
+        <textarea name="comment" cols="40" rows="4" maxlength="500" id="comment-4">Gyorsan kijött, megtalálta a hibát, és utána mindent összetakarított. Csak ajánlani tudom.</textarea>
+        <span class="hint"><output data-counter-for="comment-4">90</output> / 500 karakter</span>
+      </div>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary">Mentés</button>
+        <a class="btn btn-ghost" href="hirdetes-lezaras.html#5">Mégse</a>
+      </div>
+    </form>
+  </main>
+  <footer class="site-footer">© 2026 FixMyHome · Vajdaság · <a href="harmadik-sprint.html">3. sprint tervei</a></footer>
+  <script src="../static/js/fixmyhome.js" defer></script>
+  <script src="s3.js" defer></script>
+</body>
+</html>

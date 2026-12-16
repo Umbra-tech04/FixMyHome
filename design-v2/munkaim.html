@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Munkáim – FixMyHome (3. sprint terv)</title>
+<link rel="stylesheet" href="../static/vendor/fonts.css">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../static/css/base.css">
+<link rel="stylesheet" href="s3.css">
+</head>
+<body>
+  <aside class="sb" aria-label="Oldalsáv">
+    <div class="sb-top">
+      <a class="logo" href="#"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h14V10"/><path d="m14.5 12.5-4.8 4.8a1.2 1.2 0 0 1-1.7-1.7l4.8-4.8a2.6 2.6 0 0 1 3.4-3.2l-1.6 1.6.5 1.2 1.2.5 1.6-1.6a2.6 2.6 0 0 1-3.4 3.2"/></svg><span>FixMy<b>Home</b></span></a>
+      <button type="button" class="sb-toggle" aria-expanded="false" aria-controls="sb-menu">Menü</button>
+    </div>
+    <div class="sb-menu" id="sb-menu">
+      <nav class="sb-nav" aria-label="Főmenü">
+          <a href="#"><span>Hirdetések</span></a>
+          <a href="#" aria-current="page"><span>Munkáim</span></a>
+          <a href="#"><span>Naptár</span></a>
+          <a href="#"><span>Szolgáltatásaim</span></a>
+          <a href="#"><span>Referenciáim</span></a>
+          <a href="#"><span>Segítség / hibajelentés</span></a>
+      </nav>
+      <div class="sb-foot">
+          <div class="sb-profile"><span class="avatar " style="--av:#1565C0" aria-hidden="true">KP</span><span><b>Kovács Péter</b><small>Mester</small></span></div>
+          <div class="sb-links">
+            <a href="#"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg>Saját profil</a>
+            <a href="#"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v6a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-6z"/></svg>Saját hibajegyeim</a>
+            <form method="post" action="#"><button type="submit">Kilépés</button></form>
+          </div>
+        <form class="sb-lang" method="post" action="#" aria-label="Nyelv">
+          <input type="hidden" name="next" value="/hirdetes/12/">
+          <button type="submit" name="language" value="hu" lang="hu" title="Magyar" aria-pressed="true">HU</button><button type="submit" name="language" value="sr-latn" lang="sr-latn" title="Srpski" aria-pressed="false">SR</button>
+        </form>
+      </div>
+    </div>
+  </aside>
+  <main class="v2-main">
+<div class="page-head"><div><p class="eyebrow">Mester · Elvállalt munkák</p><h1 class="page-title">Munkáim</h1><p class="page-lead">Azok a munkák, amelyekre a hirdető téged választott.</p></div></div>
+  <div class="m-filters" role="group" aria-label="Szűrés állapot szerint">
+    <a href="#" aria-current="true">Mind</a><a href="#">Elvállalva</a><a href="#">Folyamatban</a><a href="#">Lezárva</a>
+    <span class="count">4 munka</span>
+  </div>
+  <ul class="card-list">
+<li class="card hoverable ad-card cat-villanyszerelo">
+  <div class="ad-card-head">
+    <span class="trade-icon" aria-hidden="true"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg></span>
+    <div><span class="trade-label">Villanyszerelő</span><h3 class="ad-card-title">Lámpák cseréje az irodában</h3></div>
+  </div>
+  <p class="card-desc">Hat régi fénycsőlámpa cseréje LED panelekre egy kis irodában.</p>
+  <dl class="ad-facts">
+    <div><dt>Hol</dt><dd><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Szabadka</span></dd></div>
+    <div><dt>Hirdető</dt><dd><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Második Felhasználó</span></dd></div>
+    <div class="wide"><dt>Időpont</dt><dd><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>2026. december 16. 09:00</span></dd></div>
+  </dl>
+  <div class="card-actions"><span class="badge badge-progress">Folyamatban</span><a class="btn btn-primary btn-sm" href="munka-kesz.html"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>Kész a munka</a><a class="btn btn-secondary btn-sm" href="#">Megnézem</a></div>
+</li>
+<li class="card hoverable ad-card cat-villanyszerelo">
+  <div class="ad-card-head">
+    <span class="trade-icon" aria-hidden="true"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg></span>
+    <div><span class="trade-label">Villanyszerelő</span><h3 class="ad-card-title">Kábelezés a garázsban</h3></div>
+  </div>
+  <p class="card-desc">Új áramkör a garázsba: két konnektor és egy lámpa.</p>
+  <dl class="ad-facts">
+    <div><dt>Hol</dt><dd><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Szabadka</span></dd></div>
+    <div><dt>Hirdető</dt><dd><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Második Felhasználó</span></dd></div>
+    <div class="wide"><dt>Időpont</dt><dd><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>2026. december 15. 14:00</span></dd></div>
+  </dl>
+  <p class="muted small"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg> Igazoltad: kész (december 16., 15:20). A hirdető még nem igazolta.</p>
+  <div class="card-actions"><span class="badge badge-progress">Folyamatban</span><a class="btn btn-secondary btn-sm" href="#">Megnézem</a></div>
+</li>
+<li class="card hoverable ad-card cat-villanyszerelo">
+  <div class="ad-card-head">
+    <span class="trade-icon" aria-hidden="true"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg></span>
+    <div><span class="trade-label">Villanyszerelő</span><h3 class="ad-card-title">Kiégett a konyhai biztosíték</h3></div>
+  </div>
+  <p class="card-desc">A konyhában leold a biztosíték, ha a vízforralót és a mikrót egyszerre használjuk.</p>
+  <dl class="ad-facts">
+    <div><dt>Hol</dt><dd><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Szabadka</span></dd></div>
+    <div><dt>Hirdető</dt><dd><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Teszt Felhasználó</span></dd></div>
+    <div class="wide"><dt>Időpont</dt><dd><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>2026. december 14. 10:00</span></dd></div>
+  </dl>
+  <p class="muted small">A hirdető panaszt tett. Az ügyfélszolgálat megvizsgálja, és e-mailben értesít.</p>
+  <div class="card-actions"><span class="badge badge-disputed">Vitatott</span><a class="btn btn-secondary btn-sm" href="#">Megnézem</a></div>
+</li>
+<li class="card hoverable ad-card cat-villanyszerelo">
+  <div class="ad-card-head">
+    <span class="trade-icon" aria-hidden="true"><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/></svg></span>
+    <div><span class="trade-label">Villanyszerelő</span><h3 class="ad-card-title">Villanyóra-szekrény cseréje</h3></div>
+  </div>
+  <p class="card-desc">Régi, rozsdás mérőszekrény cseréje az előírások szerint.</p>
+  <dl class="ad-facts">
+    <div><dt>Hol</dt><dd><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Szabadka</span></dd></div>
+    <div><dt>Hirdető</dt><dd><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span>Teszt Felhasználó</span></dd></div>
+    <div class="wide"><dt>Időpont</dt><dd><svg class="icon " viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>2026. december 14. 08:00</span></dd></div>
+  </dl>
+  <div class="card-actions"><span class="badge badge-closed">Lezárva</span><span class="rating" title="A hirdető értékelése"><b aria-hidden="true">★</b> 5 <span class="muted">· értékelés</span></span><a class="btn btn-secondary btn-sm" href="#">Megnézem</a></div>
+</li>
+  </ul>
+  </main>
+  <footer class="site-footer">© 2026 FixMyHome · Vajdaság · <a href="harmadik-sprint.html">3. sprint tervei</a></footer>
+  <script src="../static/js/fixmyhome.js" defer></script>
+  <script src="s3.js" defer></script>
+</body>
+</html>
