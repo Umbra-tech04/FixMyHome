@@ -6,7 +6,10 @@
 #   1. Settings → Pages → Build and deployment → Source: "GitHub Actions".
 #   2. Settings → Secrets and variables → Actions → New repository secret
 #      PROJECT_TOKEN = a classic personal access token with only the "read:project" scope.
-#      Without it the page is still built, but from the committed snapshot (no live card moves).
+#      Without it the page is built from the repo's issues and PRs (built-in token): open/closed only, no In progress.
+#
+# Until Pages is enabled the deploy job is skipped (the run stays green, with a notice). The built page is always
+# uploaded as the run artifact "agile-viewer" (Actions → the run → Artifacts), so it can be downloaded and opened.
 name: Agile viewer
 
 on:
@@ -21,6 +24,9 @@ on:
 
 permissions:
   contents: read
+  issues: read # repo-only sync without PROJECT_TOKEN
+  pull-requests: read
+  pages: read # check whether Pages is enabled before deploying
 
 concurrency:
   group: agile-viewer-${{ github.event_name == 'pull_request' && github.ref || 'pages' }}
@@ -29,6 +35,8 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      pages: ${{ steps.pages.outputs.enabled }}
     defaults:
       run:
         working-directory: agile-viewer
@@ -47,13 +55,16 @@ jobs:
       - name: Live data from the GitHub Project
         if: github.event_name != 'pull_request'
         env:
-          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
-          if [ -z "$GH_TOKEN" ]; then
-            echo "::warning::PROJECT_TOKEN secret is not set; building from the committed snapshot."
+          if [ -n "$PROJECT_TOKEN" ]; then
+            GH_TOKEN="$PROJECT_TOKEN" node sync-github.js && exit 0
+            echo "::warning::sync-github.js failed with PROJECT_TOKEN; trying the repo's issues with the built-in token."
           else
-            node sync-github.js || echo "::warning::sync-github.js failed; building from the committed snapshot."
+            echo "::notice::PROJECT_TOKEN secret is not set; reading the repo's issues and PRs with the built-in token (no In progress column moves)."
           fi
+          GH_TOKEN="$GITHUB_TOKEN" node sync-github.js --repo-only || echo "::warning::sync-github.js failed; building from the committed snapshot."
 
       - name: Build
         run: |
@@ -64,13 +75,32 @@ jobs:
             node build.js
           fi
 
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-artifact@v4
+        with:
+          name: agile-viewer
+          path: agile-viewer/dist/index.html
+          retention-days: 14
+
+      - name: Is GitHub Pages enabled?
+        id: pages
         if: github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh api "repos/${GITHUB_REPOSITORY}/pages" --jq .build_type > /dev/null 2>&1; then
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::GitHub Pages is not enabled, so the page is not deployed. The repo owner turns it on once: Settings → Pages → Source: GitHub Actions. Meanwhile download the page from this run's Artifacts (agile-viewer)."
+          fi
+
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.pages.outputs.enabled == 'true'
         with:
           path: agile-viewer/dist
 
   deploy:
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && needs.build.outputs.pages == 'true'
     needs: build
     runs-on: ubuntu-latest
     permissions:
