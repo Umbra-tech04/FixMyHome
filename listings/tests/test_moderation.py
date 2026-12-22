@@ -95,7 +95,8 @@ class SupportBrowsingTests(TestCase):
         self.assertEqual(self.client.get(reverse("listings:nearby_masters")).status_code, 200)
         self.client.post(reverse("listings:save_location"), {"location_text": "Szabadka"})
         response = self.client.get(reverse("listings:nearby_masters"))
-        self.assertContains(response, "<h3>bela</h3>", html=False)
+        self.assertContains(response, 'data-title="bela"')
+        self.assertContains(response, reverse("listings:master_detail", args=[response.context["masters"][0].user_id]))
         self.assertEqual(pins(response), [(str(lat), str(lng))])
         self.assertEqual([str(p.trade) for p in response.context["masters"]], ["Vízszerelő"])
         # Only a customer can ask for an offer: the support's page has no link to the ad form.
