@@ -35,6 +35,50 @@ class JobTestCase(TestCase):
         return Job.objects.create(**{"ad": self.ad, "master": self.master, **fields})
 
 
+class OwnerPhoneTests(JobTestCase):
+    """The master of an unfinished job sees the owner's phone number on the ad page; nobody else does."""
+
+    PHONE = "+381641234567"
+
+    def setUp(self):
+        super().setUp()
+        User.objects.filter(pk=self.owner.pk).update(phone=self.PHONE)
+
+    def page(self, user):
+        self.client.force_login(user)
+        return self.client.get(reverse("listings:ad_detail", args=[self.ad.pk]))
+
+    def test_the_master_of_the_job_sees_it_as_a_call_link(self):
+        for status in (Job.Status.ASSIGNED, Job.Status.IN_PROGRESS, Job.Status.DISPUTED):
+            Job.objects.all().delete()
+            self.make_job(status=status)
+            self.assertContains(self.page(self.master), f'<a href="tel:{self.PHONE}">{self.PHONE}</a>', html=True)
+
+    def test_other_masters_and_the_support_do_not_see_it(self):
+        self.make_job()
+        for user in (make_user("masik@example.com", Role.MASTER), make_user("ugyfel@example.com", Role.SUPPORT)):
+            self.assertNotContains(self.page(user), self.PHONE)
+
+    def test_an_applicant_does_not_see_it_before_being_chosen(self):
+        Ad.objects.filter(pk=self.ad.pk).update(status=Ad.Status.OPEN, chosen_master=None)
+        Application.objects.create(ad=self.ad, master=self.master, message="Ráérek.")
+        self.assertNotContains(self.page(self.master), self.PHONE)
+
+    def test_it_disappears_when_the_job_is_closed(self):
+        self.make_job(status=Job.Status.DONE)
+        self.assertNotContains(self.page(self.master), self.PHONE)
+
+    def test_no_empty_row_without_a_phone_number(self):
+        User.objects.filter(pk=self.owner.pk).update(phone="")
+        self.make_job()
+        self.assertNotContains(self.page(self.master), "tel:")
+
+    def test_the_owner_is_told_before_choosing(self):
+        Ad.objects.filter(pk=self.ad.pk).update(status=Ad.Status.OPEN, chosen_master=None)
+        Application.objects.create(ad=self.ad, master=self.master, message="Ráérek.")
+        self.assertContains(self.page(self.owner), "A kiválasztott mester látni fogja a telefonszámodat.")
+
+
 class JobTransitionTests(JobTestCase):
     def test_new_job_is_assigned_with_no_dates_filled(self):
         job = self.make_job()

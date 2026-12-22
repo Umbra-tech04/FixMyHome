@@ -38,6 +38,8 @@
         {% if job.status == "disputed" and user != ad.owner %}<div><dt class="eyebrow">{% translate "Munka" %}</dt><dd>{% include "listings/_job_badge.html" %}</dd></div>{% endif %}
         {% if user != ad.owner %}
           <div><dt class="eyebrow">{% translate "Hirdető" %}</dt><dd>{{ ad.owner.name }}</dd></div>
+          {# Itt a job csak a munka saját mesterénél van kitöltve: más mester és az ügyfélszolgálat nem látja a számot. #}
+          {% if job and job.status != "done" and ad.owner.phone %}<div><dt class="eyebrow">{% translate "Telefon" %}</dt><dd><a href="tel:{{ ad.owner.phone }}">{{ ad.owner.phone }}</a></dd></div>{% endif %}
           {% if distance is not None %}<div><dt class="eyebrow">{% translate "Távolság" %}</dt><dd>{{ distance|floatformat:1 }} km</dd></div>{% endif %}
         {% endif %}
       </dl>
@@ -184,7 +186,7 @@
               </div>
             {% endif %}
             {% if ad.accepts_applications %}
-              <form method="post" action="{% url 'listings:choose_master' ad.pk application.pk %}" data-confirm="{% blocktranslate with name=application.master.name %}{{ name }} kiválasztása{% endblocktranslate %}" data-confirm-body="{% translate "A többi jelentkezést elutasítjuk, a hirdetés Folyamatban állapotba kerül." %}" data-confirm-ok="{% translate "Kiválasztom" %}">
+              <form method="post" action="{% url 'listings:choose_master' ad.pk application.pk %}" data-confirm="{% blocktranslate with name=application.master.name %}{{ name }} kiválasztása{% endblocktranslate %}" data-confirm-body="{% translate "A többi jelentkezést elutasítjuk, a hirdetés Folyamatban állapotba kerül. A kiválasztott mester látni fogja a telefonszámodat." %}" data-confirm-ok="{% translate "Kiválasztom" %}">
                 {% csrf_token %}<button type="submit" class="btn btn-ghost btn-sm">{% translate "Kiválasztom" %}</button>
               </form>
             {% endif %}
