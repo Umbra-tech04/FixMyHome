@@ -10,7 +10,8 @@ Lásd AGENTS.md → Ágak, commitok, pull requestek.
 ## Issue-k
 
 <!-- Issue-nként egy sor. Csak a "Closes #N" zárja le az issue-t és viszi a kártyát Done-ba.
-     A "Closes #1, #2" forma csak az elsőt zárja le. Részmunka: "Refs #N". -->
+     A "Closes #1, #2" forma csak az elsőt zárja le. Részmunka: "Refs #N".
+     Ha nincs issue: "Nincs issue: <indok>". Kitöltetlenül a "PR description" ellenőrzés piros. -->
 Closes #
 
 ## Ellenőrzés

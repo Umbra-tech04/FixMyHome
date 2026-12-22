@@ -1,0 +1,25 @@
+# Fails a pull request whose description names no issue, so a merged PR always moves its card (see AGENTS.md).
+# To block the merge too, the repo owner makes "PR description" a required check on main (Settings → Rules).
+name: PR description
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-body-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  pr-body:
+    name: PR description
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node --test .github/scripts/check-pr-body.test.js
+      - run: node .github/scripts/check-pr-body.js
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}

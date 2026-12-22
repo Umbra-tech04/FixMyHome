@@ -89,7 +89,7 @@ Trello-szerű tábla: oszlopok (Teendő, Folyamatban, Kész, Kihagyva), a kárty
 
 | Mit | Hol |
 |---|---|
-| Kártya ↔ PR kapcsolatok | `data/links.json`: `{ "<cardShortLink>": [prSzámok] }`. Felülírja a heurisztikát az adott kártyára. A heurisztika javaslata: `data/links.suggested.json`. GitHub-on a `Closes #N` magától kapcsol. |
+| Kártya ↔ PR kapcsolatok | `data/links.json`: `{ "<cardShortLink>": [prSzámok] }`. Felülírja a heurisztikát az adott kártyára. A heurisztika javaslata: `data/links.suggested.json`. GitHub-on a `Closes #N` magától kapcsol. Kézzel lezárt issue-nál a kész időpont az itt megadott (utolsó) PR beolvasztása, nem a kézi lezárás. |
 | PR jóváírása | `data/credits.json`: `{ "15": "Adrian" }` (PR-szám → név vagy nevek tömbje). |
 | Sprintek dátumai | `data/sprints.json`: `start`, `end` (zárt intervallum, Europe/Belgrade). A `"provisional": true` jelzi, hogy a dátum még nem végleges (az oldal kiírja). Új sprint: új sor és egy `data/trello-sprint<id>.json`, ha van Trello-export. |
 | Önellenőrzések | `build.js`, `BOARD_CHECKS` (táblánként a kártyaszámok). |
