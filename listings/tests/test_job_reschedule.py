@@ -12,7 +12,7 @@ from django.urls import reverse
 
 from accounts.models import Role
 from listings import schedule
-from listings.models import Ad, Job
+from listings.models import Ad, Application, Job
 from listings.tests.test_job_schedule import NOW, at_now
 from listings.tests.test_jobs import JobTestCase, make_ad, make_user
 
@@ -31,6 +31,59 @@ class RescheduleTestCase(JobTestCase):
     def make_other(self, title="Villanyóra cseréje", master=None, **fields):
         ad = make_ad(self.owner, Ad.Status.IN_PROGRESS, title=title, chosen_master=master or self.master)
         return Job.objects.create(ad=ad, master=master or self.master, **fields)
+
+
+class InspectionConflictTests(RescheduleTestCase):
+    """An accepted on-site look of the master books its hour like a job does."""
+
+    def setUp(self):
+        super().setUp()
+        self.url = reverse("listings:job_schedule", args=[self.job.pk])
+        self.client.force_login(self.master)
+
+    def make_look(self, at=TEN, status=Application.Inspection.ACCEPTED, master=None, ad_status=Ad.Status.OPEN):
+        ad = make_ad(self.owner, ad_status, title="Lámpa felszerelése")
+        return Application.objects.create(ad=ad, master=master or self.master, message="Megnézném.",
+                                          inspection_at=at, inspection_status=status)
+
+    def looks(self, start=TEN):
+        return schedule.conflicting_inspections(self.job, start)
+
+    def move(self, **data):
+        with mock.patch("django.utils.timezone.now", return_value=NOW):
+            return self.client.post(self.url, {"date": "2026-12-08", "hour": "10", **data})
+
+    def test_an_accepted_look_in_the_same_hour_conflicts(self):
+        look = self.make_look()
+        self.assertEqual(self.looks(), [look])
+        self.assertEqual(self.looks(FOURTEEN), [])
+
+    def test_a_look_that_books_no_hour_does_not_conflict(self):
+        self.make_look(status=Application.Inspection.PROPOSED)
+        self.make_look(status=Application.Inspection.REJECTED)
+        self.make_look(ad_status=Ad.Status.WITHDRAWN)
+        self.make_look(ad_status=Ad.Status.IN_PROGRESS)
+        self.make_look(master=make_user("masik@example.com", Role.MASTER))
+        self.assertEqual(self.looks(), [])
+
+    def test_the_form_warns_and_the_second_button_saves(self):
+        self.make_look()
+        response = self.move()
+        self.assertContains(response, "Lámpa felszerelése")
+        self.assertContains(response, "Helyszíni megtekintés")
+        self.assertContains(response, "Mentés mégis")
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.scheduled_at, FOURTEEN)
+        self.assertEqual(self.move(confirm_conflict=response.context["confirm_value"]).status_code, 302)
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.scheduled_at, TEN)
+
+    def test_a_job_and_a_look_are_listed_together(self):
+        self.make_other(scheduled_at=TEN)
+        self.make_look()
+        response = self.move()
+        self.assertContains(response, "Villanyóra cseréje")
+        self.assertContains(response, "Lámpa felszerelése")
 
 
 class ConflictingJobsTests(RescheduleTestCase):

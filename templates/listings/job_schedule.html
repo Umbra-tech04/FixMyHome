@@ -11,13 +11,14 @@
   <form method="post" class="form card" novalidate>
     {% csrf_token %}
     {% include "listings/_hidden_errors.html" %}
-    {% if conflicts %}
+    {% if conflicts or inspection_conflicts %}
       <div class="form-alert" role="alert">
-        <p><strong>{% translate "Ebben az órában már van másik munkád:" %}</strong></p>
+        <p><strong>{% translate "Ebben az órában már van más dolgod:" %}</strong></p>
         <ul>
           {% for other in conflicts %}<li>{{ other.ad.title }} · {{ other.scheduled_at|job_time }}</li>{% endfor %}
+          {% for look in inspection_conflicts %}<li>{% translate "Helyszíni megtekintés" %}: {{ look.ad.title }} · {{ look.inspection_at|job_time }}</li>{% endfor %}
         </ul>
-        <p>{% translate "Ha így is ide teszed, a két munka ugyanarra az órára kerül. Módosíthatod az időpontot, vagy megerősítheted a mentést." %}</p>
+        <p>{% translate "Ha így is ide teszed, ugyanarra az órára kerülnek. Módosíthatod az időpontot, vagy megerősítheted a mentést." %}</p>
       </div>
     {% endif %}
     <div class="form-row">
@@ -25,8 +26,8 @@
       {% include "listings/_field.html" with field=form.hour %}
     </div>
     <div class="form-actions">
-      <button type="submit" class="btn {% if conflicts %}btn-secondary{% else %}btn-primary{% endif %}">{% if job.scheduled_at %}{% translate "Áthelyezés" %}{% else %}{% translate "Mentés" %}{% endif %}</button>
-      {% if conflicts %}<button type="submit" name="confirm_conflict" value="{{ confirm_value }}" class="btn btn-primary">{% translate "Mentés mégis" %}</button>{% endif %}
+      <button type="submit" class="btn {% if conflicts or inspection_conflicts %}btn-secondary{% else %}btn-primary{% endif %}">{% if job.scheduled_at %}{% translate "Áthelyezés" %}{% else %}{% translate "Mentés" %}{% endif %}</button>
+      {% if conflicts or inspection_conflicts %}<button type="submit" name="confirm_conflict" value="{{ confirm_value }}" class="btn btn-primary">{% translate "Mentés mégis" %}</button>{% endif %}
       <a class="btn btn-ghost" href="{% url 'listings:my_jobs' %}">{% translate "Mégse" %}</a>
     </div>
   </form>

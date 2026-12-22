@@ -1746,16 +1746,16 @@ msgid "Add meg a napot és az órát, amikor megkezded a munkát."
 msgstr "Unesi dan i sat kada počinješ posao."
 
 #: templates/listings/job_schedule.html:16
-msgid "Ebben az órában már van másik munkád:"
-msgstr "U ovom satu već imaš drugi posao:"
+msgid "Ebben az órában már van más dolgod:"
+msgstr "U tom satu već imaš nešto drugo:"
 
 #: templates/listings/job_schedule.html:20
 msgid ""
-"Ha így is ide teszed, a két munka ugyanarra az órára kerül. Módosíthatod az "
-"időpontot, vagy megerősítheted a mentést."
+"Ha így is ide teszed, ugyanarra az órára kerülnek. Módosíthatod az időpontot, "
+"vagy megerősítheted a mentést."
 msgstr ""
-"Ako ga ipak staviš ovde, oba posla će biti u istom satu. Možeš da promeniš "
-"termin ili da potvrdiš čuvanje."
+"Ako ga ipak staviš ovde, padaće u isti sat. Možeš da promeniš termin ili da "
+"potvrdiš čuvanje."
 
 #: templates/listings/job_schedule.html:29
 msgid "Mentés mégis"
