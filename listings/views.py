@@ -18,6 +18,7 @@ from django.views.decorators.http import require_GET, require_POST
 from accounts.forms import AccountProfileForm
 from accounts.models import Company, CompanyStatus, MasterProfile, Role, User
 from accounts.permissions import role_required
+from accounts.views import company_invitation_list
 from listings import audit, emails, geo, moderation, ratings, schedule
 from listings.forms import (
     AdForm, AdImagesForm, ApplicationForm, ContentModerationForm, ContentReportForm, InspectionForm, JobPhotosForm,
@@ -57,6 +58,8 @@ def home(request):
             return master_ads(request)
         if request.user.role == Role.SUPPORT:
             return report_list(request)
+        if Company.objects.filter(user=request.user, status=CompanyStatus.APPROVED).exists():
+            return company_invitation_list(request)
     return render(request, "home.html")
 
 

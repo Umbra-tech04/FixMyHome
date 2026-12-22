@@ -4,7 +4,7 @@
 {% block content %}
   <div class="page-head">
     <div>
-      <p class="eyebrow">{% translate "MesterKereső projekt" %}</p>
+      <p class="eyebrow">FixMyHome</p>
       <h1 class="page-title">{% translate "Szakember a környékeden, pár kattintásra." %}</h1>
       <p class="page-lead">{% if user.is_authenticated %}{% blocktranslate with name=user.name %}Szia, {{ name }}!{% endblocktranslate %}{% else %}{% translate "Add fel, mi a gond, és a közeli, megfelelő szakmájú mesterek jelentkeznek rá." %}{% endif %}</p>
     </div>

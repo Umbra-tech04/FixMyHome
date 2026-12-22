@@ -770,10 +770,6 @@ msgstr "Vojvodina"
 msgid "Szakember a környékeden"
 msgstr "Stručnjak u tvojoj okolini"
 
-#: templates/home.html:7
-msgid "MesterKereső projekt"
-msgstr "Projekat MesterKereső"
-
 #: templates/home.html:8
 msgid "Szakember a környékeden, pár kattintásra."
 msgstr "Stručnjak u tvojoj okolini, na nekoliko klikova."
