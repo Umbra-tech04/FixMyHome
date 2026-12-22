@@ -804,6 +804,10 @@ msgstr "Udaljenost"
 msgid "Hirdető"
 msgstr "Oglašivač"
 
+#: templates/listings/ad_detail.html
+msgid "Telefon"
+msgstr "Telefon"
+
 #: templates/listings/_ad_card.html:19 templates/listings/ad_detail.html:37
 msgid "Időpont"
 msgstr "Termin"
@@ -1252,8 +1256,11 @@ msgstr "Izbor: %(name)s"
 
 #: templates/listings/ad_detail.html:187
 msgid ""
-"A többi jelentkezést elutasítjuk, a hirdetés Folyamatban állapotba kerül."
-msgstr "Ostale prijave odbijamo, a oglas prelazi u status U toku."
+"A többi jelentkezést elutasítjuk, a hirdetés Folyamatban állapotba kerül. A "
+"kiválasztott mester látni fogja a telefonszámodat."
+msgstr ""
+"Ostale prijave odbijamo, a oglas prelazi u status U toku. Izabrani majstor će "
+"videti tvoj broj telefona."
 
 #: templates/listings/ad_detail.html:187 templates/listings/ad_detail.html:188
 msgid "Kiválasztom"
