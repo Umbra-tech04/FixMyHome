@@ -732,16 +732,18 @@ def job_schedule(request, pk):
             local = timezone.localtime(job.scheduled_at)
             initial = {"date": local.date(), "hour": local.hour}
         form = JobScheduleForm(request.POST if request.method == "POST" else None, initial=initial)
-        conflicts, confirm_value = [], ""
+        conflicts, inspection_conflicts, confirm_value = [], [], ""
         if request.method == "POST" and form.is_valid():
             new_time = form.cleaned_data["scheduled_at"]
             # Saving the time it already has changes nothing, so there is nothing to warn about (two jobs may
             # already share the hour from an earlier, confirmed move).
-            conflicts = [] if new_time == job.scheduled_at else schedule.conflicting_jobs(job, new_time)
+            if new_time != job.scheduled_at:
+                conflicts = schedule.conflicting_jobs(job, new_time)
+                inspection_conflicts = schedule.conflicting_inspections(job, new_time)
             # A conflict is only a warning: the second button ("Mentés mégis") sends the exact time it warned about
             # in confirm_conflict, and that saves. A master who changes the time after the warning is warned again.
             confirm_value = new_time.isoformat()
-            if not conflicts or request.POST.get("confirm_conflict") == confirm_value:
+            if not (conflicts or inspection_conflicts) or request.POST.get("confirm_conflict") == confirm_value:
                 old_time = job.scheduled_at
                 if old_time != new_time:
                     job.scheduled_at = new_time
@@ -750,8 +752,9 @@ def job_schedule(request, pk):
                         emails.send_job_rescheduled_email(request, job, old_time)
                 messages.success(request, _("Az időpont elmentve."))
                 return redirect("listings:my_jobs")
-    status = 400 if request.method == "POST" and not conflicts else 200
-    context = {"job": job, "form": form, "conflicts": conflicts, "confirm_value": confirm_value}
+    status = 400 if request.method == "POST" and not (conflicts or inspection_conflicts) else 200
+    context = {"job": job, "form": form, "conflicts": conflicts, "inspection_conflicts": inspection_conflicts,
+               "confirm_value": confirm_value}
     return render(request, "listings/job_schedule.html", context, status=status)
 
 
