@@ -21,9 +21,10 @@ from accounts.permissions import role_required
 from listings import audit, emails, geo, moderation, ratings, schedule
 from listings.forms import (
     AdForm, AdImagesForm, ApplicationForm, ContentModerationForm, ContentReportForm, InspectionForm, JobPhotosForm,
-    JobScheduleForm, LocationForm, MasterProfileForm, ModerationForm, ReferenceImageForm, ReportForm, ServiceListingForm,
+    JobScheduleForm, LocationForm, MasterProfileForm, ModerationForm, RatingForm, ReferenceImageForm, ReportForm,
+    ServiceListingForm,
 )
-from listings.models import Ad, Application, Category, DeletionLog, Job, ReferenceImage, Report, ServiceListing
+from listings.models import Ad, Application, Category, DeletionLog, Job, Rating, ReferenceImage, Report, ServiceListing
 
 
 def _radius(request, default):
@@ -200,7 +201,8 @@ def _job_confirm_context(job, user):
 
 
 def _owner_context(ad, forms):
-    job = Job.objects.filter(ad=ad).first()
+    job = Job.objects.filter(ad=ad).select_related("rating").first()
+    my_rating = getattr(job, "rating", None)
     disputed = job is not None and job.status == Job.Status.DISPUTED
     context = {
         "job": job,
@@ -210,6 +212,9 @@ def _owner_context(ad, forms):
         # With a job, the owner does not close the ad alone: both sides confirm it (_job_confirm_context).
         "can_close": ad.can_transition_to(Ad.Status.DONE) and job is None,
         "can_complain": job is not None and job.can_complain,
+        "can_rate": job is not None and ratings.can_rate(ad.owner, job),
+        "my_rating": my_rating,
+        "can_edit_rating": my_rating is not None and my_rating.is_editable(),
         "complaint": job.tickets.order_by("-created_at").first() if disputed else None,
     }
     if ad.is_editable:
@@ -679,6 +684,35 @@ def job_confirm(request, pk):
     else:
         messages.info(request, _("Ezt a munkát már igazoltad."))
     return redirect(next_url)
+
+
+@role_required(Role.USER)
+def rate_job(request, pk):
+    """US-3: the ad's owner rates the finished job (stars and an optional comment), and may change it for 48 hours."""
+    job = get_object_or_404(Job.objects.select_related("ad__owner", "master"), pk=pk, ad__owner=request.user)
+    ad_page = redirect("listings:ad_detail", pk=job.ad_id)
+    if job.status != Job.Status.DONE:
+        messages.error(request, _("Csak lezárt munkát lehet értékelni."))
+        return ad_page
+    with transaction.atomic():
+        # Locked, so an edit cannot bring back a rating the support is deleting at the same moment.
+        rating = Rating.objects.select_for_update().filter(job=job).first()
+        if rating is not None and not rating.is_editable():
+            messages.error(request, _("Az értékelést az elküldése után csak 48 óráig lehet módosítani."))
+            return ad_page
+        form = RatingForm(request.POST if request.method == "POST" else None,
+                          instance=rating or Rating(job=job, author=request.user))
+        if request.method == "POST" and form.is_valid():
+            try:
+                with transaction.atomic():
+                    form.save()
+            except IntegrityError:  # parallel double click: the first one is saved
+                messages.info(request, _("Ezt a munkát már értékelted."))
+            else:
+                messages.success(request, _("Az értékelésed módosítva.") if rating else _("Köszönjük az értékelést!"))
+            return ad_page
+    return render(request, "listings/rate_job.html", {"form": form, "job": job, "rating": rating,
+                                                      "comment_max": Rating.COMMENT_MAX})
 
 
 @role_required(Role.MASTER)

@@ -727,3 +727,19 @@ dialog.modal::backdrop { background: var(--backdrop); animation: fade .3s both; 
 body.offline { grid-template-columns: minmax(0, 1fr); }
 .offline-logo { display: flex; align-items: center; gap: 10px; margin: 0 0 24px; font: 700 1.45rem/1 var(--sans); letter-spacing: -.04em; }
 .offline-logo svg { width: 30px; height: 30px; }
+
+/* ---- Értékelés írása (#101): natív radiók csillagnak; a kijelölt és az előtte lévők világítanak ---- */
+.star-input { border: 0; padding: 0; margin: 0; }
+.star-input-row { position: relative; display: flex; gap: 4px; }
+.star-input-row input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.star-input-row label { display: grid; place-items: center; min-width: 44px; min-height: 44px; font-size: 2rem; line-height: 1;
+  color: var(--cat-villanyszerelo); cursor: pointer; transition: color .15s, transform .15s; }
+.star-input-row input:checked + label ~ label,
+.star-input-row:not(:has(:checked)) label { color: var(--line); }
+.star-input-row:hover label { color: var(--cat-villanyszerelo); }
+.star-input-row label:hover ~ label { color: var(--line); }
+.star-input-row label:hover { transform: scale(1.12); }
+.star-input-row input:focus + label { /* :focus, mert a WebKit nyílbillentyűre leveszi a :focus-visible-t */ outline: 3px solid var(--ink); outline-offset: 2px; }
+.my-rating { margin: 12px 0 0; }
+.my-rating .stars { color: var(--cat-villanyszerelo); letter-spacing: .1em; }
+@media (prefers-reduced-motion: reduce) { .star-input-row label { transition: none; } .star-input-row label:hover { transform: none; } }

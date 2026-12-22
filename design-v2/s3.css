@@ -1,24 +1,5 @@
 /* 3. sprint tervei (#100): csak ami a main base.css-éből hiányzik. Minden más a valódi static/css/base.css osztálya. */
 
-/* ---- IDEIGLENES: a #101 base.css blokkja szó szerint (feature/norbi-ertekeles, ed5ef75 + fc6e9f3).
-   A terv a main base.css-ét tölti be, amiben ez még nincs. Ha a #101 bekerül a mainbe, ezt a blokkot TÖRÖLD innen. ---- */
-/* ---- Értékelés írása (#101): natív radiók csillagnak; a kijelölt és az előtte lévők világítanak ---- */
-.star-input { border: 0; padding: 0; margin: 0; }
-.star-input-row { display: flex; gap: 4px; }
-.star-input-row input { position: absolute; opacity: 0; width: 1px; height: 1px; }
-.star-input-row label { display: grid; place-items: center; min-width: 44px; min-height: 44px; font-size: 2rem; line-height: 1;
-  color: var(--cat-villanyszerelo); cursor: pointer; transition: color .15s, transform .15s; }
-.star-input-row input:checked + label ~ label,
-.star-input-row:not(:has(:checked)) label { color: var(--line); }
-.star-input-row:hover label { color: var(--cat-villanyszerelo); }
-.star-input-row label:hover ~ label { color: var(--line); }
-.star-input-row label:hover { transform: scale(1.12); }
-.star-input-row input:focus + label { /* :focus, mert a WebKit nyílbillentyűre leveszi a :focus-visible-t */ outline: 3px solid var(--ink); outline-offset: 2px; }
-.my-rating { margin: 12px 0 0; }
-.my-rating .stars { color: var(--cat-villanyszerelo); letter-spacing: .1em; }
-@media (prefers-reduced-motion: reduce) { .star-input-row label { transition: none; } .star-input-row label:hover { transform: none; } }
-/* ---- IDEIGLENES blokk vége ---- */
-
 /* ---------- Csak a terv: állapotváltó (a valódi oldalon nincs) ----------
    Gépen lebeg a jobb alsó sarokban; 900 px alatt a lap tetején áll, a normál sorrendben, hogy ne takarjon ki semmit. */
 [data-state][hidden] { display: none !important; } /* a .card/.form display: grid-je felülírná a hidden-t */

@@ -10,7 +10,7 @@ from accounts.models import MasterProfile
 from listings.geo import GeocodingError, resolve_coords
 from listings import schedule
 from listings.models import (
-    Ad, AdImage, Application, JobPhoto, ReferenceImage, ReportReason, ServiceListing, validate_image_upload,
+    Ad, AdImage, Application, JobPhoto, Rating, ReferenceImage, ReportReason, ServiceListing, validate_image_upload,
 )
 from listings.pricing import MAX_PRICE, PriceUnit
 
@@ -148,6 +148,34 @@ class JobPhotosForm(forms.Form):
     @transaction.atomic
     def save(self):
         return [JobPhoto.objects.create(job=self.job, image=image) for image in self.cleaned_data["photos"]]
+
+
+class CommentField(forms.CharField):
+    """A browser sends a line break as two characters (CRLF), but its maxlength and the counter count one: without
+    this, a 500-character text with line breaks would be refused as too long."""
+
+    def to_python(self, value):
+        return super().to_python(value).replace("\r\n", "\n")
+
+
+class RatingForm(forms.ModelForm):
+    """US-3: stars and an optional comment. The rules (who, when, limits) are in the Rating model and listings.ratings;
+    the view gives an instance with its job and author."""
+
+    stars = forms.TypedChoiceField(
+        label=_("Hány csillagot adsz?"), coerce=int, widget=forms.RadioSelect,
+        choices=[(n, n) for n in range(Rating.MIN_STARS, Rating.MAX_STARS + 1)],
+        error_messages={"required": _("Válaszd ki, hány csillagot adsz."),
+                        "invalid_choice": _("Válaszd ki, hány csillagot adsz.")},
+    )
+    comment = CommentField(
+        label=_("Vélemény a mesterről"), required=False, max_length=Rating.COMMENT_MAX,
+        widget=forms.Textarea(attrs={"rows": 4}),
+    )
+
+    class Meta:
+        model = Rating
+        fields = ["stars", "comment"]
 
 
 class MasterProfileForm(forms.ModelForm):
