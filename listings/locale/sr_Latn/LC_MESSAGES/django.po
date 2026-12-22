@@ -1023,6 +1023,27 @@ msgid ""
 msgstr ""
 "Sadržaj je obrisan, autor je dobio e-poruku, brisanje je upisano u dnevnik."
 
+msgid "Hány csillagot adsz?"
+msgstr "Koliko zvezdica daješ?"
+
+msgid "Válaszd ki, hány csillagot adsz."
+msgstr "Izaberi koliko zvezdica daješ."
+
+msgid "Vélemény a mesterről"
+msgstr "Mišljenje o majstoru"
+
+msgid "Az értékelést az elküldése után csak 48 óráig lehet módosítani."
+msgstr "Ocenu možeš da menjaš samo 48 sati nakon slanja."
+
+msgid "Ezt a munkát már értékelted."
+msgstr "Ovaj posao si već ocenio/la."
+
+msgid "Az értékelésed módosítva."
+msgstr "Tvoja ocena je izmenjena."
+
+msgid "Köszönjük az értékelést!"
+msgstr "Hvala na oceni!"
+
 #~ msgid "Adj meg érvényes lat és lng paramétert."
 #~ msgstr "Unesi ispravne parametre lat i lng."
 

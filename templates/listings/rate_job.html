@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load fmh i18n %}
+{% block title %}{% if rating %}{% translate "Értékelés szerkesztése" %}{% else %}{% translate "Értékelés" %}{% endif %}{% endblock %}
+{% block content %}
+  <div class="page-head"><div>
+    <p class="eyebrow"><a href="{% url 'listings:ad_detail' job.ad_id %}">← {{ job.ad.title }}</a></p>
+    <h1 class="page-title">{% if rating %}{% translate "Értékelés szerkesztése" %}{% else %}{% translate "Értékelés" %}{% endif %}</h1>
+    <p class="page-lead">{% blocktranslate with name=job.master.name %}Milyen volt a munka <strong>{{ name }}</strong> mesterrel?{% endblocktranslate %} {% if rating %}{% blocktranslate with time=rating.editable_until|job_time %}Eddig módosíthatod: <strong>{{ time }}</strong>.{% endblocktranslate %}{% else %}{% translate "Elküldés után 48 óráig módosíthatod." %}{% endif %}</p>
+  </div></div>
+  <form method="post" class="form card" novalidate>
+    {% csrf_token %}
+    {% include "listings/_hidden_errors.html" %}
+    {# Natív rádiógombok csillagnak (JS nélkül is működik): a radio a címkéje előtt áll, a színezés CSS. #}
+    <fieldset class="form-field star-input{% if form.stars.errors %} has-error{% endif %}">
+      <legend class="label">{{ form.stars.label }}</legend>
+      <div class="star-input-row">{% for radio in form.stars %}{{ radio.tag }}<label for="{{ radio.id_for_label }}"><span aria-hidden="true">★</span><span class="sr-only">{% blocktranslate with n=radio.choice_label %}{{ n }} csillag{% endblocktranslate %}</span></label>{% endfor %}</div>
+      {% for error in form.stars.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+    </fieldset>
+    <div class="form-field{% if form.comment.errors %} has-error{% endif %}">
+      <label for="{{ form.comment.id_for_label }}">{{ form.comment.label }} <span class="muted small">({% translate "nem kötelező" %})</span></label>
+      {{ form.comment }}
+      <span class="hint"><output data-counter-for="{{ form.comment.id_for_label }}">{{ form.comment.value|default:""|length }}</output> / {{ comment_max }} {% translate "karakter" %}</span>
+      {% for error in form.comment.errors %}<p class="field-error" role="alert">{{ error }}</p>{% endfor %}
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">{% if rating %}{% translate "Mentés" %}{% else %}{% translate "Értékelés elküldése" %}{% endif %}</button>
+      <a class="btn btn-ghost" href="{% url 'listings:ad_detail' job.ad_id %}">{% translate "Mégse" %}</a>
+    </div>
+  </form>
+{% endblock %}

@@ -389,6 +389,14 @@
     });
   }
 
+  // Karakterszámláló: a szerver írja ki a kezdőértéket, ez csak a számot frissíti gépelés közben.
+  function initCounters() {
+    $$('output[data-counter-for]').forEach(out => {
+      const field = document.getElementById(out.dataset.counterFor);
+      field?.addEventListener('input', () => { out.textContent = field.value.length; });
+    });
+  }
+
   function initViewSwitch() { // 900px alatt a lista és a térkép között vált; a rejtett térkép csak megjelenéskor jön létre
     const split = $('.split'), buttons = $$('.view-switch button');
     if (!split || !buttons.length) return;
@@ -411,7 +419,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     // initCombos az initGeolocate után: az még az input[list=cities]-t keresi, amit a combobox átalakít.
-    initMenu(); initMessages(); initGeolocate(); initCombos(); initMap(); initViewSwitch(); initPreview(); initGallery(); initConfirm(); stagger();
+    initMenu(); initMessages(); initGeolocate(); initCombos(); initMap(); initViewSwitch(); initPreview(); initGallery(); initConfirm(); initCounters(); stagger();
     navigator.serviceWorker?.register('/sw.js'); // PWA: csak a „Nincs internet” oldalt tárolja (templates/pwa/sw.js)
     if ($('.page-title')) { fitTitles(); document.fonts?.ready.then(fitTitles); addEventListener('resize', fitTitles); }
   });

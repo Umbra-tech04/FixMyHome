@@ -1,13 +1,6 @@
 /* 3. sprint tervei (#100).
    [data-states] a body-n: csak a terv. Az állapotválasztó a [data-state] elemek közül az aktuálisat mutatja (#állapot a címben). */
 (() => {
-  // IDEIGLENES: a #101 fixmyhome.js initCounters-e szó szerint (feature/norbi-ertekeles). A terv a main fixmyhome.js-ét
-  // tölti be, amiben ez még nincs. Ha a #101 bekerül a mainbe, ezt a blokkot TÖRÖLD innen.
-  document.querySelectorAll('output[data-counter-for]').forEach(out => {
-    const field = document.getElementById(out.dataset.counterFor);
-    field?.addEventListener('input', () => { out.textContent = field.value.length; });
-  });
-
   const names = (document.body.dataset.states || '').split('|').filter(Boolean);
   if (names.length) document.addEventListener('DOMContentLoaded', () => mockStates(names)); // a fixmyhome.js initCombos-a után: a sáv natív select maradjon
 })();

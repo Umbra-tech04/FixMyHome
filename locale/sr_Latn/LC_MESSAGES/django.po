@@ -2525,6 +2525,29 @@ msgstr "Npr. snimak ekrana sa greškom. JPG, PNG, WebP ili GIF, najviše 5 MB."
 msgid "Küldés"
 msgstr "Pošalji"
 
+msgid "Értékelés szerkesztése"
+msgstr "Izmena ocene"
+
+msgid "Az értékelésed:"
+msgstr "Tvoja ocena:"
+
+#, python-format
+msgid "Milyen volt a munka <strong>%(name)s</strong> mesterrel?"
+msgstr "Kako je protekao posao? Majstor: <strong>%(name)s</strong>."
+
+#, python-format
+msgid "Eddig módosíthatod: <strong>%(time)s</strong>."
+msgstr "Možeš da je izmeniš do: <strong>%(time)s</strong>."
+
+msgid "Elküldés után 48 óráig módosíthatod."
+msgstr "Nakon slanja možeš da je menjaš još 48 sati."
+
+msgid "karakter"
+msgstr "karaktera"
+
+msgid "Értékelés elküldése"
+msgstr "Pošalji ocenu"
+
 #~ msgid ""
 #~ "A felhasználók által jelentett hirdetések és képek, a legfrissebb elöl."
 #~ msgstr "Oglasi i slike koje su korisnici prijavili, najnovije na vrhu."

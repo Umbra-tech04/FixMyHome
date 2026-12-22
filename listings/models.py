@@ -407,7 +407,11 @@ class Rating(models.Model):
             raise ValidationError(_("Csak a hirdetés gazdája értékelheti a munkát."))
 
     def is_editable(self, now=None):
-        return (now or timezone.now()) < self.created_at + self.EDIT_WINDOW
+        return (now or timezone.now()) < self.editable_until
+
+    @property
+    def editable_until(self):
+        return self.created_at + self.EDIT_WINDOW
 
 
 IMAGE_MAX_SIDE = 1600
