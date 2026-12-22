@@ -5,7 +5,7 @@ from django.test import TestCase
 from django.urls import reverse
 
 from accounts.models import Role
-from listings.models import Ad, Job
+from listings.models import Ad, Job, JobPhoto
 from listings.tests.test_sprint1 import make_ad, make_master, make_user
 from tickets.models import Decision, DisputeDecision, Ticket
 
@@ -65,6 +65,24 @@ class DisputeDecisionTests(TestCase):
         self.assertEqual((self.job.status, self.ad.status), (Job.Status.IN_PROGRESS, Ad.Status.IN_PROGRESS))
         self.assertIsNone(self.job.closed_at)
         self.assertEqual(self.ticket.status, Ticket.Status.IN_PROGRESS)
+
+    def test_sending_back_clears_the_confirmations_made_before_the_complaint(self):
+        confirmed = self.ticket.created_at
+        Job.objects.filter(pk=self.job.pk).update(customer_confirmed_at=confirmed, master_confirmed_at=confirmed)
+        self.decide(RETURN)
+        self.job.refresh_from_db()
+        self.assertIsNone(self.job.customer_confirmed_at)
+        self.assertIsNone(self.job.master_confirmed_at)
+
+    def test_after_sending_back_both_sides_have_to_confirm_again(self):
+        JobPhoto.objects.create(job=self.job, image="jobs/kesz.jpg")
+        Job.objects.filter(pk=self.job.pk).update(customer_confirmed_at=self.ticket.created_at)
+        self.decide(RETURN)
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.confirm(self.master), Job.CONFIRMED)  # the master alone does not close it
+        self.job.refresh_from_db()
+        self.assertEqual(self.job.status, Job.Status.IN_PROGRESS)
+        self.assertEqual(self.job.confirm(self.owner), Job.CLOSED)
 
     def test_a_sent_back_job_can_be_disputed_again(self):
         self.decide(RETURN)
