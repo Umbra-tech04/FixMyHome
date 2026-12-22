@@ -579,16 +579,25 @@ dialog.lightbox[open] { animation: fade .2s both; }
 .cal-day.is-today h3 b { color: var(--ink); }
 .cal-day > .cal-events { padding: 6px; gap: 6px; }
 .cal-empty { margin: 0; padding: 12px 10px; font: 500 .72rem var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--grey); }
-.cal-events { display: grid; gap: 8px; }
-.cal-event { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--ink); background: var(--white); font-size: .9rem; line-height: 1.3; }
+.cal-events { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.cal-event { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; padding: 8px 10px; border: 1px solid var(--ink); background: var(--white); font-size: .9rem; line-height: 1.3; }
 .cal-event.is-busy { background: var(--ink); color: var(--white); }
-.cal-event a { color: inherit; text-decoration: none; overflow-wrap: anywhere; }
+.cal-event a { color: inherit; text-decoration: none; overflow-wrap: anywhere; hyphens: auto; }
 .cal-event time { display: block; font: 700 .78rem var(--mono); letter-spacing: .06em; }
 .cal-event.is-busy time { color: var(--lime); }
 .cal-event a:hover strong, .cal-event a:focus-visible strong { text-decoration: underline; }
 .cal-event small { color: var(--grey); overflow-wrap: anywhere; }
 .cal-event.is-busy small { color: var(--line); }
 .cal-event .badge { justify-self: start; }
+/* A heti nézet oszlopa keskeny: a címke tömörebb, és ha így sem fér el, tördel, nem lóg át a szomszéd napra. */
+.cal-day .cal-event { padding: 8px; }
+.cal-day .cal-event .badge { max-width: 100%; gap: 5px; padding: 3px 5px; font-size: .62rem; letter-spacing: .02em; white-space: normal; overflow-wrap: anywhere; }
+.cal-day .cal-event .badge::before { flex: none; }
+@media (max-width: 1200px) { /* hét oszlop itt már túl keskeny a szavaknak: napok egymás alatt, mint telefonon */
+  .cal-week { grid-template-columns: minmax(0, 1fr); }
+  .cal-day { min-height: 0; }
+  .cal-day + .cal-day { border-left: 0; border-top: var(--b) solid var(--ink); }
+}
 .cal-event.is-busy .badge { border-color: var(--line); color: var(--white); }
 .cal-event.is-done { background: repeating-linear-gradient(135deg, var(--white) 0 6px, var(--soft) 6px 12px); color: var(--grey); }
 .cal-slots { display: grid; max-width: 760px; border: var(--b) solid var(--ink); background: var(--white); }
@@ -710,9 +719,6 @@ dialog.modal::backdrop { background: var(--backdrop); animation: fade .3s both; 
   .m-filters .count { flex-basis: 100%; margin: 0; padding: 12px 0; }
   .row-head { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .svc-row { grid-template-columns: 10px minmax(0, 1fr); }
-  .cal-week { grid-template-columns: minmax(0, 1fr); }
-  .cal-day { min-height: 0; }
-  .cal-day + .cal-day { border-left: 0; border-top: var(--b) solid var(--ink); }
   .cal-title { flex-basis: 100%; }
   .svc-side { grid-column: 2; justify-items: start; }
   .sheet { left: 8px; right: 8px; bottom: 8px; max-height: calc(100% - 16px); }
