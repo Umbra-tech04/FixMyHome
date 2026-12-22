@@ -368,6 +368,15 @@ function normalize(dataDir, opts) {
       const add = [...new Set(gh)].filter(n => !nums.includes(n));
       if (add.length) { nums = nums.concat(add).sort((a, b) => a - b); c.linkSource = c.linkSource ? c.linkSource + '+github' : 'github'; }
     }
+    // An issue closed by hand after its PR was merged: the work was done at the merge, not on the day of the clean-up.
+    if (c.linkSource && c.linkSource.startsWith('manual') && nums.length && c.doneAt && /^github-/.test(c.doneAtSource || '')) {
+      const merged = nums.map(n => prByNum[n].mergedAt).sort().pop();
+      if (merged < c.doneAt) {
+        c.doneAt = merged; c.doneAtSource = 'pr-merged';
+        c.cycleTime = c.startedAt && merged >= c.startedAt ? hoursBetween(c.startedAt, merged) : null;
+        c.leadTime = hoursBetween(c.createdAt, merged);
+      }
+    }
     c.linkedPRs = nums;
     nums.forEach(n => prByNum[n].linkedCards.push(c.shortLink));
   }

@@ -22,10 +22,11 @@ Ezek a szabályok minden kódoló ügynökre vonatkoznak (Claude Code, Codex stb
 - **A PR leírása soha nem lehet üres, és mindig lezárja az issue-ját.** Üres leírású PR után az issue nyitva marad, a kártya nem kerül Done-ba, és a néző szerint a munka el sem készült (így járt a #115 és a #116).
 - A `Closes #<szám>` a **leírásba** kerül (nem a címbe, nem commitüzenetbe), **külön sorba, issue-nként egy sor**: `Closes #89`, `Closes #90`. A `Closes #89, #90` forma csak az elsőt zárja le. Csak a `Closes`/`Fixes`/`Resolves` kulcsszó működik; a „lásd #89” vagy „#89” nem zár le semmit.
 - Ha a PR egy issue-nak csak egy részét csinálja meg, írd: `Refs #<szám>` (nem zár le), és a leírásban mondd meg, mi maradt hátra.
+- Ha a munkához tényleg nincs issue, írd: `Nincs issue: <indok>`. A **PR description** ellenőrzés (`.github/workflows/pr-body.yml`) pirosat ad, ha a leírásban nincs kitöltött `Closes`/`Refs` vagy `Nincs issue:` sor. Piros ellenőrzéssel ne merge-elj.
 - A PR címe: `<típus>: <mit csinál> (US-<n>) – <név>`. Típus: `feat`, `fix`, `docs`, `test`, `refactor`, `chore`. A user story és a név elhagyható, ha nincs. Példa: `feat: hibajegy állapotának váltása (US-13) – Sasa`. Ne az ág nevét használd címnek (`Feature/adrian hibajegyek` rossz).
 - A PR leírását a `.github/pull_request_template.md` sablon adja: töltsd ki, ne töröld ki. Ügynök az API-n át nyitott PR-nél is ezt a formát használja.
 - Ha valaki más gépéről vagy fiókjáról pusholsz, a PR címébe írd bele a saját neved, hogy a munka jó emberhez kerüljön (a statisztika ezt figyeli).
-- Ha egy issue mégis nyitva maradt egy beolvasztott PR után, zárd le kézzel, és a lezáráskor írd megjegyzésbe a PR számát.
+- Ha egy issue mégis nyitva maradt egy beolvasztott PR után, zárd le kézzel, és a lezáráskor írd megjegyzésbe a PR számát. A kártya és a PR párját írd be az `agile-viewer/data/links.json`-ba is, hogy a néző a beolvasztás napját mutassa késznek, ne a kézi lezárásét.
 
 ## Push és PR előtt (ügynököknek kötelező)
 
