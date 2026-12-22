@@ -112,7 +112,7 @@ Ha már fut egy PostgreSQL, elég a `DATABASE_URL`-t beállítani. A tesztekhez 
 - **Képek:** a hirdetések fényképei a `listings/demo_images/` mappából jönnek (szabad licencű Wikimedia Commons-képek, a szerzők és a licencek: `KREDITEK.md`); a parancs a `media/` mappába másolja őket (ezt a git nem követi), a feltöltéssel azonos kicsinyítéssel. Három hirdetésen két kép van (lapozható galéria). Egy hirdetéshez csak akkor kerül kép, ha még nincs.
 - **Moderálás** (`ugyfelszolgalat@`): a Jelentések listán a „Zárcsere a bejárati ajtón” hirdetés és a „Szobafestés, 2 szoba” 2. képe; a Törlési naplóban egy reklámhirdetés, amelyet a parancs első futtatáskor naplózva töröl (a napló csak bővíthető, ezért ez csak egyszer történik meg).
 
-**Ami kimaradt** (a mainben még nincs hozzá modell, ezért nincs mit feltölteni): mester profilkép, referenciakép, helyszíni megtekintés és munkafotó. Ha ezek bekerülnek, a `seed_demo` bővítendő.
+**Ami kimaradt** (az appban megvan, de a `seed_demo` nem tölti be, ezért a bemutató előtt kézzel kell felvinni): mester profilkép, referenciakép, helyszíni megtekintés és munkafotó.
 
 ## Alagút és éles futtatás
 
@@ -466,7 +466,7 @@ A szerver **127.0.0.1-en** fusson, ne `0.0.0.0`-n: kívülről így csak az alag
 3. Helymeghatározás: a böngésző engedélyt kér. Engedd meg. Ha nem kéri, a böngésző oldalbeállításaiban add meg az oldalnak a helyhozzáférést, iPhone-on a Beállítások → Adatvédelem → Helyszolgáltatások alatt a böngésző helyhozzáférését is kapcsold be.
 4. Ellenőrzés: a közeli mesterek/hirdetések listája a telefon helyzete szerint (a demo adatok Szabadka körül vannak) töltődjön be, a képek és a CSS (kinézet) jelenjenek meg.
 
-> A repóban jelenleg nincs webalkalmazás-manifest (`manifest.json`) és service worker, ezért a telefonos megnyitás „PWA-ként” (főképernyőre tételként) nem érhető el. A HTTPS-es elérés és a helymeghatározás ettől függetlenül működik.
+> Telepítés a telefonra (PWA): a HTTPS-címen a böngésző menüjében „Alkalmazás telepítése” / „Hozzáadás a kezdőképernyőhöz” (iPhone-on Safari → Megosztás). Az alagút címe minden indításkor más, ezért új cím után újra kell telepíteni. Részletek: „Telepíthető app (PWA)”.
 
 ### 9. lépés: leállítás (bemutató után)
 

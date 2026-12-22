@@ -39,7 +39,7 @@
           <a href="{% url 'listings:deletion_log' %}"{% if url_name == "deletion_log" %} aria-current="page"{% endif %}><span>{% translate "Törlési napló" %}</span></a>
           <a href="{% url 'company_review_list' %}"{% if url_name in "company_review_list company_reject" %} aria-current="page"{% endif %}><span>{% translate "Cégregisztrációk" %}</span></a>
         {% elif user.role == "company" and user.is_active and user.company.status == "approved" %}
-          <a href="{% url 'company_invitation_list' %}"{% if url_name == "company_invitation_list" %} aria-current="page"{% endif %}><span>{% translate "Mestermeghívók" %}</span></a>
+          <a href="{% url 'company_invitation_list' %}"{% if url_name in "company_invitation_list home" %} aria-current="page"{% endif %}><span>{% translate "Mestermeghívók" %}</span></a>
           <a href="{% url 'tickets:ticket_create' %}"{% if url_name == "ticket_create" %} aria-current="page"{% endif %}><span>{% translate "Segítség / hibajelentés" %}</span></a>
         {% elif not user.is_authenticated %}
           <a href="{% url 'login' %}"{% if url_name == "login" %} aria-current="page"{% endif %}><span>{% translate "Belépés" %}</span></a>

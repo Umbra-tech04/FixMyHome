@@ -51,7 +51,9 @@ class CompanyInvitationTests(TestCase):
         self.client.logout()
         response = self.client.post(reverse("login"), {"username": self.company.user.email, "password": self.password})
         self.assertRedirects(response, reverse("home"))
-        self.assertContains(self.client.get(reverse("home")), self.list_url)
+        home = self.client.get(reverse("home"))
+        self.assertContains(home, self.list_url)
+        self.assertTemplateUsed(home, "accounts/company_invitation_list.html")  # its masters and invitations
 
         response = self.send_invitation("  Mester@EXAMPLE.COM  ", follow=True)
         self.assertRedirects(response, self.list_url)

@@ -158,7 +158,8 @@ class HomePageTests(TestCase):
     def test_home_page_loads(self):
         response = self.client.get(reverse("home"))
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, "MesterKereső")
+        self.assertContains(response, "Szakember a környékeden, pár kattintásra.")
+        self.assertNotContains(response, "MesterKereső")  # the project's old name
 
 
 def load_settings(extra_env, dotenv_text=None, expr="s.DEBUG, s.SECRET_KEY"):
