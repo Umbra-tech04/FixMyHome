@@ -113,8 +113,7 @@ class Ticket(models.Model):
                 ad.save(update_fields=["status"])
                 job.close_by_support()
             else:
-                job.transition_to(Job.Status.IN_PROGRESS)
-                job.save(update_fields=["status"])
+                job.return_to_master()
             self.job = job
             record = DisputeDecision.objects.create(ticket=self, decision=decision, reason=reason, decided_by=by)
             with override(None):  # stored in the default language, like the complaint subject

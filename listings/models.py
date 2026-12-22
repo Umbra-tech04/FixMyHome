@@ -317,6 +317,13 @@ class Job(models.Model):
         self.customer_confirmed_at = self.customer_confirmed_at or self.closed_at
         self.save(update_fields=["status", "closed_at", "customer_confirmed_at"])
 
+    def return_to_master(self):
+        """The support sent a disputed job back for repair: it is IN_PROGRESS again. The confirmations made before the
+        complaint no longer count, both sides confirm the repaired work again. The caller holds the row locks."""
+        self.transition_to(self.Status.IN_PROGRESS)
+        self.customer_confirmed_at = self.master_confirmed_at = None
+        self.save(update_fields=["status", "customer_confirmed_at", "master_confirmed_at"])
+
     @property
     def confirmation_label(self):
         """Where the two-sided confirmation stands, for the badges: None while nobody has confirmed."""
