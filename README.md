@@ -234,7 +234,7 @@ A belépés oldalon (és a tiltás oldalán) az „Elfelejtetted a jelszavad?”
 
 ## Ajánlatkérés egy mestertől
 
-A közeli mesterek listáján és a mester adatlapján az „Ajánlatot kérek” gomb a hirdetésfeladásra visz, de már nem üresen: az űrlap fölött látszik, kitől kér ajánlatot a felhasználó (`/hirdetes/uj/?kat=<szakma>&mester=<mester azonosítója>`, a mester rejtett mezőben marad, ha az űrlap hibával tér vissza). A hirdetés feladása után a mester e-mailt kap a hirdetés címével, helyével és linkjével (`emails.send_offer_request_email`, sablon: `templates/listings/email/offer_request_*.txt`), és jelentkezhet rá a szokásos módon. Ismeretlen, inaktív vagy nem mester azonosító esetén az oldal a sima hirdetésfeladás.
+A közeli mesterek listáján és a mester adatlapján az „Ajánlatot kérek” gomb ugyanazt az űrlapot nyitja meg, mint a hirdetésfeladás, de „Ajánlatkérés” címmel és „Ajánlatkérés elküldése” gombbal; az űrlap fölött látszik, kitől kér ajánlatot a felhasználó, és hogy a kérés hirdetésként is megjelenik, a „Mégse” pedig a mester adatlapjára visz vissza (`/hirdetes/uj/?kat=<szakma>&mester=<mester azonosítója>`, a mester rejtett mezőben marad, ha az űrlap hibával tér vissza). A hirdetés feladása után a mester e-mailt kap a hirdetés címével, helyével és linkjével (`emails.send_offer_request_email`, sablon: `templates/listings/email/offer_request_*.txt`), és jelentkezhet rá a szokásos módon. Ismeretlen, inaktív vagy nem mester azonosító esetén az oldal a sima hirdetésfeladás.
 
 ## Szolgáltatás ára
 

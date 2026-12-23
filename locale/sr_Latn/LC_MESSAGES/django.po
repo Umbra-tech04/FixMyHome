@@ -1351,11 +1351,25 @@ msgstr "Opiši problem – javiće se majstori odgovarajuće struke iz blizine."
 #: templates/listings/ad_form.html:15
 #, python-format
 msgid ""
-"Ajánlatot kérsz tőle: <b>%(name)s</b>. A hirdetés feladása után értesítjük, "
-"és jelentkezhet rá."
+"Ajánlatot kérsz tőle: <b>%(name)s</b>. E-mailben értesítjük, és jelentkezhet "
+"a munkára. A kérésed hirdetésként is megjelenik, így más mesterek is "
+"jelentkezhetnek."
 msgstr ""
-"Tražiš ponudu od: <b>%(name)s</b>. Kada objaviš oglas, obavestićemo ga/je i "
-"moći će da se prijavi."
+"Tražiš ponudu od: <b>%(name)s</b>. Obavestićemo ga/je e-mailom i moći će da se "
+"prijavi za posao. Tvoj zahtev se objavljuje i kao oglas, pa mogu da se prijave "
+"i drugi majstori."
+
+#: templates/listings/ad_form.html:3 templates/listings/ad_form.html:7
+msgid "Ajánlatkérés"
+msgstr "Zahtev za ponudu"
+
+#: templates/listings/ad_form.html:8
+msgid "Írd le, mi a gond, és elküldjük a kérésedet a mesternek."
+msgstr "Opiši problem i poslaćemo tvoj zahtev majstoru."
+
+#: templates/listings/ad_form.html:40
+msgid "Ajánlatkérés elküldése"
+msgstr "Pošalji zahtev za ponudu"
 
 #: templates/listings/ad_form.html:15
 msgid "Adatlap"

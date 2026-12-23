@@ -47,7 +47,7 @@
         {% endif %}
       </nav>
       {% if user.role == "user" %}
-        <div class="sb-cta"><a class="btn btn-primary btn-block btn-sm" href="{% url 'listings:ad_create' %}"{% if url_name == "ad_create" %} aria-current="page"{% endif %}>{% translate "Hirdetés feladása" %}</a></div>
+        <div class="sb-cta"><a class="btn btn-primary btn-block btn-sm" href="{% url 'listings:ad_create' %}"{% if url_name == "ad_create" and not requested_master %} aria-current="page"{% endif %}>{% translate "Hirdetés feladása" %}</a></div>
       {% endif %}
       <div class="sb-foot">
         {% if user.is_authenticated %}

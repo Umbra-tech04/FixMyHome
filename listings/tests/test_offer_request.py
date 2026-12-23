@@ -48,6 +48,23 @@ class OfferRequestTests(TestCase):
         self.assertContains(response, "<b>bela</b>")
         self.assertContains(response, f'<input type="hidden" name="mester" value="{self.master.pk}">', html=True)
 
+    def test_the_page_is_an_offer_request_not_a_plain_ad_form(self):
+        """#110: the button must not look like it dropped the user on the ad posting page."""
+        html = self.client.get(create_url(self.master, self.plumbing)).content.decode()
+        self.assertInHTML('<h1 class="page-title">Ajánlatkérés</h1>', html)
+        self.assertInHTML('<button type="submit" class="btn btn-primary btn-block">Ajánlatkérés elküldése</button>', html)
+        self.assertInHTML(
+            f'<a class="btn btn-ghost" href="{reverse("listings:master_detail", args=[self.master.pk])}">Mégse</a>', html)
+        self.assertIn("más mesterek is jelentkezhetnek", html)  # the request is still a public ad: say so
+        self.assertNotIn("Mi a gond otthon?", html)
+        self.assertNotIn('aria-current="page">Hirdetés feladása', html)
+
+    def test_the_plain_ad_form_keeps_its_own_labels(self):
+        html = self.client.get(create_url()).content.decode()
+        self.assertInHTML('<h1 class="page-title">Mi a gond otthon?</h1>', html)
+        self.assertInHTML('<button type="submit" class="btn btn-primary btn-block">Hirdetés feladása</button>', html)
+        self.assertIn('aria-current="page">Hirdetés feladása', html)
+
     def test_posting_tells_the_master(self):
         response = self.post_ad(mester=self.master.pk)
         ad = Ad.objects.get()
@@ -62,6 +79,7 @@ class OfferRequestTests(TestCase):
         response = self.client.post(reverse("listings:ad_create"), {"title": "", "mester": self.master.pk})
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, "Ajánlatot kérsz tőle")
+        self.assertContains(response, "Ajánlatkérés elküldése")
         self.assertEqual(len(mail.outbox), 0)
 
     def test_without_a_master_nothing_changes(self):
